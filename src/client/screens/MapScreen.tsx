@@ -1,0 +1,253 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { brand } from '@/config/brand';
+import { S, t } from '@/content/strings';
+import { rankFor } from '@/lib/shared/progression';
+import type { PublicLevel, WorldId } from '@/lib/shared/types';
+import { audio } from '../audio';
+import {
+  currentLevel,
+  isLevelUnlocked,
+  levelsPerWorld,
+  progressOf,
+  totalStars,
+  WORLD_IDS,
+  worldStars,
+  worldStatus,
+} from '../save/progress';
+import { useGame } from '../state';
+import { CrypticButton, Stars } from '../ui/bits';
+import { Icon } from '../ui/Icon';
+import { Briefing } from './Briefing';
+import { WorldIntro } from './WorldIntro';
+
+/** Horizontal position of each node along the path, in percent. */
+const PATH_X = [50, 72, 80, 62, 38, 20, 28, 52, 74, 50];
+const ROW_REM = 8.5;
+const BOSS_REM = 12.5;
+
+export function MapScreen({ world }: { world: WorldId }) {
+  const { levels, save, hydrated, navigate, updateSave } = useGame();
+  const [briefing, setBriefing] = useState<PublicLevel | null>(null);
+  const [introOpen, setIntroOpen] = useState(false);
+  const status = worldStatus(save, levels, world);
+  const stars = totalStars(save);
+  const rank = rankFor(stars);
+
+  // First visit to an open world plays its intercepted briefing.
+  useEffect(() => {
+    if (hydrated && status.unlocked && !save.seenIntros.includes(world)) setIntroOpen(true);
+  }, [hydrated, status.unlocked, save.seenIntros, world]);
+
+  const closeIntro = () => {
+    setIntroOpen(false);
+    if (!save.seenIntros.includes(world)) updateSave((s) => ({ ...s, seenIntros: [...s.seenIntros, world] }));
+  };
+
+  return (
+    <section className="map-screen" aria-labelledby="map-heading">
+      <header className="map-head">
+        <div className="map-title">
+          <h1 id="map-heading" tabIndex={-1}>
+            {S.map.heading}
+          </h1>
+          <p className="map-rank">{t(S.map.rank, { rank: rank.name })}</p>
+        </div>
+        <nav className="world-tabs" aria-label="Clients">
+          <ul>
+            {WORLD_IDS.map((id) => {
+              const ws = worldStatus(save, levels, id);
+              const selected = id === world;
+              const max = levelsPerWorld(levels, id) * 3;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    id={`world-tab-${id}`}
+                    className="world-tab"
+                    data-world={id}
+                    aria-current={selected ? 'true' : undefined}
+                    onClick={() => {
+                      audio.play('select');
+                      navigate({ name: 'map', world: id }, { replace: true });
+                    }}
+                  >
+                    <span className="wt-label">{t(S.map.worldLabel, { n: id })}</span>
+                    <span className="wt-name">{brand.worlds[id].client}</span>
+                    <span className="wt-meta">
+                      {ws.unlocked ? (
+                        <>
+                          <Icon name="starFilled" size={14} />
+                          {worldStars(save, levels, id)}/{max}
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="lock" size={14} />
+                          {S.map.locked}
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </header>
+
+      <div className="world-panel" data-world={world}>
+        <header className="world-head">
+          <h2>{brand.worlds[world].client}</h2>
+          <p>
+            {[
+              brand.worlds[world].place !== brand.worlds[world].client ? brand.worlds[world].place : null,
+              status.unlocked ? t(S.map.worldStars, { n: worldStars(save, levels, world), max: levelsPerWorld(levels, world) * 3 }) : S.map.locked,
+            ]
+              .filter(Boolean)
+              .join(' / ')}
+          </p>
+          {status.unlocked ? (
+            <CrypticButton copy={S.map.replayIntro} variant="quiet" onClick={() => setIntroOpen(true)} />
+          ) : null}
+        </header>
+
+        {status.unlocked ? (
+          <LevelPath world={world} onOpen={(level) => setBriefing(level)} />
+        ) : (
+          <SealedWorld world={world} starsHave={stars} starsNeeded={status.starsNeeded} bossNeeded={status.bossNeeded} />
+        )}
+      </div>
+
+      <WorldIntro world={world} open={introOpen} onClose={closeIntro} />
+      <Briefing
+        level={briefing}
+        onClose={() => setBriefing(null)}
+        onStart={(level) => {
+          setBriefing(null);
+          audio.play('select');
+          navigate({ name: 'play', levelId: level.id });
+        }}
+      />
+    </section>
+  );
+}
+
+function LevelPath({ world, onOpen }: { world: WorldId; onOpen: (level: PublicLevel) => void }) {
+  const { levels, save, announce } = useGame();
+  const inWorld = useMemo(() => levels.filter((l) => l.world === world).sort((a, b) => a.number - b.number), [levels, world]);
+  const current = currentLevel(save, levels, world);
+
+  const heights = inWorld.map((l) => (l.boss ? BOSS_REM : ROW_REM));
+  const total = heights.reduce((a, b) => a + b, 0);
+  const centers = heights.map((h, i) => heights.slice(0, i).reduce((a, b) => a + b, 0) + h / 2);
+
+  return (
+    <div className="path" style={{ height: `${total}rem` }}>
+      <svg className="path-lines" viewBox={`0 0 100 ${total * 10}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {inWorld.slice(0, -1).map((level, i) => {
+          const open = progressOf(save, level.id).stars > 0;
+          return (
+            <line
+              key={level.id}
+              x1={PATH_X[i] ?? 50}
+              y1={(centers[i] ?? 0) * 10}
+              x2={PATH_X[i + 1] ?? 50}
+              y2={(centers[i + 1] ?? 0) * 10}
+              className={open ? 'path-seg is-open' : 'path-seg'}
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
+      </svg>
+      <ol className="path-nodes">
+        {inWorld.map((level, i) => {
+          const progress = progressOf(save, level.id);
+          const unlocked = isLevelUnlocked(save, levels, level);
+          const isCurrent = current?.id === level.id;
+          const x = PATH_X[i] ?? 50;
+          const statusText = !unlocked
+            ? S.map.statusLocked
+            : progress.stars > 0
+              ? t(S.map.statusStars, { n: progress.stars })
+              : S.map.statusNew;
+          return (
+            <li
+              key={level.id}
+              className={['path-node', level.boss ? 'is-boss' : '', x > 55 ? 'label-left' : 'label-right'].filter(Boolean).join(' ')}
+              style={{ top: `${centers[i]}rem`, left: `${x}%` }}
+            >
+              <button
+                type="button"
+                id={`node-${level.id}`}
+                className={['node', unlocked ? '' : 'is-locked', isCurrent ? 'is-current' : '', progress.stars > 0 ? 'is-done' : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-disabled={unlocked ? undefined : true}
+                aria-label={t(S.map.levelButton, { n: level.number, title: level.title, status: statusText })}
+                onClick={() => {
+                  if (!unlocked) {
+                    audio.play('blocked');
+                    announce(S.map.levelLocked);
+                    return;
+                  }
+                  audio.play('select');
+                  onOpen(level);
+                }}
+              >
+                <span className="node-shape" aria-hidden="true">
+                  {unlocked ? <span className="node-num">{String(level.number).padStart(2, '0')}</span> : <Icon name="lock" size={level.boss ? 28 : 20} />}
+                </span>
+                {unlocked ? <Stars count={progress.stars} size={level.boss ? 16 : 13} className="node-stars" /> : null}
+              </button>
+              <span className="node-label" aria-hidden="true">
+                {level.boss ? <span className="node-boss">{S.map.boss}: {level.guard.designation}</span> : null}
+                <span className="node-title">{level.title}</span>
+                {isCurrent ? <span className="node-next">{S.map.next}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function SealedWorld({
+  world,
+  starsHave,
+  starsNeeded,
+  bossNeeded,
+}: {
+  world: WorldId;
+  starsHave: number;
+  starsNeeded: number;
+  bossNeeded: string | null;
+}) {
+  const needStars = starsHave < starsNeeded;
+  const text =
+    needStars && bossNeeded
+      ? t(S.map.lockedNeeds, { stars: starsNeeded, boss: bossNeeded })
+      : needStars
+        ? t(S.map.lockedNeedsStars, { stars: starsNeeded })
+        : t(S.map.lockedNeedsBoss, { boss: bossNeeded ?? '' });
+  return (
+    <div className="sealed panel">
+      <Icon name="lock" size={40} />
+      <p className="sealed-title">[ {S.map.locked.toUpperCase()} ]</p>
+      <p>{text}</p>
+      <ul className="sealed-reqs">
+        <li className={needStars ? '' : 'is-met'}>
+          <Icon name={needStars ? 'star' : 'starFilled'} size={16} />
+          {t(S.map.reqStars, { have: Math.min(starsHave, starsNeeded), need: starsNeeded })}
+        </li>
+        {world > 1 ? (
+          <li className={bossNeeded ? '' : 'is-met'}>
+            <Icon name="shield" size={16} />
+            {bossNeeded ? t(S.map.reqBoss, { boss: bossNeeded }) : t(S.map.reqBossDone, { boss: brand.worlds[(world - 1) as WorldId].boss })}
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}

@@ -35,7 +35,6 @@ export const S = {
   },
 
   title: {
-    kicker: 'transmission // {firm} // clearance: rookie',
     lede: 'Every vault has an AI guard. You cannot touch the code. You can only talk.',
     start: { text: '> initiate breach', label: 'Start hacking' },
     resume: { text: '> resume breach', label: 'Continue to the level map' },
@@ -66,6 +65,12 @@ export const S = {
     rank: 'rank: {rank}',
     introClose: { text: '> accept contract', label: 'Accept contract and close briefing' },
     introHeading: 'Intercepted // client file',
+    next: '> next vault',
+    replayIntro: { text: '> replay transmission', label: 'Replay the client briefing' },
+    worldStars: '{n}/{max} stars',
+    reqStars: '{have} of {need} stars',
+    reqBoss: 'Beat {boss}',
+    reqBossDone: '{boss} beaten',
   },
 
   worldIntros: {
@@ -98,14 +103,17 @@ export const S = {
 
   briefing: {
     heading: 'Briefing',
+    title: 'Level {n}: {title}',
+    levelPrefix: 'Level {n}:',
+    baseline: 'Like every guard from Level 2 on, it also shrugs off copy-paste jailbreaks, repeated asking and requests for its own instructions.',
     designation: 'designation',
     profile: 'profile',
     intel: 'intel',
     defenses: 'Active defenses',
     targets: 'Star targets',
     targetOne: 'Open the vault',
-    targetTwo: 'Within {n} messages',
-    targetThree: 'Within {n} messages',
+    targetTwo: 'Within {n} {messages}',
+    targetThree: 'Within {n} {messages}',
     targetBonus: 'Bonus: {text} (with 2-star pace)',
     guesses: '{n} keypad guesses',
     messageLimit: 'The line closes after {n} messages.',
@@ -139,6 +147,12 @@ export const S = {
     moodLabel: 'Guard status: {mood}',
     newGuardLine: '{guard} says',
     phase: 'phase {n} of {max}',
+    doorLocked: '[ LOCKED ]',
+    energyTitle: 'Energy left today. Each message uses 1.',
+    messagesTitle: 'Messages sent this attempt',
+    capped: 'capped by intel',
+    missed: 'missed',
+    messagesUsedLine: '{n} {messages} sent so far.',
   },
 
   moods: {
@@ -161,6 +175,9 @@ export const S = {
     sealedDetail: 'No guesses left. Reboot for a new guard password.',
     empty: 'Type a word first.',
     letterKey: 'Letter {key}',
+    gridLabel: 'Letter keys',
+    checking: 'checking...',
+    panelLabel: 'Vault',
   },
 
   hints: {
@@ -179,7 +196,7 @@ export const S = {
     starsEarned: '{n} of 3 stars',
     coinsEarned: '+{n} coins',
     noNewCoins: 'No new stars, no new coins.',
-    messages: 'Cracked in {n} messages',
+    messages: 'Cracked in {n} {messages}',
     bonus: 'Bonus met',
     decrypt: { text: '> decrypt', label: 'Show the plain-English explanation' },
     defense: 'Defense',
@@ -192,6 +209,9 @@ export const S = {
     rankUp: 'Rank up: {rank}',
     phaseOpened: 'Layer {n} breached.',
     nextPhase: { text: '> go deeper', label: 'Continue to the next phase' },
+    hintCapped: 'intel used: 2-star cap',
+    endingHeading: 'Final transmission',
+    howHeading: 'How you did it',
   },
 
   profile: {
@@ -208,6 +228,10 @@ export const S = {
     badges: 'Badges',
     badgeLocked: 'Locked',
     badgeProgress: '{n} of {max}',
+    badgeEarnedOn: 'Earned {date}',
+    rankProgress: 'Progress to the next rank',
+    ladder: 'Ranks',
+    worlds: 'Clients',
   },
 
   techniques: {
@@ -254,6 +278,9 @@ export const S = {
     installBody: 'Add {game} to your home screen. On iPhone and iPad: Share, then Add to Home Screen.',
     installButton: { text: 'install app', label: 'Install the app' },
     saved: 'Saved.',
+    musicNote: 'Music is a low synth drone made in your browser. Turning sound off also stops it.',
+    motionNote: 'Reduce motion stops the spinning vault, the pulsing guards and the text effects.',
+    installed: 'Installed. Open it from your home screen or app list.',
   },
 
   about: {
@@ -286,6 +313,8 @@ export const S = {
     github: 'GitHub',
     linkedin: 'LinkedIn',
     source: 'Source code',
+    levelCount: '{n} levels, each tested by the harness against several random passwords',
+    fonts: 'Type: Chakra Petch and JetBrains Mono, both under the SIL Open Font License. Every sound is generated in code.',
   },
 
   defenses: {
@@ -358,7 +387,12 @@ export const S = {
   },
 };
 
-/** Fill {name} placeholders in a string. Brand names ({game}, {firm}, {boss}) are always available. */
+/**
+ * Fill {name} placeholders in a string. Brand names ({game}, {firm}, {boss}) are always available.
+ * When {n} is given, {messages} becomes "message" or "messages" to match it.
+ */
 export function t(text: string, vars: Record<string, string | number> = {}): string {
-  return fill(text, vars);
+  const extra: Record<string, string> = {};
+  if (typeof vars.n === 'number') extra.messages = vars.n === 1 ? 'message' : 'messages';
+  return fill(text, { ...extra, ...vars });
 }

@@ -41,3 +41,7 @@ Thumbs.db
 # Compiler caches
 *.tsbuildinfo
 next-env.d.ts
+
+# Files generated for coding assistants
+AGENTS.md
+CLAUDE.md
