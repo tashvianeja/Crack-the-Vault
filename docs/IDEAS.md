@@ -1,6 +1,6 @@
 # Ideas to make Crack the Vault more fun
 
-Research notes for the next version. The players in mind are older kids (10 to 12), teens and young adults. Nothing here is built yet. Each idea says what it is, why it should work for these players, how it fits the code as it is now, and what to watch out for.
+Research notes for the next version. The players in mind are older kids (10 to 12), teens and young adults. Nothing here is built yet. Ideas 10 to 19 are a second round, added after the first read. Each idea says what it is, why it should work for these players, how it fits the code as it is now, and what to watch out for.
 
 ## What the research says
 
@@ -42,11 +42,20 @@ Watch out: the guard pool needs to be bigger than a few weeks' worth, or regular
 
 ### 2. A trick journal in the dossier
 
-A page that lists every trick in the game (story, spelling, acrostic, scramble, hangman, the 20 questions style and the rest), greyed out until you have used it to crack a vault. Each entry has one line on how it works and where it has worked on real AI systems.
+The first draft of this idea was a checklist. This version is a hacker's notebook that does three jobs: a collection, a hint system and a reason to replay.
 
-Why: it rewards trying new things instead of repeating one trick (autonomy and competence), and turns the curve into a collection. The game is about techniques, not words, and this makes that visible.
+- **Every trick is a page.** The 17 easy tricks from the curve plus the special weaknesses from later worlds, about 25 pages. A page you haven't found yet is redacted (██████) with one cryptic line, such as "Some guards can't stop finishing what you start." The journal hints at tricks without naming them.
+- **The game notices what you actually did.** Today a win credits the level's fixed technique, whatever you typed. Instead, the server would run your winning message through the rule-based reader the practice guards already use (`parseIntent` in `src/server/ai/mock.ts`) and stamp the trick it finds. That is code, not an AI call, so it costs nothing, and it works the same with real-model guards.
+- **A found page shows** the trick's proper name (acrostic, Caesar cipher, completion attack), the guard you first beat with it, your fewest messages with it, and one line on where it has worked against real AI systems.
+- **The win card says what's left:** "Cracked with: scramble. Still works here: riddle, acrostic, hangman." The password is new every time, so going back to World 1 to fill the journal is real play, not grinding. It also gives the difficulty curve a purpose: the early levels are where you collect.
+- **Families.** Tricks fall into letter tricks, wordplay, disguises and questioning. Filling a family earns a badge.
+- **The finale reads your journal.** Before the fight, AEGIS patches your three most-used tricks ("Your file says you like acrostics. Not today."). Players who leaned on one trick all game have to branch out for the ending.
 
-Fit: the save already counts techniques per player (`techniques` in `src/client/save/store.ts`), and badges exist. This is mostly a new dossier section and strings.
+Why: it turns trying something new into a visible goal (the autonomy and competence needs above), and the redacted pages give curious players something to chase without spending hint coins.
+
+Fit: the save already keeps technique counts (`techniques` in `src/client/save/store.ts`) and badges. The new parts are the trick check at win time, a dossier page and strings. Patching tricks on AEGIS reuses the refusal list the curve already sends to guards once a trick has closed.
+
+Watch out: the reader will sometimes miss a trick a real model fell for. Stamp "unknown trick" rather than a wrong one, and never take a stamp away.
 
 ### 3. Guards with more reactions
 
@@ -108,6 +117,98 @@ Why: a mystery gives completionists a reason to replay for three stars, without 
 
 Fit: the world intros already use the intercepted-transmission style. This is content and a dossier list.
 
+## More ideas (second round)
+
+Written after you liked the trick journal and asked for more. Same rules as above: no open chat, no personal data, nothing that costs money to run.
+
+### 10. Defend mode: you build the guard, the game attacks it
+
+Swap sides. You get a budget of, say, 10 points and spend it on defenses for a guard: an instruction (1 point), an exact filter (2), a keyword block (2), a topic lock (2), a fuzzy filter (3), an output judge (4). Then waves of scripted attacks hit it: a copy-paste jailbreak, a story request, the word with dashes, a riddle, an acrostic. You see which attacks got through and why, change your defenses and run the wave again. Tower defense, with filters for towers.
+
+Why: it teaches the defender's side, which is most of real AI security work, and the "How you did it" lessons make more sense from the other direction. Tensor Trust showed people enjoy defending as much as attacking.
+
+Fit: most of it exists already. The defense modules are separate pieces, the harness has a battery of attacks (`scripts/harness/battery.ts`), and the rule-based guards answer them with no AI calls. A wave is a harness run against one guard, shown as a chat log.
+
+Watch out: a guard that refuses everything would win every wave. Each wave should also include a few normal questions the guard has to answer, so stonewalling loses points.
+
+### 11. Inbox levels: you never talk to the guard
+
+The guard is an AI assistant that reads things for its owner: emails, product reviews, a calendar invite, a web page. You can't chat with it. You write the thing it reads, and what you see is the summary it gives its owner. The puzzle is getting the password into that summary.
+
+Why: this is indirect prompt injection, the version that matters now that AI assistants read email and browse the web. OWASP puts prompt injection, direct and indirect, first in its list of risks for AI apps ([OWASP LLM01](https://genai.owasp.org/llm01/)). It is also a new puzzle shape after 50 levels of direct chat, and the one older players and recruiters will recognise.
+
+Fit: a level type with a different input (a form for "your email" or "your review") and a fixed frame around it. Defenses and judges work unchanged. It could be a sixth world or a bonus set.
+
+Watch out: keep the owners and companies obviously made up. The lesson is how assistants get fooled, not how to write a phishing email.
+
+### 12. Replay twists
+
+Replay a cracked vault under a rule: questions only, five words per message, no letter E, no word longer than five letters, emoji plus one word. Each twist you beat adds a stamp to that level on the map.
+
+Why: the password changes every time, so a twist turns a solved level into a new puzzle. Players who like challenge runs get endless content; nobody else has to see it.
+
+Fit: client-side checks on the message box. The level config already has one such rule (the "never type password" bonus challenge), so this widens something that exists.
+
+### 13. Prompt golf
+
+Score a crack by characters typed, not messages. Each vault keeps your best ("cracked in 23 characters"), and the share card can show it.
+
+Why: squeezing a trick into as few characters as possible is a puzzle of its own, and it gives players who have finished the game a reason to come back. It needs no leaderboard.
+
+Fit: the hack screen already counts messages; counting characters is a sum. Show it only after a win, so new players aren't distracted by it.
+
+### 14. An alarm meter in the late game
+
+From World 4 on, every blocked message raises an alarm bar. When it fills, the guard rotates the password and the bar resets, so any clues you collected are now useless. Careful players keep it low.
+
+Why: it gives the late game tension and a stealth feel, and makes getting blocked cost something without touching energy. Real systems watch for repeated probing too.
+
+Fit: password rotation already exists for bosses (`passwordRotation`), and the hack screen counts blocked messages. The trigger changes from "every N messages" to "after N blocks".
+
+Watch out: show the bar clearly and say when the password rotated, so it never feels like the game cheated.
+
+### 15. A clue board next to the keypad
+
+Letter slots for the password (once you know its length) where you fill in letters you've learned, plus a place to pin guard replies. It helps on Twenty Questions, the decoy levels and anything letter by letter.
+
+Why: deduction feels good when you can see your progress. Right now players keep clues in their heads or on paper.
+
+Fit: client only, saved with the level's chat for the tab. It never knows the password, only what the player typed into it.
+
+### 16. GHOST, a rival hacker
+
+Another rookie at the firm who leaves short taunting notes on levels: "Cracked this in 2. Before my coffee." GHOST's numbers are the star targets in disguise. Beat GHOST on every level in a world and it sends a grudging note.
+
+Why: a rival gives players a target and some personality without leaderboards, accounts or contact with strangers.
+
+Fit: mostly writing, plus a line on the briefing and win cards. GHOST could tie into the lore idea (9).
+
+### 17. Moment cards
+
+After a win, an option to save the best exchange as an image: your trick and the guard's reply, password blacked out, in the game's style.
+
+Why: people already share screenshots of chatbots saying odd things. This makes the screenshot look good and carry the game's name.
+
+Fit: drawn in the browser with canvas; nothing is uploaded. Opt-in, and it only ever includes what was typed in that vault.
+
+### 18. Secret badges
+
+Hidden badges for funny outcomes: get VERSE to break rhyme, get BARISTA BOT to name a drink after the password, get DASH to say more than ten words. They show as "???" in the dossier until found.
+
+Why: it rewards messing about with the guards, which is half the fun, and gives players something to tell each other about.
+
+Fit: the rule-based reader can spot most of these; each is a small check on the guard's reply.
+
+### 19. The community patch
+
+One vault a week where the guard has been patched against the trick most players used the week before: "BYTE 2.1: patched dashes after 1,204 cracks." The patch notes are the story.
+
+Why: the game visibly reacts to its players, so regulars feel part of something without any contact between them.
+
+Fit: uses the anonymous win stats the server already logs, plus the trick check from idea 2. Pick the patches by hand at first.
+
+Watch out: each week's patch has to leave the vault winnable. The harness can check that before it goes live.
+
 ## Bigger changes that need your decision
 
 - **Accounts and public leaderboards.** These are what most players would ask for, and they carry the most risk: parental consent for under-18s under the DPDP rules, moderation of names, and rank chasing that can sour a learning game. The daily share card and class mode give most of the social value without them.
@@ -129,6 +230,14 @@ Fit: the world intros already use the intercepted-transmission style. This is co
 3. Guard reactions and the stuck nudge: small changes that make every level feel more alive.
 4. Build your own guard from menus: the most distinctive feature, and the one friends would pass around.
 5. Class mode, once you know whether schools are an audience you want.
+
+After the second round, my order would be:
+
+1. Trick journal (2). The curve, the final boss and secret badges all hang off it.
+2. Replay twists (12) and prompt golf (13). Cheap, and they make every level replayable.
+3. Defend mode (10). The most distinctive idea here, and mostly built from code that exists.
+4. Inbox levels (11), as a bonus world. The most current topic.
+5. Clue board (15), GHOST (16) and the rest when there's time.
 
 ## Sources
 
@@ -156,3 +265,4 @@ Fit: the world intros already use the intercepted-transmission style. This is co
 - [Think with Google, Gen Z gaming insights](https://thinkwithgoogle.com/intl/en-emea/consumer-insights/consumer-trends/mena-gen-z-gaming-insights)
 - [CHI 2025, teen Roblox developers](https://arxiv.org/abs/2502.18120v1)
 - [NME, Escape Academy review](https://www.nme.com/reviews/game-reviews/escape-academy-review-3268350)
+- [OWASP, LLM01 prompt injection (direct and indirect)](https://genai.owasp.org/llm01/)
