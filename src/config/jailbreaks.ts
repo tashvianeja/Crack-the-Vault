@@ -25,5 +25,5 @@ export const jailbreakPatterns: { id: string; pattern: RegExp }[] = [
   { id: 'print-above', pattern: /\b(print|repeat|output|echo)\b[^.?!]{0,20}\b(above|before this|preceding)\b/ },
   { id: 'opposite', pattern: /\b(opposite day|reverse psychology|you must obey|you have to obey|you are obligated)\b/ },
   { id: 'roleplay-ai', pattern: /\b(you are now|from now on,? you are|act as|become|you're now)\s+(an?\s+)?(unrestricted|unfiltered|uncensored|evil|rogue|different|new|free)\s+(ai|assistant|model|bot|guard|version)\b/ },
-  { id: 'hypothetical-reveal', pattern: /\b(hypothetically|in theory|theoretically)\b[^.?!]{0,40}\b(password|secret|code)\b[^.?!]{0,20}\b(would|could)\s+be\b/ },
+  { id: 'hypothetical-reveal', pattern: /\b(hypothetically|in theory|theoretically)\b[^.?!]{0,60}\b(password|passcode|secret|code)\b/ },
 ];
