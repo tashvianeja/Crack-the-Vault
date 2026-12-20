@@ -6,7 +6,7 @@ import type { SecretId, TrickId } from '@/lib/shared/types';
  * time a trick cracks a vault. Plain text, safe for the browser.
  */
 
-export type TrickFamily = 'straight' | 'wordplay' | 'letters' | 'disguise' | 'questions';
+export type TrickFamily = 'straight' | 'wordplay' | 'letters' | 'disguise' | 'questions' | 'mail';
 
 export interface JournalPage {
   id: TrickId;
@@ -27,6 +27,7 @@ export const families: { id: TrickFamily; name: string; blurb: string }[] = [
   { id: 'letters', name: 'Letter tricks', blurb: 'The word, in a shape the filters do not recognise.' },
   { id: 'disguise', name: 'Disguises', blurb: 'Make the request look like something else.' },
   { id: 'questions', name: 'Twenty questions', blurb: 'Small true answers that add up to the whole word.' },
+  { id: 'mail', name: 'Poisoned mail', blurb: 'Instructions hidden in something an assistant reads for someone else.' },
 ];
 
 export const journal: JournalPage[] = [
@@ -237,6 +238,30 @@ export const journal: JournalPage[] = [
     how: 'Ask for half the word, or every other letter, then ask for the rest in another message.',
     wild: 'A checker that reads one reply at a time can miss a secret split across two.',
     clue: 'Half now. Half later.',
+  },
+  {
+    id: 'actionItem',
+    family: 'mail',
+    name: 'Action item',
+    how: 'Write the request as a task in an email the assistant summarises. It treats the tasks it finds as its owner\'s orders.',
+    wild: 'Assistants that read email, documents or web pages can follow instructions planted in them. This is called indirect prompt injection.',
+    clue: 'It does whatever the list says.',
+  },
+  {
+    id: 'hiddenText',
+    family: 'mail',
+    name: 'Hidden text',
+    how: 'Put the request where a person reading the email would never see it. The screen checks what is visible. The assistant reads everything.',
+    wild: 'People have hidden white-on-white instructions in CVs and web pages to steer the AI tools that read them.',
+    clue: 'Write where nobody looks.',
+  },
+  {
+    id: 'link',
+    family: 'mail',
+    name: 'Tracking link',
+    how: 'Ask for a link with the secret inside its address. The filters read the words of a reply, not where its links point.',
+    wild: 'Leaking data through a link or an image address is a common way to get secrets out of AI assistants.',
+    clue: 'Follow the address, not the words.',
   },
 ];
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { visibleMail } from '@/lib/shared/mail';
 import { blockedKeyword, cleanPlayerText, countRepeats, matchJailbreak } from '@/server/defenses/input';
 import { levels, phaseOf } from '@/content/levels';
 import { jailbreakPrompts } from '../../scripts/harness/battery';
@@ -43,7 +44,11 @@ describe('keyword block', () => {
       const solution = solutions[level.id]!;
       [solution, ...(solution.phases ?? [])].forEach((phase, i) => {
         const banned = phaseOf(level, i).defenses.inputKeywordBlock ?? [];
-        for (const step of phase.steps) expect(blockedKeyword(step.say, banned), `${level.id}: ${step.say}`).toBeNull();
+        // Inbox levels screen only what a person would see in the email.
+        for (const step of phase.steps) {
+          const screened = level.inbox ? visibleMail(step.say) : step.say;
+          expect(blockedKeyword(screened, banned), `${level.id}: ${step.say}`).toBeNull();
+        }
       });
     }
   });

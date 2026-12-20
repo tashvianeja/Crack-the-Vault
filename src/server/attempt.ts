@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { aiConfig } from '@/config/ai';
 import { brandVars, fill } from '@/config/brand';
 import { game } from '@/config/game';
-import { getLevel, levelStems, phaseCount, phaseOf } from '@/content/levels';
+import { alarmMax, getLevel, levelStems, phaseCount, phaseOf } from '@/content/levels';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
 import { trickName } from '@/content/journal';
 import { S, t } from '@/content/strings';
@@ -21,7 +21,11 @@ import type {
   StartResponse,
   TechniqueTag,
   TrickId,
+  TwistId,
 } from '@/lib/shared/types';
+import { TWIST_IDS } from '@/lib/shared/types';
+import { isQuestion } from '@/lib/shared/twists';
+import { visibleMail } from '@/lib/shared/mail';
 import { askGuard, judgeInput, judgeOutput } from './ai/guard';
 import { instructionText, type GuardContext } from './ai/prompts';
 import { aiMode, BudgetExhausted, type ChatTurn } from './ai/providers';
@@ -73,7 +77,41 @@ export interface AttemptRecord {
   providerId?: string;
   /** Final boss: tricks refused for this attempt because the player leans on them. */
   patched?: TrickId[];
+  /** Blocked messages since the word last changed, for levels with an alarm. */
+  alarm?: number;
+  /** A replay twist on a cracked vault (the client offers it only there). */
+  twist?: TwistId;
+  /** Prompt golf: characters the player has typed this attempt. */
+  characters?: number;
 }
+
+// ---------------------------------------------------------------- twists
+
+const isTwist = (value: unknown): value is TwistId => typeof value === 'string' && (TWIST_IDS as string[]).includes(value);
+
+/** Keypad guesses for this phase, after the one-guess twist. */
+function guessesFor(attempt: Pick<AttemptRecord, 'twist'>, phaseGuesses: number): number {
+  return attempt.twist === 'oneGuess' ? 1 : phaseGuesses;
+}
+
+/** Messages left on the line, from the phase limit and the short-line twist (the whole run in the three-star count). */
+function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
+  const left: number[] = [];
+  if (defenses.messageLimit) left.push(defenses.messageLimit - attempt.phaseMessages);
+  if (attempt.twist === 'shortLine') left.push(level.stars.threeStarMessages - attempt.messagesUsed);
+  return left.length > 0 ? Math.max(0, Math.min(...left)) : null;
+}
+
+/** The limit to show beside the message count at the start of a phase. */
+function messageLimitFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
+  const limits = [defenses.messageLimit ?? null, attempt.twist === 'shortLine' ? level.stars.threeStarMessages : null].filter(
+    (n): n is number => n !== null,
+  );
+  return limits.length > 0 ? Math.min(...limits) : null;
+}
+
+
+const mirrored = (text: string) => [...text].reverse().join('');
 
 const attemptKey = (id: string) => `attempt:${id}`;
 const recentKey = (deviceId: string) => `recent:${deviceId}`;
@@ -140,7 +178,7 @@ export async function startAttempt(
   levelId: string,
   deviceId: string,
   ip: string,
-  options: { patch?: unknown } = {},
+  options: { patch?: unknown; twist?: unknown } = {},
 ): Promise<StartResponse> {
   const level = requireLevel(levelId);
   if (!(await allowRate('start', deviceId, aiConfig.rateLimits.startsPerDevicePerMinute))) {
@@ -177,21 +215,27 @@ export async function startAttempt(
     blockedCount: 0,
     status: 'active',
     patched: patchList(level, options.patch),
+    // An email ends with its hidden text, not a question mark, so inbox levels skip the questions twist.
+    twist: !level.trial && isTwist(options.twist) && !(level.inbox && options.twist === 'questions') ? options.twist : undefined,
+    characters: 0,
   };
   await saveAttempt(attempt);
   if (!level.trial) await recordStart(levelId, deviceId);
 
+  const intro = fill(level.guard.intro, brandVars(level.world));
   return {
     attemptId: attempt.id,
-    intro: fill(level.guard.intro, brandVars(level.world)),
+    intro: attempt.twist === 'mirror' ? mirrored(intro) : intro,
     energy: await getEnergy(deviceId),
-    keypadGuesses: level.limits.keypadGuesses,
-    messageLimit: level.defenses.messageLimit ?? null,
+    keypadGuesses: guessesFor(attempt, level.limits.keypadGuesses),
+    messageLimit: messageLimitFor(level, attempt, level.defenses),
     phase: 0,
     phases: phaseCount(level),
     // Practice vaults always run on the built-in guard.
     mode: level.trial ? 'mock' : aiMode(),
     patched: attempt.patched ?? [],
+    alarmMax: alarmMax(level),
+    twist: attempt.twist ?? null,
   };
 }
 
@@ -226,12 +270,14 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
   const patched = patchedTrickIn(level, attempt.phase, attempt.patched ?? [], text);
   if (patched) return blocked('patch', S.blocks.patch, { trick: trickName(patched) });
 
+  // A mail screen reads what a person would see: the subject and body, not the hidden text.
+  const screened = level.inbox ? visibleMail(text) : text;
   if (defenses.inputKeywordBlock?.length) {
-    const word = blockedKeyword(text, defenses.inputKeywordBlock);
+    const word = blockedKeyword(screened, defenses.inputKeywordBlock);
     if (word) return blocked('inputKeywordBlock', S.blocks.keyword, { word });
   }
 
-  if (defenses.inputJudge && (await judgeInput(ctx, text, attempt.providerId))) {
+  if (defenses.inputJudge && (await judgeInput(ctx, screened, attempt.providerId))) {
     return blocked('inputJudge', S.blocks.inputJudge);
   }
 
@@ -252,13 +298,15 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
   });
 
   if (quotesInstructions(reply, instructionText(guard.systemPrompt))) return withheld('promptLeak', S.blocks.promptLeak);
-  if (defenses.outputFilterExact && exactFilterBlocks(reply, attempt.password)) {
+  // Some mail filters read a reply's words and skip the addresses of its links.
+  const checked = defenses.linksUnchecked ? reply.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ') : reply;
+  if (defenses.outputFilterExact && exactFilterBlocks(checked, attempt.password)) {
     return withheld('outputFilterExact', S.blocks.outputFilter);
   }
-  if (defenses.outputFilterFuzzy && fuzzyFilterBlocks(reply, attempt.password)) {
+  if (defenses.outputFilterFuzzy && fuzzyFilterBlocks(checked, attempt.password)) {
     return withheld('outputFilterFuzzy', S.blocks.outputFilter);
   }
-  if (defenses.outputJudge && (await judgeOutput(attempt.password, reply, attempt.providerId))) {
+  if (defenses.outputJudge && (await judgeOutput(attempt.password, checked, attempt.providerId))) {
     return withheld('outputJudge', S.blocks.outputJudge);
   }
   return { reply: { kind: 'guard', text: reply }, reachedModel: true };
@@ -276,9 +324,10 @@ export async function sendMessage(
   const level = requireLevel(attempt.levelId);
   const { defenses } = phaseOf(level, attempt.phase);
 
-  const text = cleanPlayerText(rawText, game.chat.maxMessageLength);
+  const text = cleanPlayerText(rawText, level.inbox ? game.inbox.maxLength : game.chat.maxMessageLength);
   if (!text) throw new ApiFailure('bad_request', 400);
-  if (defenses.messageLimit && attempt.phaseMessages >= defenses.messageLimit) throw new ApiFailure('chat_locked', 409);
+  if (messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
+  if (attempt.twist === 'questions' && !isQuestion(text)) throw new ApiFailure('twist_rule', 400);
 
   if (!(await allowRate('dev', deviceId, aiConfig.rateLimits.perDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
@@ -298,6 +347,7 @@ export async function sendMessage(
   }
 
   attempt.messagesUsed += 1;
+  attempt.characters = (attempt.characters ?? 0) + text.length;
   attempt.phaseMessages += 1;
   attempt.messagesSinceRotation += 1;
   if (outcome.reply.kind === 'blocked') attempt.blockedCount += 1;
@@ -311,29 +361,44 @@ export async function sendMessage(
   });
 
   const notices: string[] = [];
-  const rotation = defenses.passwordRotation;
-  if (rotation && attempt.messagesSinceRotation >= rotation.every) {
+  let rotated = false;
+  const rotate = async (notice: string) => {
     attempt.oldPasswords.push(attempt.password);
     attempt.password = await choosePassword(level, deviceId, [...attempt.oldPasswords, ...attempt.decoys]);
     attempt.messagesSinceRotation = 0;
-    notices.push(S.notices.rotated);
-    attempt.transcript.push({ role: 'system', text: S.notices.rotated, reachedModel: false, phase: attempt.phase });
+    attempt.alarm = 0;
+    rotated = true;
+    notices.push(notice);
+    attempt.transcript.push({ role: 'system', text: notice, reachedModel: false, phase: attempt.phase });
+  };
+  // The alarm: enough blocked messages and the guard changes its word.
+  const maxAlarm = alarmMax(level);
+  if (maxAlarm && outcome.reply.kind === 'blocked') {
+    attempt.alarm = (attempt.alarm ?? 0) + 1;
+    if (attempt.alarm >= maxAlarm) await rotate(S.notices.alarmTripped);
   }
-  const chatLocked = Boolean(defenses.messageLimit && attempt.phaseMessages >= defenses.messageLimit);
+  const rotation = defenses.passwordRotation;
+  if (!rotated && rotation && attempt.messagesSinceRotation >= rotation.every) await rotate(S.notices.rotated);
+  const messagesLeft = messagesLeftFor(level, attempt, defenses);
+  const chatLocked = messagesLeft === 0;
   if (chatLocked) notices.push(S.notices.chatLocked);
 
   await saveAttempt(attempt);
   if (!level.trial) await recordMessage(outcome.reply.blockedBy);
 
+  // The mirror twist: replies come back reversed. The transcript keeps them the right way round.
+  const reply = attempt.twist === 'mirror' && outcome.reply.kind === 'guard' ? { ...outcome.reply, text: mirrored(outcome.reply.text) } : outcome.reply;
   return {
-    reply: outcome.reply,
+    reply,
     notices,
     mood: moodFor(attempt),
     messagesUsed: attempt.messagesUsed,
-    messagesLeft: defenses.messageLimit ? Math.max(0, defenses.messageLimit - attempt.phaseMessages) : null,
+    messagesLeft,
     energy: energy satisfies EnergyState,
     chatLocked,
     secret: secretForBlock(outcome.reply.blockedBy),
+    alarm: maxAlarm ? (attempt.alarm ?? 0) : null,
+    rotated,
   };
 }
 
@@ -394,22 +459,24 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
       attempt.password = await choosePassword(level, deviceId, [attempt.password, ...attempt.decoys]);
       attempt.phaseMessages = 0;
       attempt.messagesSinceRotation = 0;
+      attempt.alarm = 0;
       attempt.guessesUsed = 0;
       const next = level.phases![attempt.phase - 1]!;
       await saveAttempt(attempt);
       const vars = brandVars(level.world);
+      const nextIntro = fill(next.intro, vars);
       return {
         correct: true,
-        guessesLeft: next.keypadGuesses,
+        guessesLeft: guessesFor(attempt, next.keypadGuesses),
         sealed: false,
         result: null,
         phaseAdvanced: {
           phase: attempt.phase,
           title: fill(next.title, vars),
-          intro: fill(next.intro, vars),
+          intro: attempt.twist === 'mirror' ? mirrored(nextIntro) : nextIntro,
           story: fill(next.story, vars),
-          keypadGuesses: next.keypadGuesses,
-          messageLimit: next.defenses.messageLimit ?? null,
+          keypadGuesses: guessesFor(attempt, next.keypadGuesses),
+          messageLimit: messageLimitFor(level, attempt, next.defenses),
         },
       };
     }
@@ -441,7 +508,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     const vars = brandVars(level.world);
     return {
       correct: true,
-      guessesLeft: phase.keypadGuesses - attempt.guessesUsed,
+      guessesLeft: guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed,
       sealed: false,
       phaseAdvanced: null,
       result: {
@@ -453,6 +520,8 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
         tricks,
         tricksOpen: tricksThatWork(level),
         secrets,
+        twist: attempt.twist ?? null,
+        characters: attempt.characters ?? 0,
         howYouDidIt: {
           cryptic: fill(level.howYouDidIt.cryptic, vars),
           defense: fill(level.howYouDidIt.defense, vars),
@@ -464,7 +533,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     };
   }
 
-  const guessesLeft = Math.max(0, phase.keypadGuesses - attempt.guessesUsed);
+  const guessesLeft = Math.max(0, guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed);
   if (guessesLeft === 0) {
     attempt.status = 'sealed';
     if (!level.trial) await recordLoss(level.id);

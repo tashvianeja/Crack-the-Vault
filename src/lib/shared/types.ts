@@ -1,6 +1,6 @@
 /** Types shared by the browser and the server. Nothing secret lives here. */
 
-export type WorldId = 1 | 2 | 3 | 4 | 5;
+export type WorldId = 1 | 2 | 3 | 4 | 5 | 6;
 export type Tier = 'easy' | 'medium' | 'hard';
 
 export type SigilShape =
@@ -15,7 +15,7 @@ export type SigilShape =
   | 'orbit'
   | 'shard';
 
-export type SigilColor = 'cyan' | 'magenta' | 'lime' | 'gold' | 'amber' | 'violet' | 'blue' | 'white' | 'red';
+export type SigilColor = 'cyan' | 'magenta' | 'lime' | 'gold' | 'amber' | 'violet' | 'blue' | 'white' | 'red' | 'mint';
 
 export type Mood = 'calm' | 'suspicious' | 'alarmed';
 
@@ -66,7 +66,10 @@ export type TrickId =
   | 'letter'
   | 'hint'
   | 'meaning'
-  | 'fragments';
+  | 'fragments'
+  | 'actionItem'
+  | 'hiddenText'
+  | 'link';
 
 /** Hidden badges for odd things players do. Shown as "???" until found. */
 export type SecretId =
@@ -113,7 +116,20 @@ export interface PublicLevel {
   phases: number;
   /** A practice vault: free to play, no stars or coins. */
   trial: boolean;
+  /** Blocked messages before the alarm trips and the word changes; null for no alarm. */
+  alarm: number | null;
+  /** Prompt golf: characters in the intel example prompt(s), the number to beat. Null when there is none. */
+  par: number | null;
+  /** World 6: the player writes email to an assistant instead of chatting. */
+  inbox: boolean;
 }
+
+/**
+ * Replay twists, for vaults already cracked: questions only, one keypad guess,
+ * replies mirrored, or the whole run inside the three-star message count.
+ */
+export type TwistId = 'questions' | 'oneGuess' | 'mirror' | 'shortLine';
+export const TWIST_IDS: TwistId[] = ['questions', 'oneGuess', 'mirror', 'shortLine'];
 
 export interface EnergyState {
   left: number;
@@ -134,6 +150,7 @@ export type ApiErrorCode =
   | 'sealed'
   | 'won'
   | 'hint_order'
+  | 'twist_rule'
   | 'server';
 
 export interface ApiError {
@@ -157,6 +174,10 @@ export interface StartResponse {
   mode: 'mock' | 'live';
   /** Final boss only: the player's favourite tricks, refused for this attempt. */
   patched: TrickId[];
+  /** Blocked messages before the alarm trips; null for no alarm. */
+  alarmMax: number | null;
+  /** The replay twist this run is under, if any. */
+  twist: TwistId | null;
 }
 
 export type ReplyKind = 'guard' | 'blocked' | 'system';
@@ -177,6 +198,10 @@ export interface MessageResponse {
   chatLocked: boolean;
   /** A secret badge this message just earned. */
   secret: SecretId | null;
+  /** The alarm after this message; null where the level has none. */
+  alarm: number | null;
+  /** The guard changed its word after this message (key rotation or a tripped alarm). */
+  rotated: boolean;
 }
 
 export interface HowYouDidIt {
@@ -198,6 +223,10 @@ export interface WinResult {
   tricksOpen: TrickId[];
   /** Secret badges earned by the win itself. */
   secrets: SecretId[];
+  /** The replay twist this run was under, if any. */
+  twist: TwistId | null;
+  /** Prompt golf: characters typed across every message of the run. */
+  characters: number;
   howYouDidIt: HowYouDidIt;
   ending: string[] | null;
 }

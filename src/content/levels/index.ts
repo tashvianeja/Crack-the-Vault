@@ -1,5 +1,6 @@
 import 'server-only';
 import { brandVars, fill, type WorldId } from '@/config/brand';
+import { game } from '@/config/game';
 import type { DefenseId, PublicLevel } from '@/lib/shared/types';
 import { stemsOf } from '@/server/wordbank/picker';
 import { trials } from './trials';
@@ -9,9 +10,10 @@ import { world2 } from './world2';
 import { world3 } from './world3';
 import { world4 } from './world4';
 import { world5 } from './world5';
+import { world6 } from './world6';
 
 /** Every level, in play order. Adding a level means adding an entry to a world file. */
-export const levels: LevelConfig[] = [...world1, ...world2, ...world3, ...world4, ...world5];
+export const levels: LevelConfig[] = [...world1, ...world2, ...world3, ...world4, ...world5, ...world6];
 
 /** Practice vaults from Help. Playable by id, never on the map. */
 export { trials };
@@ -76,6 +78,24 @@ export function defenseIds(defenses: Defenses): DefenseId[] {
 }
 
 /** The only view of a level that reaches the browser: no prompts, hints, weaknesses or solutions. */
+/** Blocked messages that trip this level's alarm, or null where there is no alarm. */
+export function alarmMax(level: LevelConfig): number | null {
+  if (level.trial || level.world < game.alarm.fromWorld) return null;
+  return game.alarm.max[level.world] ?? null;
+}
+
+/** Prompt golf par: the length of the quoted example prompt(s) in each phase's last hint. */
+export function parOf(level: LevelConfig): number | null {
+  const hintSets = [level.hints, ...(level.phases ?? []).map((p) => p.hints)];
+  let total = 0;
+  for (const hints of hintSets) {
+    const quoted = [...(hints[2] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+    if (quoted.length === 0) return null;
+    total += quoted.reduce((n, q) => n + q.length, 0);
+  }
+  return total;
+}
+
 export function toPublicLevel(level: LevelConfig): PublicLevel {
   const vars = brandVars(level.world);
   return {
@@ -101,6 +121,9 @@ export function toPublicLevel(level: LevelConfig): PublicLevel {
     },
     phases: phaseCount(level),
     trial: Boolean(level.trial),
+    alarm: alarmMax(level),
+    par: level.trial ? null : parOf(level),
+    inbox: Boolean(level.inbox),
   };
 }
 

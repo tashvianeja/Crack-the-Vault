@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { game } from '@/config/game';
 import { S, t } from '@/content/strings';
-import type { PublicLevel } from '@/lib/shared/types';
+import { TWIST_IDS, type PublicLevel, type TwistId } from '@/lib/shared/types';
+import type { LevelProgress } from '../save/store';
 import { progressOf } from '../save/progress';
 import { useGame } from '../state';
 import { CrypticButton, Dialog, Stars } from '../ui/bits';
@@ -19,27 +21,30 @@ export function Briefing({
 }: {
   level: PublicLevel | null;
   onClose: () => void;
-  onStart: (level: PublicLevel) => void;
+  onStart: (level: PublicLevel, twist: TwistId | null) => void;
 }) {
   const { save } = useGame();
   return (
     <Dialog open={level !== null} onClose={onClose} labelledBy="briefing-title" className="dialog-briefing">
-      {level ? <BriefingBody level={level} best={progressOf(save, level.id).stars} onClose={onClose} onStart={onStart} /> : null}
+      {level ? <BriefingBody key={level.id} level={level} progress={progressOf(save, level.id)} onClose={onClose} onStart={onStart} /> : null}
     </Dialog>
   );
 }
 
 function BriefingBody({
   level,
-  best,
+  progress,
   onClose,
   onStart,
 }: {
   level: PublicLevel;
-  best: number;
+  progress: LevelProgress;
   onClose: () => void;
-  onStart: (level: PublicLevel) => void;
+  onStart: (level: PublicLevel, twist: TwistId | null) => void;
 }) {
+  const best = progress.stars;
+  const canTwist = best > 0 && !level.trial;
+  const [twist, setTwist] = useState<TwistId | null>(null);
   const special = level.defenses.filter((d) => !BASELINE.has(d));
   const hasBaseline = level.defenses.some((d) => BASELINE.has(d) && d !== 'instruction' && d !== 'personality');
   return (
@@ -108,13 +113,49 @@ function BriefingBody({
             </span>
           ) : null}
           {level.phases > 1 ? <span>{t(S.briefing.phases, { n: level.phases })}</span> : null}
+          {level.alarm ? (
+            <span>
+              <Icon name="alarm" size={16} /> {t(S.briefing.alarm, { n: level.alarm })}
+            </span>
+          ) : null}
+          {progress.bestChars ? (
+            <span>
+              <Icon name="flag" size={16} /> {S.golf.heading}: {t(S.golf.best, { n: progress.bestChars })}
+              {level.par !== null ? ` / ${t(S.golf.par, { n: level.par })}` : ''}
+            </span>
+          ) : null}
         </p>
       </section>
+
+      {canTwist ? (
+        <fieldset className="briefing-block twist-picker">
+          <legend className="mono-label">{S.twists.heading}</legend>
+          <p className="fine">{S.twists.lede}</p>
+          <div className="twist-options">
+            {[null, ...TWIST_IDS].map((id) => {
+              const done = id !== null && (progress.twists ?? []).includes(id);
+              return (
+                <label key={id ?? 'none'} className={twist === id ? 'twist-option is-picked' : 'twist-option'}>
+                  <input type="radio" name="twist" checked={twist === id} onChange={() => setTwist(id)} />
+                  <span className="twist-text">
+                    <span className="twist-name">
+                      {id ? <Icon name="twist" size={15} /> : null}
+                      {id ? S.twists.list[id].name : S.twists.none}
+                      {done ? <span className="twist-done">{S.twists.done}</span> : null}
+                    </span>
+                    <span className="twist-rule">{id ? S.twists.list[id].rule : S.twists.noneRule}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
 
       <footer className="briefing-foot">
         {hasBaseline ? <p className="fine">{S.briefing.baseline}</p> : null}
         <p className="fine">{t(S.briefing.energyNote, { time: game.energy.resetLabel })}</p>
-        <CrypticButton copy={S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level)} />
+        <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
       </footer>
     </article>
   );

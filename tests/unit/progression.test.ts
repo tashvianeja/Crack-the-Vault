@@ -23,6 +23,9 @@ function makeLevels(): PublicLevel[] {
         stars: { two: 6, three: 3, bonus: null },
         phases: 1,
         trial: false,
+        alarm: null,
+        par: null,
+        inbox: false,
       });
     }
   }
@@ -42,6 +45,8 @@ const win = (
   techniques,
   tricks: extra.tricks ?? [],
   tricksOpen: [],
+  twist: null,
+  characters: 40,
   secrets: extra.secrets ?? [],
   howYouDidIt: { cryptic: '', defense: '', weakness: '', realWorld: '' },
   ending: null,

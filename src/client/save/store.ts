@@ -4,7 +4,7 @@
  * same interface later; the rest of the game only ever talks to SaveStore.
  */
 import { SECRET_IDS, TRICK_IDS } from '@/content/journal';
-import type { BadgeId, EnergyState, SecretId, TechniqueTag, TrickId, WorldId } from '@/lib/shared/types';
+import { TWIST_IDS, type BadgeId, type EnergyState, type SecretId, type TechniqueTag, type TrickId, type TwistId, type WorldId } from '@/lib/shared/types';
 
 export interface LevelProgress {
   /** Best star count (0 = never cracked). */
@@ -12,6 +12,10 @@ export interface LevelProgress {
   bestMessages: number | null;
   wins: number;
   plays: number;
+  /** Prompt golf: fewest characters typed in a win. */
+  bestChars?: number | null;
+  /** Replay twists cleared on this vault. */
+  twists?: TwistId[];
 }
 
 /** One page of the trick journal, once found. */
@@ -112,6 +116,8 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
         bestMessages: typeof v.bestMessages === 'number' ? v.bestMessages : null,
         wins: Math.max(0, Math.floor(Number(v.wins) || 0)),
         plays: Math.max(0, Math.floor(Number(v.plays) || 0)),
+        bestChars: typeof v.bestChars === 'number' && v.bestChars > 0 ? Math.floor(v.bestChars) : null,
+        twists: Array.isArray(v.twists) ? [...new Set(v.twists.filter((x): x is TwistId => TWIST_IDS.includes(x as TwistId)))] : [],
       };
     }
   }
@@ -122,10 +128,10 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
     coins: Math.max(0, Math.floor(Number(data.coins ?? startingCoins) || 0)),
     badges: data.badges && typeof data.badges === 'object' ? data.badges : {},
     techniques: data.techniques && typeof data.techniques === 'object' ? data.techniques : {},
-    seenIntros: Array.isArray(data.seenIntros) ? data.seenIntros.filter((w): w is WorldId => [1, 2, 3, 4, 5].includes(w)) : [],
+    seenIntros: Array.isArray(data.seenIntros) ? data.seenIntros.filter((w): w is WorldId => [1, 2, 3, 4, 5, 6].includes(w)) : [],
     wins: Math.max(0, Math.floor(Number(data.wins) || 0)),
     winMessages: Math.max(0, Math.floor(Number(data.winMessages) || 0)),
-    lastWorld: ([1, 2, 3, 4, 5].includes(world) ? world : 1) as WorldId,
+    lastWorld: ([1, 2, 3, 4, 5, 6].includes(world) ? world : 1) as WorldId,
     lastEnergy: data.lastEnergy && typeof data.lastEnergy === 'object' ? data.lastEnergy : null,
     trialsDone: Array.isArray(data.trialsDone) ? [...new Set(data.trialsDone.filter((n) => n === 1 || n === 2 || n === 3))].sort() : [],
     trialNudgeDismissed: data.trialNudgeDismissed === true,

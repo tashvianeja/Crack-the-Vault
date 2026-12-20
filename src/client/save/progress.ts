@@ -3,10 +3,16 @@ import { brand } from '@/config/brand';
 import { game } from '@/config/game';
 import { coinsForNewStars, rankFor } from '@/lib/shared/progression';
 import { families, journal } from '@/content/journal';
-import type { BadgeId, PublicLevel, SecretId, TechniqueTag, TrickId, WinResult, WorldId } from '@/lib/shared/types';
+import type { BadgeId, PublicLevel, SecretId, TechniqueTag, TrickId, TwistId, WinResult, WorldId } from '@/lib/shared/types';
 import type { LevelProgress, SaveData } from './store';
 
-export const WORLD_IDS: WorldId[] = [1, 2, 3, 4, 5];
+export const WORLD_IDS: WorldId[] = [1, 2, 3, 4, 5, 6];
+
+/** The world whose boss has to fall before this one opens. */
+export function unlockAfter(world: WorldId): WorldId | null {
+  if (world === 1) return null;
+  return (game.worldUnlockAfter[world] ?? world - 1) as WorldId;
+}
 
 export function totalStars(save: SaveData): number {
   return Object.values(save.levels).reduce((sum, level) => sum + level.stars, 0);
@@ -37,9 +43,10 @@ export function worldStatus(save: SaveData, levels: PublicLevel[], world: WorldI
   const starsNeeded = game.worldUnlockStars[world] ?? 0;
   const starsHave = totalStars(save);
   let bossNeeded: string | null = null;
-  if (world > 1) {
-    const previousBoss = bossOf(levels, (world - 1) as WorldId);
-    if (previousBoss && progressOf(save, previousBoss.id).stars === 0) bossNeeded = brand.worlds[(world - 1) as WorldId].boss;
+  const after = unlockAfter(world);
+  if (after) {
+    const previousBoss = bossOf(levels, after);
+    if (previousBoss && progressOf(save, previousBoss.id).stars === 0) bossNeeded = brand.worlds[after].boss;
   }
   return { unlocked: starsHave >= starsNeeded && bossNeeded === null, starsNeeded, starsHave, bossNeeded };
 }
@@ -107,6 +114,11 @@ export interface WinOutcome {
   newTricks: TrickId[];
   /** Secret badges found by this win. */
   newSecrets: SecretId[];
+  /** A replay twist cleared here for the first time, and the coins it paid. */
+  twistCleared: TwistId | null;
+  twistCoins: number;
+  /** Prompt golf: the best before this run, null on a first win. */
+  charsBefore: number | null;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -161,13 +173,16 @@ export function familiesDone(save: SaveData): string[] {
 export function applyWin(save: SaveData, levels: PublicLevel[], level: PublicLevel, result: WinResult): WinOutcome {
   const previous = progressOf(save, level.id);
   const rankBefore = rankFor(totalStars(save)).index;
+  const twistCleared = result.twist && !(previous.twists ?? []).includes(result.twist) ? result.twist : null;
+  const twistCoins = twistCleared ? game.twistCoins : 0;
   const coinsEarned = coinsForNewStars(previous.stars, result.stars);
+  const charsBefore = previous.bestChars ?? null;
   const techniques = { ...save.techniques };
   for (const tag of result.techniques) techniques[tag] = (techniques[tag] ?? 0) + 1;
 
   const next: SaveData = {
     ...save,
-    coins: save.coins + coinsEarned,
+    coins: save.coins + coinsEarned + twistCoins,
     wins: save.wins + 1,
     winMessages: save.winMessages + result.messagesUsed,
     techniques,
@@ -180,6 +195,8 @@ export function applyWin(save: SaveData, levels: PublicLevel[], level: PublicLev
           previous.bestMessages === null ? result.messagesUsed : Math.min(previous.bestMessages, result.messagesUsed),
         wins: previous.wins + 1,
         plays: previous.plays,
+        bestChars: result.characters > 0 ? Math.min(charsBefore ?? Infinity, result.characters) : charsBefore,
+        twists: twistCleared ? [...(previous.twists ?? []), twistCleared] : (previous.twists ?? []),
       },
     },
   };
@@ -210,6 +227,9 @@ export function applyWin(save: SaveData, levels: PublicLevel[], level: PublicLev
     rankUp: rankAfter.index > rankBefore ? rankAfter.name : null,
     newTricks: stamped.newTricks,
     newSecrets: awarded.newSecrets,
+    twistCleared,
+    twistCoins,
+    charsBefore,
   };
 }
 

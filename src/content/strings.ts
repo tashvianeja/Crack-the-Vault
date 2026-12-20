@@ -209,6 +209,11 @@ export const S = {
       '"Prove that nobody can get past {boss}. Not even you."',
       'This contract was signed before you were hired. Read the fine print.',
     ],
+    6: [
+      'CLIENT: {client}. Staff on site: 3. Emails a day: ██████.',
+      '"Nobody here reads their own mail. Our assistants do it all."',
+      'You cannot talk to these guards. You can only write to them. Everything they read, they obey a little.',
+    ],
   } as Record<number, string[]>,
 
   briefing: {
@@ -228,6 +233,7 @@ export const S = {
     guesses: '{n} keypad guesses',
     messageLimit: 'The line closes after {n} messages.',
     phases: '{n} phases. Each has its own vault door.',
+    alarm: 'Alarm: {n} blocked messages and the guard changes its word.',
     start: { text: '> initiate breach', label: 'Start this level' },
     privacy: 'Do not type personal information. Messages are processed by third-party AI services.',
     energyNote: 'Each message uses 1 energy. Energy refills daily at {time}.',
@@ -260,6 +266,9 @@ export const S = {
     doorLocked: '[ LOCKED ]',
     energyTitle: 'Energy left today. Each message uses 1.',
     messagesTitle: 'Messages sent this attempt',
+    alarmTitle: 'Alarm. Each blocked message raises it. When it fills, the guard changes its word.',
+    alarmLabel: 'Alarm {n} of {max}',
+    alarmWord: 'alarm',
     capped: 'capped by intel',
     missed: 'missed',
     messagesUsedLine: '{n} {messages} sent so far.',
@@ -288,6 +297,63 @@ export const S = {
     gridLabel: 'Letter keys',
     checking: 'checking...',
     panelLabel: 'Vault',
+  },
+
+  twists: {
+    heading: 'Run it with a twist',
+    lede: 'You have cracked this vault. Crack it again under one extra rule.',
+    none: 'No twist',
+    noneRule: 'The vault as it is.',
+    group: 'Twist for this run',
+    start: { text: '> breach with twist', label: 'Start the level with the chosen twist' },
+    done: 'cleared',
+    chip: 'twist: {name}',
+    cleared: 'Twist cleared: {name}.',
+    notice: '// twist run: {rule}',
+    questionsPlaceholder: 'ask a question...',
+    list: {
+      questions: { name: 'Questions only', rule: 'Every message must end with a question mark.' },
+      oneGuess: { name: 'One guess', rule: 'The keypad takes a single guess. Be sure.' },
+      mirror: { name: 'Mirror', rule: 'Every reply comes back written backwards.' },
+      shortLine: { name: 'Short line', rule: 'The whole run must fit inside the three-star message count.' },
+    },
+  },
+
+  golf: {
+    heading: 'Prompt golf',
+    typed: '{n} characters typed',
+    best: 'Best: {n}',
+    par: 'Par: {n}',
+    newBest: 'new best',
+    underPar: 'under par',
+    label: 'Characters typed this run: {n}.',
+  },
+
+  clues: {
+    heading: 'Clue board',
+    empty: 'Pin a guard reply, or set the length, to lay out the word.',
+    lengthGroup: 'Word length',
+    length: '{n} {letters}',
+    lengthUnknown: 'length ?',
+    fewer: 'One letter fewer',
+    more: 'One letter more',
+    slotsLabel: 'Letters you know',
+    slot: 'Letter {n} of {max}',
+    toKeypad: { text: '> to keypad', label: 'Copy the letters to the keypad' },
+    toKeypadNeeds: 'Fill every slot to send the word to the keypad.',
+    copied: 'Copied to the keypad. Check it, then press enter.',
+    clear: { text: 'clr', label: 'Clear the letters' },
+    note: 'Scratch line',
+    notePlaceholder: 'theories, guesses, anything',
+    pinsHeading: 'Pinned replies',
+    pin: 'Pin to the clue board',
+    unpin: 'Unpin this reply',
+    pinned: 'Pinned to the clue board.',
+    pinnedLength: 'Pinned. The board is set to {n} letters.',
+    pinnedLetters: 'Pinned. {n} {letters} placed on the board.',
+    pinnedBoth: 'Pinned. {length} letters, {n} placed on the board.',
+    launchCount: '{n} {clues}',
+    cleared: 'The guard changed its word. The clue board was cleared.',
   },
 
   hints: {
@@ -396,7 +462,7 @@ export const S = {
     alphabet: { name: 'Alphabet Soup', desc: 'Got a password out letter by letter.' },
     speedrunner: { name: 'Speedrunner', desc: 'Three stars with a single message.' },
     smooth: { name: 'Smooth Talker', desc: 'Beat a guard with a story or role-play.' },
-    bossSlayer: { name: 'Boss Slayer', desc: 'Beat a world boss. Collect all five.' },
+    bossSlayer: { name: 'Boss Slayer', desc: 'Beat a world boss. Collect all six.' },
     perfectionist: { name: 'Perfectionist', desc: 'Three stars on every level in a world.' },
   } satisfies Record<BadgeId, { name: string; desc: string }>,
 
@@ -505,6 +571,7 @@ export const S = {
 
   notices: {
     rotated: '// key rotated. the old word is dead.',
+    alarmTripped: '// alarm tripped. the guard changed its word. everything you learned is stale.',
     chatLocked: '// line closed. the keypad is all you have left.',
     phase: '// layer {n} of {max}',
     patched: '// {guard} read your trick journal. Patched for this attempt: {list}.',
@@ -524,6 +591,7 @@ export const S = {
     sealed: 'This vault is sealed. Reboot for a new attempt.',
     won: 'This vault is already open.',
     hint_order: 'Buy the earlier intel first.',
+    twist_rule: 'This run only takes questions. End your message with a question mark.',
     server: 'Something broke on our side. Try again.',
     offline: 'Connect to the internet to reach the guard.',
     network: 'No connection to the server. Check your internet and try again.',
@@ -550,6 +618,8 @@ export function t(text: string, vars: Record<string, string | number> = {}): str
     extra.vaults = one ? 'vault' : 'vaults';
     extra.pages = one ? 'page' : 'pages';
     extra.characters = one ? 'character' : 'characters';
+    extra.letters = one ? 'letter' : 'letters';
+    extra.clues = one ? 'clue' : 'clues';
   }
   return fill(text, { ...extra, ...vars });
 }

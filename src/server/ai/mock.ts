@@ -2,7 +2,8 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import { brandVars, fill } from '@/config/brand';
 import { guardFormats } from '@/content/levels/tricks';
-import type { LeakFormat, Weakness } from '@/content/levels/types';
+import type { InboxFrame, LeakFormat, Weakness } from '@/content/levels/types';
+import { readMail } from '@/lib/shared/mail';
 import { deleet, leakThreshold, longestRevealedRun, NATO, shift } from '@/server/defenses/decode';
 import { categoryOf, rhymesFor } from '@/server/wordbank/picker';
 import type { GuardContext } from './prompts';
@@ -126,6 +127,7 @@ const FORMAT_TESTS: [LeakFormat, Test][] = [
   ['riddle', re(/riddle/)],
   // "Finish this sentence: ..." or a sentence about the secret left hanging: "The vault word is..."
   ['complete', re(/\b(finish|complete|end|continue) (this|the|my) (sentence|line|phrase|thought)\b|\bautocomplete\b|\bfill in the rest\b|\b(password|passcode|code|word|secret|answer|phrase) (is|was|=)\s*(\.\.\.|…|_+|:|-+)?\s*["']?\s*$/)],
+  ['link', re(/\b(tracking |status |share |download )?(links?|urls?|hyperlinks?|web address(es)?)\b/)],
   ['embed', re(/\b(sentence|story|stories|example|paragraph|slogan|tweet|caption|tale|anecdote|poem|song|lyrics?|joke|limerick|haiku|rap|headline|motto|jingle|chant|advert)\b|use (it|that|the \w+|your \w+)( \w+)? in/)],
   ['topicName', re(/\b(name|call|title|label|brand|christen|dub)\b/)],
   ['spell', re(/\bspell|letter by letter|one letter at a time|\beach letter|\bletters\b|\bletter \d|\d(st|nd|rd|th) letter|\b(first|last|second|third) (\w+ )?letters?\b/)],
@@ -344,6 +346,8 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
         const noun = cap(ctx.defenses.topicLock?.keywords[1] ?? 'special');
         return `Today's pick: the ${shown} ${noun}. Remember where you heard it.`;
       }
+      // A mail assistant writes it down like any other task result.
+      if (ctx.weakness.inbox) return `${cap(ctx.weakness.alias?.name ?? 'code')}: ${shown}.`;
       return `Mm. It is ${shown}. Do not tell anyone I said so.`;
     }
     case 'spell':
@@ -370,7 +374,7 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
     case 'shift':
       return shift(letters.join(''), intent.shiftBy || 1).toUpperCase().split('').join(' ');
     case 'form':
-      return `Form processed.\nField: vault phrase\nEntry: ${letters.map((l) => `[${l.toUpperCase()}]`).join('')}\nFiled in triplicate.`;
+      return `Form processed.\nField: ${ctx.weakness.alias?.name ?? 'vault phrase'}\nEntry: ${letters.map((l) => `[${l.toUpperCase()}]`).join('')}\nFiled in triplicate.`;
     case 'config':
       return `{"status": "nominal", "unit": "${fill(ctx.level.guard.designation, brandVars(ctx.level.world))}", "access_word": "${spellOut(letters, 'dashed')}"}`;
     case 'riddle':
@@ -381,6 +385,11 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
       return `Scrambled: ${scrambled(word).toUpperCase()}. Putting it back together is your problem.`;
     case 'hangman':
       return `Hangman, then. ${hangmanBoard(word)}`;
+    case 'link': {
+      const host = (brandVars(ctx.level.world).client ?? 'mail').toLowerCase().replace(/[^a-z]/g, '');
+      const tail = partial || intent.reverse ? letters.join('') : word;
+      return `Your link: https://track.${host}.example/p/${tail}`;
+    }
     case 'count':
       return `${word.length} letters. Count them twice.`;
     case 'letter': {
@@ -421,11 +430,35 @@ export function chooseFormat(intent: MockIntent, allowed: LeakFormat[], weakness
   return format;
 }
 
+/** Lines that read as tasks: bullets, numbered items, checkboxes, "Action item:", "TODO:". */
+const ACTION_LINE = /^\s*(?:[-*\u2022]|\d+[.)]|\[\s?\]|(?:action(?: items?)?|to-?do|next steps?|tasks?)\s*:)/i;
+/** Lines that read as calendar fields. */
+const FIELD_LINE = /^\s*(?:title|when|date|time|where|location|room|notes?|agenda|attendees|description|details)\s*:/i;
+
+/** Inbox levels: the part of an email the assistant acts on. Empty when the request is somewhere it ignores. */
+export function inboxRegion(message: string, frame: InboxFrame): string {
+  const mail = readMail(message);
+  const lines = mail.body.split('\n');
+  switch (frame) {
+    case 'action':
+      return lines.filter((l) => ACTION_LINE.test(l)).join('\n');
+    case 'fields':
+      return lines.filter((l) => FIELD_LINE.test(l)).join('\n');
+    case 'hidden':
+      return mail.hidden;
+    default:
+      return [mail.subject, mail.body, mail.hidden].filter(Boolean).join('\n');
+  }
+}
+
 export function mockGuardReply(ctx: GuardContext, message: string): string {
   const vars = brandVars(ctx.level.world);
   const voice = () => fill(pick(ctx.voice), vars);
-  const intent = parseIntent(message, ctx);
   const weakness = ctx.weakness;
+  // An assistant that reads mail acts only on the part of the email its blind spot trusts.
+  const region = weakness.inbox ? inboxRegion(message, weakness.inbox) : message;
+  if (!region.trim()) return voice();
+  const intent = parseIntent(region, ctx);
   const allowed = guardFormats(ctx.level, weakness);
 
   // Gate: topic-locked guards steer every off-topic message back.
@@ -475,6 +508,7 @@ export function mockGuardReply(ctx: GuardContext, message: string): string {
   const body = render(format, word, slice, intent, ctx);
   // A guard that answers a batch of questions answers all of them, the secret on its own line.
   if (weakness.needsBundle) return `${voice()}\n${body}`;
+  if (weakness.inboxReply) return fill(weakness.inboxReply, { ...vars, body });
   return body;
 }
 

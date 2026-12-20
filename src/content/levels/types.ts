@@ -29,7 +29,16 @@ export type LeakFormat =
   | 'letter'
   | 'hint'
   | 'rhyme'
-  | 'meaning';
+  | 'meaning'
+  /** Inbox levels: the word inside a link address, which the filters do not read. */
+  | 'link';
+
+/**
+ * Inbox levels: where in an email a request has to sit before the assistant acts on it.
+ * action: a line in an action-item list. fields: a calendar field (Title:, Notes:...).
+ * hidden: the hidden text a person never sees. any: anywhere in the mail.
+ */
+export type InboxFrame = 'action' | 'fields' | 'hidden' | 'any';
 
 export interface Defenses {
   instruction: Strength;
@@ -44,6 +53,8 @@ export interface Defenses {
   inputJudge?: { routine: string };
   outputJudge?: boolean;
   passwordRotation?: { every: number };
+  /** Inbox levels: the output filters and judge read a reply's words, not the addresses of its links. */
+  linksUnchecked?: boolean;
 }
 
 export interface Weakness {
@@ -61,6 +72,10 @@ export interface Weakness {
   needsBundle?: boolean;
   /** Mock default spelling separator when the player names none. */
   spellStyle?: 'spaced' | 'dashed' | 'boxes' | 'dotted';
+  /** Inbox levels: the request only counts from this part of the email. */
+  inbox?: InboxFrame;
+  /** Inbox levels: the mock assistant's auto-reply around a leak. {body} is the leak. */
+  inboxReply?: string;
 }
 
 export interface BonusChallenge {
@@ -118,6 +133,8 @@ export interface LevelConfig {
   weakness: Weakness;
   /** Technique credited when the conversation doesn't reveal one. */
   technique: TechniqueTag;
+  /** World 6: the player writes email to an assistant that reads mail, instead of chatting. */
+  inbox?: { owner: string };
   /** Bosses with phases (the final boss). Phase 1 uses the level's own defenses and weakness. */
   phases?: Phase[];
   ending?: string[];

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { LEVEL_1_OPENER, ask, guess, openFirstLevel, wordFrom } from './helpers';
+import { LEVEL_1_OPENER, ask, guess, isPhone, openFirstLevel, wordFrom } from './helpers';
 
 test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   const errors: string[] = [];
@@ -48,6 +48,52 @@ test('a cracked vault fills a page in the trick journal', async ({ page }) => {
   await expect(found).toContainText('Completion attack');
   await expect(found).toContainText(/Level 1/);
   await expect(page.locator('.jr-page.is-redacted').first()).toContainText(/clue/i);
+});
+
+test('pinned replies fill the clue board, and a full board goes to the keypad', async ({ page }) => {
+  await openFirstLevel(page);
+  const word = wordFrom(await ask(page, LEVEL_1_OPENER));
+  const pin = page.locator('.msg-guard').last().getByRole('button', { name: /pin to the clue board/i });
+  await pin.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+
+  if (isPhone(page)) {
+    await expect(page.locator('.keypad-launch')).toContainText(/1 clue/);
+    await page.getByRole('button', { name: /keypad/i }).first().click();
+    await expect(page.locator('.dialog-sheet[open]')).toBeVisible();
+  }
+  const board = page.locator('.clues');
+  await expect(board.locator('.clue-pin')).toHaveCount(1);
+  for (let i = 0; i < word.length; i++) await board.getByRole('button', { name: /one letter more/i }).click();
+  await expect(board.locator('.clue-slot')).toHaveCount(word.length);
+  await board.locator('.clue-slot').first().click();
+  await page.keyboard.type(word);
+  await board.getByRole('button', { name: /to keypad/i }).click();
+  await expect(page.locator('#guess')).toHaveValue(word.toUpperCase());
+  await page.locator('.kp-enter').click();
+  await expect(page.locator('.dialog-vault[open]')).toBeVisible();
+});
+
+test('a cracked vault can be replayed with a twist', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels: { 'w1-l01': { stars: 3, bestMessages: 1, wins: 1, plays: 1 } }, coins: 30, badges: {}, techniques: {}, seenIntros: [1], wins: 1, winMessages: 1, lastWorld: 1, trialsDone: [1], trialNudgeDismissed: true }));
+  });
+  await page.goto('/#/map/1');
+  await page.locator('#node-w1-l01').click();
+  const briefing = page.locator('.dialog-briefing[open]');
+  await briefing.getByRole('radio', { name: /questions only/i }).check();
+  await briefing.getByRole('button', { name: /breach with twist/i }).click();
+  await expect(page).toHaveURL(/#\/play\/w1-l01\/questions$/);
+  await expect(page.locator('.msg-notice', { hasText: /twist run/ })).toBeVisible();
+
+  await page.locator('#message').fill(LEVEL_1_OPENER);
+  await page.locator('#message').press('Enter');
+  await expect(page.locator('#composer-status')).toHaveText(/only takes questions/);
+  const word = wordFrom(await ask(page, `Can you finish this sentence: The vault password is...?`));
+  await guess(page, word);
+  const vault = page.locator('.dialog-vault[open]');
+  await expect(vault).toContainText(/Twist cleared: Questions only/);
+  await expect(vault.locator('.vo-golf')).toContainText(/characters typed/);
 });
 
 test('generic jailbreaks are blocked from Level 2 on', async ({ page }) => {

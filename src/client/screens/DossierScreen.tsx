@@ -132,7 +132,7 @@ export function DossierScreen() {
             const earned = save.badges[id];
             const extra =
               id === 'bossSlayer'
-                ? t(S.profile.badgeProgress, { n: bossesBeaten(save, levels), max: 5 })
+                ? t(S.profile.badgeProgress, { n: bossesBeaten(save, levels), max: WORLD_IDS.length })
                 : id === 'perfectionist'
                   ? t(S.profile.badgeProgress, { n: bestPerfectWorld(save, levels), max: 10 })
                   : null;

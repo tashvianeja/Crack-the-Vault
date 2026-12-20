@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { game } from '@/config/game';
-import type { EnergyState, PublicLevel, WorldId } from '@/lib/shared/types';
+import { TWIST_IDS, type EnergyState, type PublicLevel, type TwistId, type WorldId } from '@/lib/shared/types';
 import { api } from './api';
 import { audio } from './audio';
 import { emptySave, defaultSettings, LocalSaveStore, STORAGE_KEYS, type SaveData, type SaveStore, type Settings } from './save/store';
@@ -10,7 +10,7 @@ import { emptySave, defaultSettings, LocalSaveStore, STORAGE_KEYS, type SaveData
 export type Route =
   | { name: 'title' }
   | { name: 'map'; world?: WorldId }
-  | { name: 'play'; levelId: string }
+  | { name: 'play'; levelId: string; twist?: TwistId }
   | { name: 'dossier' }
   | { name: 'about' }
   | { name: 'settings' }
@@ -19,14 +19,15 @@ export type Route =
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  const [head, arg] = parts;
+  const [head, arg, extra] = parts;
   switch (head) {
     case 'map': {
       const world = Number(arg);
-      return [1, 2, 3, 4, 5].includes(world) ? { name: 'map', world: world as WorldId } : { name: 'map' };
+      return [1, 2, 3, 4, 5, 6].includes(world) ? { name: 'map', world: world as WorldId } : { name: 'map' };
     }
     case 'play':
-      return arg && /^[a-z0-9-]{1,20}$/.test(arg) ? { name: 'play', levelId: arg } : { name: 'map' };
+      if (!arg || !/^[a-z0-9-]{1,20}$/.test(arg)) return { name: 'map' };
+      return extra && (TWIST_IDS as string[]).includes(extra) ? { name: 'play', levelId: arg, twist: extra as TwistId } : { name: 'play', levelId: arg };
     case 'dossier':
     case 'about':
     case 'settings':
@@ -45,7 +46,7 @@ export function routeHash(route: Route): string {
     case 'map':
       return route.world ? `#/map/${route.world}` : '#/map';
     case 'play':
-      return `#/play/${route.levelId}`;
+      return route.twist ? `#/play/${route.levelId}/${route.twist}` : `#/play/${route.levelId}`;
     default:
       return `#/${route.name}`;
   }

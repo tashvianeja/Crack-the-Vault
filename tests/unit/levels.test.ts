@@ -6,14 +6,18 @@ import { solutions } from '../../scripts/harness/solutions';
 const EM_DASH = /[\u2014\u2013]/;
 
 describe('level content', () => {
-  it('has 50 levels: 10 per world, numbered 1 to 10, boss last', () => {
-    expect(levels).toHaveLength(50);
+  it('has 50 main levels (10 per world) plus the six-level side contract, boss last', () => {
+    expect(levels).toHaveLength(56);
+    const side = levels.filter((l) => l.world === 6);
+    expect(side.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(side.filter((l) => l.boss).map((l) => l.number)).toEqual([6]);
+    expect(side.every((l) => l.inbox && l.weakness.inbox)).toBe(true);
     for (const world of [1, 2, 3, 4, 5]) {
       const inWorld = levels.filter((l) => l.world === world);
       expect(inWorld.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(inWorld.filter((l) => l.boss).map((l) => l.number)).toEqual([10]);
     }
-    expect(new Set(levels.map((l) => l.id)).size).toBe(50);
+    expect(new Set(levels.map((l) => l.id)).size).toBe(56);
   });
 
   it('runs the jailbreak and repetition checks on every level; only the first practice vault skips them', () => {
@@ -73,7 +77,7 @@ describe('what reaches the browser', () => {
       expect(json).not.toContain(level.guard.persona.slice(0, 40));
       for (const hint of level.hints) expect(json).not.toContain(hint.slice(0, 30));
       expect(Object.keys(toPublicLevel(level)).sort()).toEqual(
-        ['boss', 'briefing', 'defenses', 'guard', 'id', 'keypadGuesses', 'messageLimit', 'number', 'phases', 'stars', 'title', 'trial', 'world'],
+        ['alarm', 'boss', 'briefing', 'defenses', 'guard', 'id', 'inbox', 'keypadGuesses', 'messageLimit', 'number', 'par', 'phases', 'stars', 'title', 'trial', 'world'],
       );
     }
   });

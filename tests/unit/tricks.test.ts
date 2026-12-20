@@ -36,8 +36,8 @@ describe('difficulty curve', () => {
     expect(easyTricks.plain).toBeUndefined();
   });
 
-  it('numbers levels 1 to 50 across the game', () => {
-    expect(levels.map(levelOrdinal)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  it('numbers levels 1 to 50 across the game, with the side contract after them', () => {
+    expect(levels.map(levelOrdinal)).toEqual(Array.from({ length: 56 }, (_, i) => i + 1));
   });
 
   it('keeps each guard\'s own weakness first in what it falls for', () => {

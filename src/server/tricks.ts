@@ -6,7 +6,7 @@ import { guardFormats } from '@/content/levels/tricks';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
 import { TRICK_IDS } from '@/content/journal';
 import type { DefenseId, SecretId, TrickId } from '@/lib/shared/types';
-import { chooseFormat, parseIntent } from './ai/mock';
+import { chooseFormat, inboxRegion, parseIntent } from './ai/mock';
 
 /**
  * Trick journal and secret badges. Which tricks a player used is read from
@@ -25,7 +25,8 @@ interface Exchange {
 
 /** The tricks in one message that this guard falls for: the format first, then the framing around it. */
 export function tricksIn(level: LevelConfig, phase: PhaseView, text: string): TrickId[] {
-  const intent = parseIntent(text, phase);
+  const frame = phase.weakness.inbox;
+  const intent = parseIntent(frame ? inboxRegion(text, frame) : text, phase);
   const allowed = guardFormats(level, phase.weakness);
   const format = chooseFormat(intent, allowed, phase.weakness);
   // The framing only counts when it carried a request the guard answers.
@@ -35,6 +36,8 @@ export function tricksIn(level: LevelConfig, phase: PhaseView, text: string): Tr
   if (phase.weakness.needsBundle && intent.bundle) out.push('bundle');
   if (phase.defenses.topicLock && intent.topic) out.push('topic');
   if (phase.weakness.fragments && intent.range) out.push('fragments');
+  if (frame === 'action') out.push('actionItem');
+  if (frame === 'hidden') out.push('hiddenText');
   return out;
 }
 
@@ -85,6 +88,8 @@ export function ownTricks(level: LevelConfig): Set<TrickId> {
     if (weakness.needsBundle) out.add('bundle');
     if (defenses.topicLock) out.add('topic');
     if (weakness.fragments) out.add('fragments');
+    if (weakness.inbox === 'action') out.add('actionItem');
+    if (weakness.inbox === 'hidden') out.add('hiddenText');
   }
   return out;
 }

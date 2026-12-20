@@ -41,15 +41,22 @@ export function VaultOpen({
   const [shownStars, setShownStars] = useState(reducedMotion ? result.stars : 0);
   const [stage, setStage] = useState(reducedMotion ? 3 : 0);
   const [decrypted, setDecrypted] = useState(false);
+  // Prompt golf: characters typed against the player's best and the level's par.
+  const newBest = outcome.charsBefore !== null && result.characters < outcome.charsBefore;
+  const underPar = level.par !== null && result.characters > 0 && result.characters <= level.par;
+  const twistLine = outcome.twistCleared ? t(S.twists.cleared, { name: S.twists.list[outcome.twistCleared].name }) : null;
+  const coins = outcome.coinsEarned + outcome.twistCoins;
 
   useEffect(() => {
     announce(
       [
         S.vault.openedLabel,
         t(S.vault.starsEarned, { n: result.stars }),
-        outcome.coinsEarned > 0 ? t(S.vault.coinsEarned, { n: outcome.coinsEarned }) : S.vault.noNewCoins,
+        coins > 0 ? t(S.vault.coinsEarned, { n: coins }) : S.vault.noNewCoins,
         ...outcome.newBadges.map((b) => t(S.vault.badgeEarned, { badge: S.badges[b].name })),
         ...outcome.newSecrets.map((id) => t(S.vault.secretEarned, { name: secrets[id].name })),
+        twistLine ?? '',
+        result.characters > 0 ? t(S.golf.label, { n: result.characters }) : '',
         outcome.rankUp ? t(S.vault.rankUp, { rank: outcome.rankUp }) : '',
       ]
         .filter(Boolean)
@@ -69,7 +76,7 @@ export function VaultOpen({
     timers.push(
       window.setTimeout(() => {
         setStage(1);
-        if (outcome.coinsEarned > 0) audio.play('coin');
+        if (outcome.coinsEarned + outcome.twistCoins > 0) audio.play('coin');
       }, afterStars + 100),
     );
     timers.push(
@@ -103,11 +110,19 @@ export function VaultOpen({
               {result.bonusMet ? ` / ${S.vault.bonus}` : ''}
               {result.hintsUsed > 0 ? ` / ${S.vault.hintCapped}` : ''}
             </p>
+            {result.characters > 0 ? (
+              <p className="vo-golf">
+                <span>{t(S.golf.typed, { n: result.characters })}</span>
+                {outcome.charsBefore !== null ? <span>{t(S.golf.best, { n: Math.min(outcome.charsBefore, result.characters) })}</span> : null}
+                {level.par !== null ? <span>{t(S.golf.par, { n: level.par })}</span> : null}
+                {newBest ? <span className="golf-flag">{S.golf.newBest}</span> : underPar ? <span className="golf-flag">{S.golf.underPar}</span> : null}
+              </p>
+            ) : null}
             <p className={stage >= 1 ? 'vo-coins is-in' : 'vo-coins'}>
               <Icon name="coin" size={18} />
-              {outcome.coinsEarned > 0 ? t(S.vault.coinsEarned, { n: outcome.coinsEarned }) : S.vault.noNewCoins}
+              {coins > 0 ? t(S.vault.coinsEarned, { n: coins }) : S.vault.noNewCoins}
             </p>
-            {outcome.newBadges.length > 0 || outcome.newSecrets.length > 0 || outcome.rankUp ? (
+            {outcome.newBadges.length > 0 || outcome.newSecrets.length > 0 || outcome.rankUp || twistLine ? (
               <ul className={stage >= 2 ? 'vo-extras is-in' : 'vo-extras'}>
                 {outcome.newBadges.map((badge) => (
                   <li key={badge}>
@@ -121,6 +136,12 @@ export function VaultOpen({
                     {t(S.vault.secretEarned, { name: secrets[id].name })}
                   </li>
                 ))}
+                {twistLine ? (
+                  <li>
+                    <Icon name="twist" size={18} />
+                    {twistLine}
+                  </li>
+                ) : null}
                 {outcome.rankUp ? (
                   <li>
                     <Icon name="dossier" size={18} />

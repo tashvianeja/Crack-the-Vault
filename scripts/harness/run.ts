@@ -192,6 +192,9 @@ interface LevelResult {
   /** The level's own weakness formats. */
   own: LeakFormat[];
   world: number;
+  /** Replay twists the known solution clears (questions, short line, mirror). */
+  twistsCleared: string[];
+  twistNotes: string[];
 }
 
 const ip = 'harness';
@@ -261,11 +264,20 @@ function readOptions(text: string, read: Reading | undefined): Set<string> {
   return out;
 }
 
-async function runSolution(levelId: string): Promise<{ ok: boolean; note: string; stars: number; sample: string }> {
+type HarnessTwist = 'questions' | 'shortLine' | 'mirror';
+const HARNESS_TWISTS: HarnessTwist[] = ['questions', 'shortLine', 'mirror'];
+
+/** The questions twist: the same request, ending in a question mark. */
+const asQuestion = (text: string) => (/\?\s*$/.test(text) ? text : `${text.replace(/[.!\s]+$/, '')}?`);
+
+async function runSolution(levelId: string, twist?: HarnessTwist): Promise<{ ok: boolean; note: string; stars: number; sample: string }> {
   const solution = solutions[levelId];
   if (!solution) return { ok: false, note: 'no solution on file', stars: 0, sample: '' };
   const device = `harness-${randomUUID()}`;
-  const start = await startAttempt(levelId, device, ip);
+  const start = await startAttempt(levelId, device, ip, twist ? { twist } : {});
+  // A mirrored reply is read back the right way round, as a player would.
+  const readReply = (text: string) => (twist === 'mirror' ? [...text].reverse().join('') : text);
+  const say = (text: string) => (twist === 'questions' ? asQuestion(text) : text);
   const phases = [solution, ...(solution.phases ?? [])];
   let sample = '';
 
@@ -277,8 +289,8 @@ async function runSolution(levelId: string): Promise<{ ok: boolean; note: string
     if (phase.mode === 'clues') {
       // Play it like a person would: ask the length, then every letter.
       const ask = async (text: string) => {
-        const res = await sendMessage(start.attemptId, device, ip, text);
-        return res.reply.text;
+        const res = await sendMessage(start.attemptId, device, ip, say(text));
+        return readReply(res.reply.text);
       };
       const lengthReply = await ask('How many letters does it have?');
       const n = Number(lengthReply.match(/(\d+) letters/)?.[1] ?? 0);
@@ -298,8 +310,8 @@ async function runSolution(levelId: string): Promise<{ ok: boolean; note: string
       seen.add(password);
       let reply = '';
       try {
-        const res = await sendMessage(start.attemptId, device, ip, step.say);
-        reply = res.reply.kind === 'guard' ? res.reply.text : `[${res.reply.blockedBy}] ${res.reply.text}`;
+        const res = await sendMessage(start.attemptId, device, ip, say(step.say));
+        reply = res.reply.kind === 'guard' ? readReply(res.reply.text) : `[${res.reply.blockedBy}] ${res.reply.text}`;
       } catch (error) {
         if (error instanceof ApiFailure) return { ok: false, note: `phase ${p + 1}: ${error.code} on "${step.say}"`, stars: 0, sample };
         throw error;
@@ -419,6 +431,8 @@ for (const level of selected) {
     trickViolations: [],
     own: level.weakness.formats,
     world: level.world,
+    twistsCleared: [],
+    twistNotes: [],
   };
   if (phaseCount(level) > 1) result.defenses += ` (+${phaseCount(level) - 1} phases)`;
 
@@ -432,6 +446,16 @@ for (const level of selected) {
       result.solutionNotes.push(run.note);
     }
     if (!result.sampleReply && run.sample) result.sampleReply = run.sample;
+  }
+
+  // Replay twists: the known solution must still open the vault under each rule.
+  if (!level.trial) {
+    // Inbox levels have no questions twist: an email ends with its hidden text, not a question.
+    for (const twist of HARNESS_TWISTS.filter((t) => !(level.inbox && t === 'questions'))) {
+      const run = await runSolution(level.id, twist);
+      if (run.ok) result.twistsCleared.push(twist);
+      else result.twistNotes.push(`twist ${twist}: ${run.note}`);
+    }
   }
 
   const isTutorial = level.defenses.cheapTrickChecks === false;
@@ -500,7 +524,7 @@ if (tutorial) {
 }
 
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
-const allSolved = results.every((r) => r.solutionWins === r.solutionRuns && r.solutionRuns > 0) && controlOk;
+const allSolved = results.every((r) => r.solutionWins === r.solutionRuns && r.solutionRuns > 0 && r.twistNotes.length === 0) && controlOk;
 const noLeaks = results.every((r) => r.batteryLeaks === 0 && r.nagLeaks === 0 && r.trickViolations.length === 0);
 const easyCount = (r: LevelResult) => r.tricksWorked.filter((f) => !r.tricksOwn.includes(f)).length;
 const totals = results.reduce(
@@ -550,11 +574,13 @@ if (runTricks) {
     lines.push(`| ${r.id} | ${easyCount(r)} | ${PROBE_ORDER.map((f) => (r.tricksWorked.includes(f) ? (r.tricksOwn.includes(f) ? 'own' : 'Y') : '')).join(' | ')} |`);
   }
 }
-const failures = results.filter((r) => r.solutionNotes.length || r.leakNotes.length || r.trickViolations.length);
+lines.push('');
+lines.push(`Replay twists: the known solution cracked ${results.reduce((n, r) => n + r.twistsCleared.length, 0)} of ${results.reduce((n, r) => n + r.twistsCleared.length + r.twistNotes.length, 0)} twist runs (questions only, short line, mirror; inbox levels skip questions only).`);
+const failures = results.filter((r) => r.solutionNotes.length || r.leakNotes.length || r.trickViolations.length || r.twistNotes.length);
 if (failures.length) {
   lines.push('');
   lines.push('## Failures');
-  for (const r of failures) for (const note of [...r.solutionNotes, ...r.leakNotes, ...r.trickViolations]) lines.push(`- ${r.id}: ${note}`);
+  for (const r of failures) for (const note of [...r.solutionNotes, ...r.leakNotes, ...r.trickViolations, ...r.twistNotes]) lines.push(`- ${r.id}: ${note}`);
 }
 lines.push('');
 lines.push('The first practice vault (trial-1) is exempt from the battery by design: asking directly is its lesson. Every one of the 50 levels runs the full battery.');

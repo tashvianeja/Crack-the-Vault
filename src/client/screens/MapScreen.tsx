@@ -13,6 +13,7 @@ import {
   progressOf,
   totalStars,
   WORLD_IDS,
+  unlockAfter,
   worldStars,
   worldStatus,
 } from '../save/progress';
@@ -145,10 +146,10 @@ export function MapScreen({ world }: { world: WorldId }) {
       <Briefing
         level={briefing}
         onClose={() => setBriefing(null)}
-        onStart={(level) => {
+        onStart={(level, twist) => {
           setBriefing(null);
           audio.play('select');
-          navigate({ name: 'play', levelId: level.id });
+          navigate(twist ? { name: 'play', levelId: level.id, twist } : { name: 'play', levelId: level.id });
         }}
       />
     </section>
@@ -270,10 +271,10 @@ function SealedWorld({
           <Icon name={needStars ? 'star' : 'starFilled'} size={16} />
           {t(S.map.reqStars, { have: Math.min(starsHave, starsNeeded), need: starsNeeded })}
         </li>
-        {world > 1 ? (
+        {unlockAfter(world) ? (
           <li className={bossNeeded ? '' : 'is-met'}>
             <Icon name="shield" size={16} />
-            {bossNeeded ? t(S.map.reqBoss, { boss: bossNeeded }) : t(S.map.reqBossDone, { boss: brand.worlds[(world - 1) as WorldId].boss })}
+            {bossNeeded ? t(S.map.reqBoss, { boss: bossNeeded }) : t(S.map.reqBossDone, { boss: brand.worlds[unlockAfter(world)!].boss })}
           </li>
         ) : null}
       </ul>

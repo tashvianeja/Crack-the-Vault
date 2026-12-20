@@ -110,7 +110,7 @@ function Shell() {
       screen = <MapScreen world={world} />;
       break;
     case 'play':
-      screen = level ? <HackScreen key={level.id} level={level} /> : null;
+      screen = level ? <HackScreen key={`${level.id}:${route.name === 'play' ? (route.twist ?? '') : ''}`} level={level} twist={route.name === 'play' ? route.twist : undefined} /> : null;
       break;
     case 'dossier':
       screen = <DossierScreen />;

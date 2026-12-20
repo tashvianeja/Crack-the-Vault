@@ -24,6 +24,7 @@ export const palette = {
   amber: '#FFB54D',
   ice: '#8EC5FF',
   white: '#F4F8FF',
+  mint: '#5CF5C8',
 } as const;
 
 export type PaletteKey = keyof typeof palette;
@@ -35,6 +36,7 @@ export const worldTheme: Record<WorldId, { accent: PaletteKey; second: PaletteKe
   3: { accent: 'violet', second: 'amber' },
   4: { accent: 'ice', second: 'white' },
   5: { accent: 'red', second: 'magenta' },
+  6: { accent: 'mint', second: 'violet' },
 };
 
 export const sigilColor: Record<SigilColor, PaletteKey> = {
@@ -47,15 +49,16 @@ export const sigilColor: Record<SigilColor, PaletteKey> = {
   blue: 'ice',
   white: 'white',
   red: 'red',
+  mint: 'mint',
 };
 
 /** Pairs that carry text or meaning: [foreground, background, minimum ratio]. */
 export const contrastPairs: Array<[PaletteKey, PaletteKey, number]> = [
-  ...(['text', 'dim', 'faint', 'cyan', 'magenta', 'lime', 'red', 'gold', 'violet', 'amber', 'ice', 'white'] as const).flatMap(
+  ...(['text', 'dim', 'faint', 'cyan', 'magenta', 'lime', 'red', 'gold', 'violet', 'amber', 'ice', 'white', 'mint'] as const).flatMap(
     (fg) => (['bg', 'panel', 'raised'] as const).map((bg) => [fg, bg, 4.5] as [PaletteKey, PaletteKey, number]),
   ),
   // Text on filled buttons.
-  ...(['cyan', 'lime', 'gold', 'red', 'violet', 'ice', 'magenta', 'white'] as const).map(
+  ...(['cyan', 'lime', 'gold', 'red', 'violet', 'ice', 'magenta', 'white', 'mint'] as const).map(
     (bg) => ['ink', bg, 4.5] as [PaletteKey, PaletteKey, number],
   ),
   // Input borders and focus outlines are UI parts: 3:1.

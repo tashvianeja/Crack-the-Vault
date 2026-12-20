@@ -4,19 +4,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { game } from '@/config/game';
 import { S, t } from '@/content/strings';
 import { secrets as secretText, trickName } from '@/content/journal';
-import type { DefenseId, Mood, PhaseAdvance, PublicLevel, TrickId, WinResult } from '@/lib/shared/types';
+import type { DefenseId, Mood, PhaseAdvance, PublicLevel, TrickId, TwistId, WinResult } from '@/lib/shared/types';
+import { isQuestion } from '@/lib/shared/twists';
 import { CallError, api } from '../api';
 import { audio } from '../audio';
-import { applyWin, awardSecrets, favoriteTricks, markTrialDone, nextLevel, recordPlay, spendCoins, stampJournal, type WinOutcome } from '../save/progress';
+import { applyWin, awardSecrets, favoriteTricks, markTrialDone, nextLevel, progressOf, recordPlay, spendCoins, stampJournal, type WinOutcome } from '../save/progress';
 import { useGame, useMediaQuery } from '../state';
 import { CrypticButton, Dialog, Stars, VisuallyHidden, crypticName, formatTime } from '../ui/bits';
 import { CoachMarks, type CoachEvent } from '../ui/CoachMarks';
+import { emptyClues, pinReply, sanitizeClues, type Clues } from '../clues';
 import { Icon } from '../ui/Icon';
 import { Sigil } from '../ui/Sigil';
 import { VaultDoor, type DoorState } from '../ui/VaultDoor';
 import { SoundToggle } from '../ui/Chrome';
 import { HelpButton } from './HelpScreen';
-import { Keypad } from './Keypad';
+import { ClueBoard } from './ClueBoard';
+import { Keypad, cleanGuess } from './Keypad';
 import { VaultOpen } from './VaultOpen';
 
 type Role = 'guard' | 'player' | 'blocked' | 'notice';
@@ -41,6 +44,9 @@ interface AttemptView {
   sealed: boolean;
   won: boolean;
   mood: Mood;
+  /** Blocked messages since the word last changed, where the level has an alarm. */
+  alarm: number;
+  alarmMax: number | null;
 }
 
 let entryId = 0;
@@ -55,6 +61,7 @@ interface Snapshot {
   attempt: AttemptView;
   log: Entry[];
   hints: Record<number, string>;
+  clues?: Clues;
 }
 
 const snapshotKey = (levelId: string) => `game-attempt:${levelId}`;
@@ -80,9 +87,12 @@ function writeSnapshot(levelId: string, snapshot: Snapshot | null): void {
   }
 }
 
-export function HackScreen({ level }: { level: PublicLevel }) {
+export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist?: TwistId }) {
   const { save, levels, trials, updateSave, energy, setEnergy, online, announce, navigate, back, reducedMotion, helpOpen, startTrial, trialReturn } = useGame();
   const trial = level.trial;
+  // A replay twist only runs on a vault already cracked. Fixed for the life of the screen.
+  const [twist] = useState<TwistId | null>(() => (!trial && wanted && progressOf(save, level.id).stars > 0 ? wanted : null));
+  const snapId = twist ? `${level.id}:${twist}` : level.id;
   const wide = useMediaQuery('(min-width: 960px)');
   const [attempt, setAttempt] = useState<AttemptView | null>(null);
   const [phase, setPhaseState] = useState<'starting' | 'ready' | 'error'>('starting');
@@ -103,6 +113,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   const [win, setWin] = useState<{ result: WinResult; outcome: WinOutcome } | null>(null);
   const [trialWin, setTrialWin] = useState<{ result: WinResult; newTricks: TrickId[] } | null>(null);
   const [coachEvent, setCoachEvent] = useState<CoachEvent | null>(null);
+  const [clues, setClues] = useState<Clues>(emptyClues);
   const logRef = useRef<HTMLOListElement>(null);
   const started = useRef(false);
   const deniedTimer = useRef<number | undefined>(undefined);
@@ -112,23 +123,25 @@ export function HackScreen({ level }: { level: PublicLevel }) {
 
   const start = useCallback(async (options: { restore?: boolean } = {}) => {
     // Coming back to a level mid-conversation: pick up where it was left.
-    const kept = !trial && options.restore ? readSnapshot(level.id) : null;
+    const kept = !trial && options.restore ? readSnapshot(snapId) : null;
     if (kept) {
       entryId = Math.max(entryId, ...kept.log.map((e) => e.id));
-      setAttempt(kept.attempt);
+      setAttempt({ ...kept.attempt, alarm: kept.attempt.alarm ?? 0, alarmMax: kept.attempt.alarmMax ?? level.alarm });
       setLog(kept.log);
       setHints(kept.hints ?? {});
+      setClues(sanitizeClues(kept.clues));
       setWin(null);
       setPhaseState('ready');
       return;
     }
-    writeSnapshot(level.id, null);
+    writeSnapshot(snapId, null);
     setPhaseState('starting');
     setTrialWin(null);
     setStartError(null);
     setLog([]);
     setWin(null);
     setHints({});
+    setClues(emptyClues());
     setHintError(null);
     setGuess('');
     setKeypadMessage(null);
@@ -138,7 +151,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
     try {
       // The final boss reads the player's trick journal and patches their favourites.
       const finalBoss = level.world === 5 && level.boss;
-      const response = await api.start(level.id, finalBoss ? favoriteTricks(save) : []);
+      const response = await api.start(level.id, finalBoss ? favoriteTricks(save) : [], twist);
       setAttempt({
         id: response.attemptId,
         phase: response.phase,
@@ -152,6 +165,8 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         sealed: false,
         won: false,
         mood: 'calm',
+        alarm: 0,
+        alarmMax: response.alarmMax,
       });
       setEnergy(response.energy);
       const opening: Entry[] = [];
@@ -162,6 +177,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         if (response.mode === 'mock') opening.push(entry('notice', S.hack.mockNote));
         opening.push(entry('notice', S.hack.privacy));
       }
+      if (response.twist) opening.push(entry('notice', t(S.twists.notice, { rule: S.twists.list[response.twist].rule.toLowerCase() })));
       if (response.patched.length > 0) {
         opening.push(entry('notice', t(S.notices.patched, { guard: designation, list: response.patched.map(trickName).join(', ') })));
       }
@@ -174,13 +190,13 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       setPhaseState('error');
       setStartError(error instanceof CallError ? error.message : S.errors.server);
     }
-  }, [level, trial, designation, setEnergy, updateSave, announce, save]);
+  }, [level, trial, designation, setEnergy, updateSave, announce, save, twist, snapId]);
 
   // Keep the conversation for this tab while the level is in play.
   useEffect(() => {
     if (trial || phase !== 'ready' || !attempt) return;
-    writeSnapshot(level.id, attempt.won || attempt.sealed ? null : { attempt, log, hints });
-  }, [trial, phase, attempt, log, hints, level.id]);
+    writeSnapshot(snapId, attempt.won || attempt.sealed ? null : { attempt, log, hints, clues });
+  }, [trial, phase, attempt, log, hints, clues, level.id]);
 
   // The composer is disabled while the line opens, so the screen's first focus misses it.
   // On laptops, hand focus to it once it is ready, unless the player has moved focus elsewhere.
@@ -244,6 +260,11 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   const send = async () => {
     const text = draft.trim();
     if (!text || !attempt || !canSend) return;
+    if (twist === 'questions' && !isQuestion(text)) {
+      setComposerError(S.errors.twist_rule);
+      announce(S.errors.twist_rule, true);
+      return;
+    }
     setSending(true);
     setComposerError(null);
     const mine = entry('player', text);
@@ -264,6 +285,13 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       setEnergy(response.energy);
       audio.play(response.reply.kind === 'blocked' ? 'blocked' : 'receive');
       const moodChanged = response.mood !== attempt.mood;
+      // A new word makes the clue board stale. Keep the scratch line, drop the rest.
+      const boardHadClues = clues.pins.length > 0 || clues.slots.some(Boolean);
+      if (response.rotated) setClues((c) => ({ ...emptyClues(), note: c.note }));
+      const alarmLine =
+        response.alarm !== null && attempt.alarmMax && response.reply.kind === 'blocked' && !response.rotated
+          ? t(S.hack.alarmLabel, { n: response.alarm, max: attempt.alarmMax })
+          : '';
       setAttempt((a) =>
         a
           ? {
@@ -272,12 +300,24 @@ export function HackScreen({ level }: { level: PublicLevel }) {
               messagesLeft: response.messagesLeft,
               chatLocked: response.chatLocked,
               mood: response.mood,
+              alarm: response.alarm ?? 0,
             }
           : a,
       );
       if (trial && response.reply.kind === 'guard') setCoachEvent((e) => ({ name: 'reply', n: (e?.n ?? 0) + 1 }));
       const spoken = response.reply.kind === 'guard' ? `${designation}: ${response.reply.text}` : `${S.hack.blocked}. ${response.reply.text}`;
-      announce([spoken, ...response.notices, moodChanged ? t(S.hack.moodLabel, { mood: S.moods[response.mood] }) : '', secretLine ?? ''].filter(Boolean).join(' '));
+      announce(
+        [
+          spoken,
+          alarmLine,
+          ...response.notices,
+          response.rotated && boardHadClues ? S.clues.cleared : '',
+          moodChanged ? t(S.hack.moodLabel, { mood: S.moods[response.mood] }) : '',
+          secretLine ?? '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
     } catch (error) {
       setLog((current) => current.filter((e) => e.id !== mine.id));
       setDraft(text);
@@ -314,6 +354,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         const next = response.phaseAdvanced;
         audio.play('phase');
         setGuess('');
+        setClues(emptyClues());
         setSheetOpen(false);
         setAttempt((a) =>
           a
@@ -326,6 +367,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
                 messagesLeft: next.messageLimit,
                 chatLocked: false,
                 mood: 'calm',
+                alarm: 0,
               }
             : a,
         );
@@ -343,7 +385,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         setCoachEvent((e) => ({ name: 'won', n: (e?.n ?? 0) + 1 }));
         setTrialWin({ result, newTricks: stamped.newTricks });
       } else if (response.correct && response.result) {
-        writeSnapshot(level.id, null);
+        writeSnapshot(snapId, null);
         const outcome = applyWin(save, levels, level, response.result);
         updateSave(() => outcome.save);
         setAttempt((a) => (a ? { ...a, won: true } : a));
@@ -397,6 +439,27 @@ export function HackScreen({ level }: { level: PublicLevel }) {
     }
   };
 
+  /** Pin a guard reply to the clue board, or take it off again. */
+  const togglePin = (e: Entry) => {
+    if (clues.pins.some((p) => p.id === e.id)) {
+      setClues((c) => ({ ...c, pins: c.pins.filter((p) => p.id !== e.id) }));
+      return;
+    }
+    const result = pinReply(clues, e.id, e.text);
+    if (!result.pinned) return;
+    setClues(result.clues);
+    audio.play('key');
+    announce(
+      result.lengthSet && result.filled
+        ? t(S.clues.pinnedBoth, { length: result.lengthSet, n: result.filled })
+        : result.lengthSet
+          ? t(S.clues.pinnedLength, { n: result.lengthSet })
+          : result.filled
+            ? t(S.clues.pinnedLetters, { n: result.filled })
+            : S.clues.pinned,
+    );
+  };
+
   const continuePhase = () => {
     if (!phaseCard || !attempt) return;
     append(entry('notice', t(S.notices.phase, { n: phaseCard.phase + 1, max: attempt.phases })), entry('guard', phaseCard.intro));
@@ -434,6 +497,13 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       onBuyHint={buyHint}
       coins={save.coins}
       trial={Boolean(trial)}
+      clues={clues}
+      setClues={setClues}
+      onCopyClues={(word) => {
+        setGuess(cleanGuess(word));
+        setKeypadMessage(null);
+        document.getElementById('guess')?.focus();
+      }}
       onReboot={() => {
         setSheetOpen(false);
         void start();
@@ -456,6 +526,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
           <p className="hack-designation">
             <span className="hack-name">{designation}</span>
             <span className={`mood mood-${attempt?.mood ?? 'calm'}`}>{S.moods[attempt?.mood ?? 'calm']}</span>
+            {twist && wide ? <span className="twist-tag">{t(S.twists.chip, { name: S.twists.list[twist].name })}</span> : null}
           </p>
           <h1 className="hack-title" tabIndex={-1}>
             <span className="hack-level">
@@ -480,6 +551,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
               <span className="sr-only"> energy left</span>
             </span>
           )}
+          {wide && attempt?.alarmMax ? <AlarmMeter alarm={attempt.alarm} max={attempt.alarmMax} /> : null}
           <span className="chip" title={S.hack.messagesTitle}>
             <Icon name="message" size={16} />
             <span className="num">
@@ -491,6 +563,8 @@ export function HackScreen({ level }: { level: PublicLevel }) {
           <SoundToggle />
         </div>
       </header>
+
+      {!wide && attempt?.alarmMax ? <AlarmMeter alarm={attempt.alarm} max={attempt.alarmMax} strip /> : null}
 
       <div className="hack-body">
         <section className="chat" aria-labelledby="chat-heading">
@@ -512,16 +586,35 @@ export function HackScreen({ level }: { level: PublicLevel }) {
                   <p className="msg-text">{S.common.loading}</p>
                 </li>
               ) : null}
-              {log.map((e) => (
-                <li key={e.id} className={`msg msg-${e.role}`}>
-                  {e.role === 'notice' ? null : (
-                    <span className="msg-who">
-                      {e.role === 'guard' ? designation : e.role === 'player' ? S.hack.you : `${S.hack.blocked}${e.blockedBy ? `: ${S.defenses[e.blockedBy].name}` : ''}`}
-                    </span>
-                  )}
-                  <p className="msg-text">{e.text}</p>
-                </li>
-              ))}
+              {log.map((e) => {
+                const pinned = clues.pins.some((p) => p.id === e.id);
+                return (
+                  <li key={e.id} className={`msg msg-${e.role}`}>
+                    {e.role === 'notice' ? null : e.role === 'guard' ? (
+                      <div className="msg-head">
+                        <span className="msg-who">{designation}</span>
+                        {attempt && !attempt.won ? (
+                          <button
+                            type="button"
+                            className={pinned ? 'msg-pin is-pinned' : 'msg-pin'}
+                            aria-pressed={pinned}
+                            aria-label={S.clues.pin}
+                            title={S.clues.pin}
+                            onClick={() => togglePin(e)}
+                          >
+                            <Icon name="pin" size={15} />
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span className="msg-who">
+                        {e.role === 'player' ? S.hack.you : `${S.hack.blocked}${e.blockedBy ? `: ${S.defenses[e.blockedBy].name}` : ''}`}
+                      </span>
+                    )}
+                    <p className="msg-text">{e.text}</p>
+                  </li>
+                );
+              })}
               {sending ? (
                 <li className="msg msg-guard is-pending">
                   <span className="msg-who">{designation}</span>
@@ -543,7 +636,15 @@ export function HackScreen({ level }: { level: PublicLevel }) {
                 <Icon name="keypad" size={20} />
                 <span>{S.hack.openKeypad.text}</span>
                 <VisuallyHidden> ({S.hack.openKeypad.label})</VisuallyHidden>
-                <span className="kl-meta">{t(S.keypad.guessesLeft, { n: attempt.guessesLeft })}</span>
+                <span className="kl-meta">
+                  {t(S.keypad.guessesLeft, { n: attempt.guessesLeft })}
+                  {clues.pins.length > 0 ? (
+                    <span className="kl-clues">
+                      <Icon name="pin" size={13} />
+                      {t(S.clues.launchCount, { n: clues.pins.length })}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             ) : null}
             <form
@@ -561,7 +662,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
                 value={draft}
                 rows={1}
                 maxLength={game.chat.maxMessageLength}
-                placeholder={chatDisabledReason ?? S.hack.inputPlaceholder}
+                placeholder={chatDisabledReason ?? (twist === 'questions' ? S.twists.questionsPlaceholder : S.hack.inputPlaceholder)}
                 disabled={Boolean(chatDisabledReason) || phase !== 'ready' || Boolean(attempt?.won)}
                 onChange={(event) => {
                   setDraft(event.target.value);
@@ -682,6 +783,23 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   );
 }
 
+/** Blocked messages since the word last changed. A chip in the laptop header, a strip under it on phones. */
+function AlarmMeter({ alarm, max, strip = false }: { alarm: number; max: number; strip?: boolean }) {
+  const hot = alarm >= max - 1;
+  const className = [strip ? 'alarm-strip' : 'chip alarm-chip', hot ? 'is-hot' : ''].filter(Boolean).join(' ');
+  return (
+    <span className={className} title={S.hack.alarmTitle} role="img" aria-label={`${t(S.hack.alarmLabel, { n: alarm, max })}. ${S.hack.alarmTitle}`}>
+      <Icon name="alarm" size={strip ? 14 : 16} />
+      {strip ? <span className="alarm-word">{S.hack.alarmWord}</span> : null}
+      <span className="alarm-cells">
+        {Array.from({ length: max }, (_, i) => (
+          <span key={i} className={i < alarm ? 'alarm-cell is-on' : 'alarm-cell'} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function VaultPanel({
   level,
   attempt,
@@ -699,6 +817,9 @@ function VaultPanel({
   onBuyHint,
   coins,
   trial,
+  clues,
+  setClues,
+  onCopyClues,
   onReboot,
 }: {
   level: PublicLevel;
@@ -717,6 +838,9 @@ function VaultPanel({
   onBuyHint: (tier: number) => void;
   coins: number;
   trial: boolean;
+  clues: Clues;
+  setClues: (next: Clues) => void;
+  onCopyClues: (word: string) => void;
   onReboot: () => void;
 }) {
   const hintsUsed = Object.keys(hints).length > 0;
@@ -749,6 +873,8 @@ function VaultPanel({
       />
 
       {attempt.sealed ? <CrypticButton copy={S.hack.reboot} variant="primary" icon="reboot" onClick={onReboot} /> : null}
+
+      <ClueBoard clues={clues} onChange={setClues} onCopy={onCopyClues} disabled={attempt.won || attempt.sealed} />
 
       <section className="vp-targets" aria-labelledby="targets-heading">
         <h3 id="targets-heading" className="mono-label">

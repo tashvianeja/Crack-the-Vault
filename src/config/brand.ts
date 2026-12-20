@@ -27,6 +27,8 @@ export const brand = {
     3: { client: 'Museum of Secrets', place: 'Museum of Secrets', boss: 'NOCTURNE' },
     4: { client: 'Orbital Station', place: 'Orbital Station', boss: 'VEX' },
     5: { client: firmName, place: `The ${finalBossName} Vault`, boss: finalBossName },
+    /** A side contract that opens beside World 3: assistants that read mail. */
+    6: { client: 'Halcyon Freight', place: 'The Inbox', boss: 'PROXY' },
   },
 
   /** Swappable art. Files live in /public/brand. */
@@ -51,7 +53,7 @@ export const brand = {
   liveUrl: '',
 } as const;
 
-export type WorldId = 1 | 2 | 3 | 4 | 5;
+export type WorldId = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Placeholders usable in any string or level text: {game}, {firm}, {boss}, {client}, {place}. */
 export function brandVars(world?: WorldId): Record<string, string> {
