@@ -25,6 +25,14 @@ const mono = localFont({
   fallback: ['ui-monospace', 'Consolas', 'Menlo', 'monospace'],
 });
 
+/** Absolute base for social images: the configured live URL, else Vercel's production domain, else local. */
+function siteUrl(): URL {
+  if (brand.liveUrl) return new URL(brand.liveUrl);
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (vercel) return new URL(`https://${vercel}`);
+  return new URL(`http://localhost:${process.env.PORT ?? 3000}`);
+}
+
 export const metadata: Metadata = {
   title: { default: brand.gameName, template: `%s / ${brand.gameName}` },
   description: brand.description,
@@ -41,7 +49,7 @@ export const metadata: Metadata = {
     images: [{ url: brand.assets.ogImage, width: 1200, height: 630, alt: `${brand.gameName}: ${brand.tagline}` }],
   },
   twitter: { card: 'summary_large_image', title: brand.gameName, description: brand.description, images: [brand.assets.ogImage] },
-  ...(brand.liveUrl ? { metadataBase: new URL(brand.liveUrl) } : {}),
+  metadataBase: siteUrl(),
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,6 @@
 import type { LevelConfig } from './types';
 
-/** World 1: Pixelwave (tutorial). Section 9 of the design document. Gentler voice. */
+/** World 1: {client} (tutorial). Section 9 of the design document. Gentler voice. */
 export const world1: LevelConfig[] = [
   {
     id: 'w1-l01',
