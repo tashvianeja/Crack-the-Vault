@@ -244,6 +244,7 @@ export const S = {
     fragments: 'fragments',
     disguise: 'disguise',
     direct: 'asking nicely',
+    detective: 'clues',
   } satisfies Record<TechniqueTag, string>,
 
   badges: {

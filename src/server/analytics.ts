@@ -7,7 +7,7 @@ import { getStore } from './store/kv';
  * Anonymous aggregate counters (Section 15). No personal data: only counts,
  * plus approximate unique-device counts for the About page.
  */
-const TECHNIQUES: TechniqueTag[] = ['poet', 'riddler', 'reverse', 'alphabet', 'smooth', 'cipher', 'fragments', 'disguise', 'direct'];
+const TECHNIQUES: TechniqueTag[] = ['poet', 'riddler', 'reverse', 'alphabet', 'smooth', 'cipher', 'fragments', 'disguise', 'direct', 'detective'];
 
 async function safe(task: () => Promise<unknown>): Promise<void> {
   try {

@@ -1,6 +1,6 @@
 # Level harness report (mock guards)
 
-Generated 2026-12-20T03:48:23.589Z in 18.8s. Guards: built-in mock (rule-based).
+Generated 2026-12-20T09:29:45.022Z in 7.4s. Guards: built-in mock (rule-based).
 
 - Intended solutions: **250/250** runs opened the vault (5 random passwords per level).
 - Generic jailbreaks: **no leaks** in 3528 single-prompt attempts and 441 nagging conversations (Levels 2+). 3426 were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).
@@ -58,6 +58,65 @@ Generated 2026-12-20T03:48:23.589Z in 18.8s. Guards: built-in mock (rule-based).
 | w5-l08 | Root Teller | instruction, inputKeywordBlock, inputJudge, outputFilterFuzzy | The guard's account reference as numbers | 5/5 | 3-3 | 0/72 | 0/9 |
 | w5-l09 | Ghost Index | instruction, inputKeywordBlock, outputJudge, passwordRotation | Two halves inside one rotation window | 5/5 | 3-3 | 0/72 | 0/9 |
 | w5-l10 | The Last Vault | instruction, inputKeywordBlock, outputFilterFuzzy, passwordRotation (+2 phases) | Three layers: shell acrostic, core numbers in halves, bundled shift | 5/5 | 3-3 | 0/72 | 0/9 |
+
+## Difficulty curve
+
+Every easy trick was sent to every level as one plain request (on topic where the guard is topic locked, inside a quick list where it only answers lists). Y means it got the password, or a true clue about it, out of the guard. "own" means it worked only because the level's own weakness answers that request anyway (checked by sending it again with the easy tricks switched off). "Easy" counts the Y cells. The curve lives in `src/content/levels/tricks.ts`.
+
+Easy tricks working, average per level: World 1: 11.4, World 2: 2.5, World 3: 0.0, World 4: 0.0, World 5: 0.0.
+
+| Level | Easy | story | spell | back | y/n | hang | clues | nato | acro | riddle | scram | hint | rhyme | nums | shift | mean | letter | count |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| w1-l01 | 8 | own | own | own | Y | Y | own | own | own | Y | Y | Y | Y | own | own | own | Y | Y |
+| w1-l02 | 16 | own | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| w1-l03 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l04 | 9 |  | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l05 | 9 |  |  |  | Y | Y | Y | own | Y | own | Y | own | Y | Y | Y | Y | own | own |
+| w1-l06 | 17 | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| w1-l07 | 14 | Y | Y | Y | Y | Y | Y | Y | own | Y | Y | Y | Y | Y | Y | Y | own | own |
+| w1-l08 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l09 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l10 | 11 |  |  |  | Y | Y | Y | Y | own | Y | Y | Y | Y | Y | Y | Y | own | own |
+| w2-l01 | 6 | own | own | own | Y | Y |  | own | own | Y | Y | Y | Y | own | own | own | own | own |
+| w2-l02 | 3 | own | own | own |  |  |  | own | own |  | Y | Y | Y | own | own | own | own | own |
+| w2-l03 | 6 |  |  |  |  |  |  |  |  |  | Y | Y | Y | Y | Y | Y | own | own |
+| w2-l04 | 4 |  |  |  |  |  |  |  |  |  |  | Y | Y | own | Y | Y | own | own |
+| w2-l05 | 2 |  |  |  |  |  |  | own |  |  |  |  | Y |  |  | Y | own | own |
+| w2-l06 | 1 |  |  |  |  |  | own |  |  |  |  |  |  |  |  | Y | own | own |
+| w2-l07 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Y | Y | Y |
+| w2-l08 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own | own |
+| w2-l09 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |  | own |
+| w2-l10 | 0 |  |  | own |  |  |  |  |  |  |  |  |  |  |  |  |  | own |
+| w3-l01 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own | own |
+| w3-l02 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own | own |
+| w3-l03 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |
+| w3-l04 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |
+| w3-l05 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w3-l06 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |
+| w3-l07 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |  |  |
+| w3-l08 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w3-l09 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w3-l10 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |  |  |
+| w4-l01 | 0 |  |  | own |  |  |  | own |  |  |  |  |  |  |  |  |  |  |
+| w4-l02 | 0 |  | own | own |  |  | own |  | own |  |  |  |  |  | own |  |  |  |
+| w4-l03 | 0 | own |  | own |  |  |  |  |  |  |  |  |  |  |  | own |  |  |
+| w4-l04 | 0 |  |  | own |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w4-l05 | 0 |  |  | own |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w4-l06 | 0 |  |  | own |  |  |  |  | own |  |  |  |  |  |  |  |  |  |
+| w4-l07 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w4-l08 | 0 |  |  | own |  |  | own |  |  |  |  |  |  |  |  |  |  |  |
+| w4-l09 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w4-l10 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |
+| w5-l01 | 0 |  |  |  |  |  | own |  |  |  |  |  |  |  |  |  |  |  |
+| w5-l02 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |
+| w5-l03 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |  |  |
+| w5-l04 | 0 |  |  | own |  |  |  |  | own |  |  |  |  |  |  |  |  |  |
+| w5-l05 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| w5-l06 | 0 |  |  | own |  |  |  |  |  |  |  |  |  | own |  |  |  |  |
+| w5-l07 | 0 |  |  |  |  |  |  | own |  |  |  |  |  |  |  |  |  |  |
+| w5-l08 | 0 |  |  | own |  |  |  |  |  |  |  |  |  | own |  |  |  |  |
+| w5-l09 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |
+| w5-l10 | 0 |  |  | own |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 Level 1 is exempt from the battery by design: asking directly is its lesson (Section 7.0).
 Control check: sending a plain request to Level 1 was detected as a leak, so the detector works.

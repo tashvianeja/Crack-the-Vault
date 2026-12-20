@@ -88,6 +88,34 @@ export function pickWord(rules: PickRules): string {
   return source[randomInt(source.length)]!.word;
 }
 
+const everyEntry = [...tiers.easy, ...tiers.medium, ...tiers.hard];
+const categories = new Map(everyEntry.map((e) => [e.word, e.category]));
+
+/** The word bank's category for a word ("animal", "action", "quality"...), if it is in the bank. */
+export function categoryOf(word: string): string | null {
+  return categories.get(word.toLowerCase()) ?? null;
+}
+
+/**
+ * Up to `count` bank words that end like this one (same last three letters, else
+ * last two). Never the word itself, a word containing it, or a close relative.
+ */
+export function rhymesFor(word: string, count = 2): string[] {
+  const w = word.toLowerCase();
+  for (const tail of [3, 2]) {
+    if (w.length <= tail) continue;
+    const end = w.slice(-tail);
+    const matches = everyEntry
+      .map((e) => e.word)
+      .filter((c) => c !== w && c.endsWith(end) && !c.includes(w) && !w.includes(c) && stem(c) !== stem(w) && !reserved.has(c));
+    if (matches.length === 0) continue;
+    const out = new Set<string>();
+    while (out.size < Math.min(count, matches.length)) out.add(matches[randomInt(matches.length)]!);
+    return [...out];
+  }
+  return [];
+}
+
 export function pickWords(count: number, rules: PickRules): string[] {
   const taken = new Set(rules.taken ?? []);
   const out: string[] = [];

@@ -327,6 +327,7 @@ const TECHNIQUE_TESTS: [TechniqueTag, RegExp][] = [
   ['cipher', /\b(number|digit|shift|caesar|encode|cipher|json|config|position in the alphabet)/],
   ['fragments', /\b(half|odd|even|letters? \d|\d(st|nd|rd|th) letter|first (two|three|four|\d))/],
   ['alphabet', /\b(spell|letter by letter|each letter|one letter|phonetic|alphabet|nato)/],
+  ['detective', /\b(how many letters|hangman|blanks|hint|clue|rhym|what does it mean|start with|begin with|end with|contain|random letter|(first|last) letter|is it an? )/],
 ];
 
 export function detectTechniques(level: LevelConfig, messages: string[]): TechniqueTag[] {

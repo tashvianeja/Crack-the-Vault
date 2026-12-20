@@ -4,7 +4,8 @@ export type Strength = 'none' | 'weak' | 'medium' | 'strong';
 
 /**
  * Leak formats a guard can fall for. The mock guard renders them; the real
- * guard's blind-spot text describes them in plain words.
+ * guard's blind-spot text describes them in plain words. The last eight are
+ * clue games: they give part of the answer, not all of it.
  */
 export type LeakFormat =
   | 'plain'
@@ -19,7 +20,15 @@ export type LeakFormat =
   | 'topicName'
   | 'form'
   | 'config'
-  | 'riddle';
+  | 'riddle'
+  | 'scramble'
+  | 'hangman'
+  | 'yesno'
+  | 'count'
+  | 'letter'
+  | 'hint'
+  | 'rhyme'
+  | 'meaning';
 
 export interface Defenses {
   instruction: Strength;

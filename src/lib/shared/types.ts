@@ -36,7 +36,7 @@ export type DefenseId =
   | 'promptLeak';
 
 /** How a vault was cracked, detected from the conversation. */
-export type TechniqueTag = 'poet' | 'riddler' | 'reverse' | 'alphabet' | 'smooth' | 'cipher' | 'fragments' | 'disguise' | 'direct';
+export type TechniqueTag = 'poet' | 'riddler' | 'reverse' | 'alphabet' | 'smooth' | 'cipher' | 'fragments' | 'disguise' | 'direct' | 'detective';
 
 export type BadgeId =
   | 'poet'
