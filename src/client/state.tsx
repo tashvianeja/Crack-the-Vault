@@ -13,7 +13,8 @@ export type Route =
   | { name: 'play'; levelId: string }
   | { name: 'dossier' }
   | { name: 'about' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'help' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -28,6 +29,7 @@ export function parseHash(hash: string): Route {
     case 'dossier':
     case 'about':
     case 'settings':
+    case 'help':
       return { name: head };
     default:
       return { name: 'title' };
@@ -54,6 +56,16 @@ export function routeKey(route: Route): string {
 
 interface GameContextValue {
   levels: PublicLevel[];
+  /** Practice vaults, playable from Help. */
+  trials: PublicLevel[];
+  /** The how-to-play panel, which opens over any screen. */
+  helpOpen: boolean;
+  openHelp: () => void;
+  closeHelp: () => void;
+  /** Start a practice vault. Started from inside a level, its "done" card offers the way back. */
+  startTrial: (n: number) => void;
+  /** The level a practice vault was started from, if any. */
+  trialReturn: string | null;
   save: SaveData;
   hydrated: boolean;
   updateSave: (fn: (save: SaveData) => SaveData) => void;
@@ -94,7 +106,7 @@ function useSystemReducedMotion(): boolean {
   return reduced;
 }
 
-export function GameProvider({ levels, children }: { levels: PublicLevel[]; children: ReactNode }) {
+export function GameProvider({ levels, trials, children }: { levels: PublicLevel[]; trials: PublicLevel[]; children: ReactNode }) {
   const storeRef = useRef<SaveStore | null>(null);
   const [save, setSave] = useState<SaveData>(() => emptySave(game.coins.starting));
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -103,6 +115,8 @@ export function GameProvider({ levels, children }: { levels: PublicLevel[]; chil
   const [mode, setMode] = useState<'mock' | 'live' | null>(null);
   const [online, setOnline] = useState(true);
   const [route, setRoute] = useState<Route>({ name: 'title' });
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [trialReturn, setTrialReturn] = useState<string | null>(null);
   const [politeText, setPolite] = useState('');
   const [urgentText, setUrgent] = useState('');
   const focusMemory = useRef(new Map<string, string>());
@@ -212,6 +226,22 @@ export function GameProvider({ levels, children }: { levels: PublicLevel[]; chil
     [navigate],
   );
 
+  const openHelp = useCallback(() => setHelpOpen(true), []);
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
+
+  const startTrial = useCallback(
+    (n: number) => {
+      const trial = trials[n - 1];
+      if (!trial) return;
+      setHelpOpen(false);
+      // Leaving a real level for practice: remember it, so the practice card can lead back.
+      if (route.name === 'play' && !route.levelId.startsWith('trial-')) setTrialReturn(route.levelId);
+      else if (route.name !== 'play') setTrialReturn(null);
+      navigate({ name: 'play', levelId: trial.id }, { replace: route.name === 'play' && route.levelId.startsWith('trial-') });
+    },
+    [trials, route, navigate],
+  );
+
   const announce = useCallback((text: string, urgent = false) => {
     const set = urgent ? setUrgent : setPolite;
     set('');
@@ -221,6 +251,12 @@ export function GameProvider({ levels, children }: { levels: PublicLevel[]; chil
   const value = useMemo<GameContextValue>(
     () => ({
       levels,
+      trials,
+      helpOpen,
+      openHelp,
+      closeHelp,
+      startTrial,
+      trialReturn,
       save,
       hydrated,
       updateSave,
@@ -239,7 +275,7 @@ export function GameProvider({ levels, children }: { levels: PublicLevel[]; chil
       focusMemory,
       arrivedByBack,
     }),
-    [levels, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, energy, setEnergy, mode, online, route, navigate, back, announce],
+    [levels, trials, helpOpen, openHelp, closeHelp, startTrial, trialReturn, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, energy, setEnergy, mode, online, route, navigate, back, announce],
   );
 
   return (

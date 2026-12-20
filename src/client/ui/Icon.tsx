@@ -23,6 +23,8 @@ export type IconName =
   | 'message'
   | 'shield'
   | 'external'
+  | 'help'
+  | 'check'
   | BadgeIcon;
 
 type BadgeIcon = `badge-${BadgeId}`;
@@ -37,6 +39,13 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   bolt: <path d="M13.5 2.75L5.5 13.5h6l-1 7.75 8-10.75h-6z" />,
+  help: (
+    <>
+      <path d="M12 2.75l8 4.6v9.3l-8 4.6-8-4.6v-9.3z" />
+      <path d="M9.6 9.6a2.4 2.4 0 114.1 1.7c-.9.8-1.7 1.3-1.7 2.6M12 16.4v.6" />
+    </>
+  ),
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   lock: (
     <>
       <rect x="5" y="10.5" width="14" height="10" />

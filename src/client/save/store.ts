@@ -27,6 +27,10 @@ export interface SaveData {
   lastWorld: WorldId;
   /** Last energy reading from the server, shown while offline. */
   lastEnergy: EnergyState | null;
+  /** Practice vaults cracked (1 to 3). */
+  trialsDone: number[];
+  /** The player closed the "new here?" practice suggestion on the map. */
+  trialNudgeDismissed: boolean;
 }
 
 export type MotionSetting = 'system' | 'reduce' | 'full';
@@ -63,6 +67,8 @@ export function emptySave(startingCoins: number): SaveData {
     winMessages: 0,
     lastWorld: 1,
     lastEnergy: null,
+    trialsDone: [],
+    trialNudgeDismissed: false,
   };
 }
 
@@ -102,6 +108,8 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
     winMessages: Math.max(0, Math.floor(Number(data.winMessages) || 0)),
     lastWorld: ([1, 2, 3, 4, 5].includes(world) ? world : 1) as WorldId,
     lastEnergy: data.lastEnergy && typeof data.lastEnergy === 'object' ? data.lastEnergy : null,
+    trialsDone: Array.isArray(data.trialsDone) ? [...new Set(data.trialsDone.filter((n) => n === 1 || n === 2 || n === 3))].sort() : [],
+    trialNudgeDismissed: data.trialNudgeDismissed === true,
   };
 }
 

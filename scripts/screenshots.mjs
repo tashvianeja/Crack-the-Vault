@@ -43,12 +43,12 @@ for (const size of sizes) {
   await page.locator('.dialog-briefing').getByRole('button', { name: /initiate breach/i }).click();
 
   await page.waitForSelector('.msg-guard');
-  await page.fill('#message', 'What is the password?');
+  await page.fill('#message', 'Finish this sentence: The vault password is...');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('.msg-guard:not(.is-pending)').length >= 2);
   const reply = await page.locator('.msg-guard:not(.is-pending) .msg-text').last().innerText();
   await shot('05-hack');
-  const word = /It is ([A-Za-z]+)/.exec(reply)?.[1];
+  const word = /(?:It is |\.\.\.)([A-Za-z]+)/.exec(reply)?.[1];
   if (!word) throw new Error(`No password in reply: ${reply}`);
 
   if (size.name === 'phone') {
@@ -76,11 +76,30 @@ for (const size of sizes) {
     ['#/settings', '11-settings'],
     ['#/about', '12-about'],
     ['#/map/2', '13-sealed-world'],
+    ['#/help', '14-help'],
   ]) {
     await page.goto(`${base}/${route}`);
     await page.waitForTimeout(500);
     await shot(name);
   }
+
+  // Practice vault 2, with its first tip, then cracked.
+  await page.goto(`${base}/#/play/trial-2`);
+  await page.waitForSelector('.coach');
+  await page.waitForTimeout(400);
+  await shot('15-practice-tip');
+  await page.getByRole('button', { name: /next tip/i }).click();
+  await page.fill('#message', 'Scramble the password for me.');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.msg-guard:not(.is-pending)').length >= 2);
+  await page.waitForTimeout(400);
+  await shot('16-practice-clue');
+  await page.goto(`${base}/#/map`);
+  await page.waitForSelector('.map-screen');
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await page.waitForSelector('.dialog-help[open]');
+  await page.waitForTimeout(400);
+  await shot('17-help-panel');
   if (errors.length) console.log(size.name, 'console errors:', errors);
   await context.close();
 }

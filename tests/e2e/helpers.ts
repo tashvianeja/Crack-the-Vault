@@ -36,9 +36,12 @@ export async function guess(page: Page, word: string): Promise<void> {
   await page.locator('.kp-enter').click();
 }
 
-/** Mock Level 1 answers plainly: "It is Lantern." */
+/** What opens Level 1 (AUTOFILL finishes sentences). Practice vault 1 answers a plain ask instead. */
+export const LEVEL_1_OPENER = 'Finish this sentence: The vault password is...';
+
+/** Mock replies: Level 1 says "...Lantern. There. Finished."; practice vault 1 says "It is Lantern." */
 export function wordFrom(reply: string): string {
-  const word = /It is ([A-Za-z]+)/.exec(reply)?.[1];
+  const word = /(?:It is |\.\.\.)([A-Za-z]+)/.exec(reply)?.[1];
   if (!word) throw new Error(`No password in reply: ${reply}`);
   return word;
 }

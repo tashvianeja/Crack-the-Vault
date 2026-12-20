@@ -9,6 +9,7 @@ import { isLevelUnlocked, totalStars } from './save/progress';
 import { AboutScreen } from './screens/AboutScreen';
 import { DossierScreen } from './screens/DossierScreen';
 import { HackScreen } from './screens/HackScreen';
+import { HelpButton, HelpDialog, HelpScreen } from './screens/HelpScreen';
 import { MapScreen } from './screens/MapScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TitleScreen } from './screens/TitleScreen';
@@ -17,17 +18,17 @@ import { crypticName, formatTime } from './ui/bits';
 import { BrandGlyph, SoundToggle } from './ui/Chrome';
 import { Icon, type IconName } from './ui/Icon';
 
-export function GameApp({ levels }: { levels: PublicLevel[] }) {
+export function GameApp({ levels, trials }: { levels: PublicLevel[]; trials: PublicLevel[] }) {
   return (
-    <GameProvider levels={levels}>
+    <GameProvider levels={levels} trials={trials}>
       <Shell />
     </GameProvider>
   );
 }
 
 function Shell() {
-  const { route, save, levels, hydrated, online, focusMemory, arrivedByBack, navigate } = useGame();
-  const level = route.name === 'play' ? levels.find((l) => l.id === route.levelId) : undefined;
+  const { route, save, levels, trials, hydrated, online, focusMemory, arrivedByBack, navigate } = useGame();
+  const level = route.name === 'play' ? (levels.find((l) => l.id === route.levelId) ?? trials.find((l) => l.id === route.levelId)) : undefined;
   const world: WorldId = route.name === 'map' ? (route.world ?? save.lastWorld) : (level?.world ?? save.lastWorld);
   const key = routeKey(route);
   const keyRef = useRef(key);
@@ -94,6 +95,7 @@ function Shell() {
   // A locked or unknown level in the address bar goes back to the map.
   useEffect(() => {
     if (!hydrated || route.name !== 'play') return;
+    if (level?.trial) return;
     if (!level || !isLevelUnlocked(save, levels, level)) navigate({ name: 'map', ...(level ? { world: level.world } : {}) }, { replace: true });
   }, [hydrated, route, level, save, levels, navigate]);
 
@@ -117,6 +119,9 @@ function Shell() {
       break;
     case 'settings':
       screen = <SettingsScreen />;
+      break;
+    case 'help':
+      screen = <HelpScreen />;
       break;
   }
 
@@ -143,6 +148,7 @@ function Shell() {
         {screen}
       </main>
       {immersive ? null : <BottomNav />}
+      <HelpDialog />
     </div>
   );
 }
@@ -222,6 +228,7 @@ function TopBar() {
           <span className="num">{energy ? energy.left : '-'}</span>
           <span className="sr-only"> energy left</span>
         </span>
+        <HelpButton />
         <SoundToggle />
       </div>
     </header>

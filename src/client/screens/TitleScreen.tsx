@@ -9,7 +9,7 @@ import { CrypticButton } from '../ui/bits';
 import { VaultDoor } from '../ui/VaultDoor';
 
 export function TitleScreen() {
-  const { save, navigate, reducedMotion } = useGame();
+  const { save, navigate, reducedMotion, openHelp } = useGame();
   const [line, setLine] = useState(0);
   const returning = save.wins > 0 || Object.keys(save.levels).length > 0;
 
@@ -47,6 +47,18 @@ export function TitleScreen() {
         </span>
       </p>
       <nav className="title-links" aria-label={S.nav.label}>
+        <a
+          href="#/help"
+          aria-label={S.title.howToPlay.label}
+          onClick={(event) => {
+            event.preventDefault();
+            audio.unlock();
+            audio.play('select');
+            openHelp();
+          }}
+        >
+          {S.title.howToPlay.text}
+        </a>
         <a
           href="#/about"
           onClick={(event) => {

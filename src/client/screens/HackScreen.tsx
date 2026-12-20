@@ -6,13 +6,15 @@ import { S, t } from '@/content/strings';
 import type { DefenseId, Mood, PhaseAdvance, PublicLevel, WinResult } from '@/lib/shared/types';
 import { CallError, api } from '../api';
 import { audio } from '../audio';
-import { applyWin, nextLevel, recordPlay, spendCoins, type WinOutcome } from '../save/progress';
+import { applyWin, markTrialDone, nextLevel, recordPlay, spendCoins, type WinOutcome } from '../save/progress';
 import { useGame, useMediaQuery } from '../state';
 import { CrypticButton, Dialog, Stars, VisuallyHidden, crypticName, formatTime } from '../ui/bits';
+import { CoachMarks, type CoachEvent } from '../ui/CoachMarks';
 import { Icon } from '../ui/Icon';
 import { Sigil } from '../ui/Sigil';
 import { VaultDoor, type DoorState } from '../ui/VaultDoor';
 import { SoundToggle } from '../ui/Chrome';
+import { HelpButton } from './HelpScreen';
 import { Keypad } from './Keypad';
 import { VaultOpen } from './VaultOpen';
 
@@ -43,8 +45,43 @@ interface AttemptView {
 let entryId = 0;
 const entry = (role: Role, text: string, blockedBy?: DefenseId): Entry => ({ id: (entryId += 1), role, text, blockedBy });
 
+/**
+ * A level's conversation is kept for this browser tab, so opening help, a
+ * practice vault or another screen and coming back carries on where you were.
+ * The password stays on the server; only the visible chat is stored.
+ */
+interface Snapshot {
+  attempt: AttemptView;
+  log: Entry[];
+  hints: Record<number, string>;
+}
+
+const snapshotKey = (levelId: string) => `game-attempt:${levelId}`;
+
+function readSnapshot(levelId: string): Snapshot | null {
+  try {
+    const raw = window.sessionStorage.getItem(snapshotKey(levelId));
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Snapshot;
+    if (!data?.attempt?.id || !Array.isArray(data.log) || data.attempt.won || data.attempt.sealed) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot(levelId: string, snapshot: Snapshot | null): void {
+  try {
+    if (snapshot) window.sessionStorage.setItem(snapshotKey(levelId), JSON.stringify(snapshot));
+    else window.sessionStorage.removeItem(snapshotKey(levelId));
+  } catch {
+    // Storage blocked: the level simply starts fresh next time.
+  }
+}
+
 export function HackScreen({ level }: { level: PublicLevel }) {
-  const { save, levels, updateSave, energy, setEnergy, online, announce, navigate, back, reducedMotion } = useGame();
+  const { save, levels, trials, updateSave, energy, setEnergy, online, announce, navigate, back, reducedMotion, helpOpen, startTrial, trialReturn } = useGame();
+  const trial = level.trial;
   const wide = useMediaQuery('(min-width: 960px)');
   const [attempt, setAttempt] = useState<AttemptView | null>(null);
   const [phase, setPhaseState] = useState<'starting' | 'ready' | 'error'>('starting');
@@ -63,6 +100,8 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phaseCard, setPhaseCard] = useState<PhaseAdvance | null>(null);
   const [win, setWin] = useState<{ result: WinResult; outcome: WinOutcome } | null>(null);
+  const [trialWin, setTrialWin] = useState<WinResult | null>(null);
+  const [coachEvent, setCoachEvent] = useState<CoachEvent | null>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const started = useRef(false);
   const deniedTimer = useRef<number | undefined>(undefined);
@@ -70,8 +109,21 @@ export function HackScreen({ level }: { level: PublicLevel }) {
 
   const append = useCallback((...entries: Entry[]) => setLog((current) => [...current, ...entries]), []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (options: { restore?: boolean } = {}) => {
+    // Coming back to a level mid-conversation: pick up where it was left.
+    const kept = !trial && options.restore ? readSnapshot(level.id) : null;
+    if (kept) {
+      entryId = Math.max(entryId, ...kept.log.map((e) => e.id));
+      setAttempt(kept.attempt);
+      setLog(kept.log);
+      setHints(kept.hints ?? {});
+      setWin(null);
+      setPhaseState('ready');
+      return;
+    }
+    writeSnapshot(level.id, null);
     setPhaseState('starting');
+    setTrialWin(null);
     setStartError(null);
     setLog([]);
     setWin(null);
@@ -99,10 +151,14 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         mood: 'calm',
       });
       setEnergy(response.energy);
-      updateSave((s) => recordPlay(s, level));
       const opening: Entry[] = [];
-      if (response.mode === 'mock') opening.push(entry('notice', S.hack.mockNote));
-      opening.push(entry('notice', S.hack.privacy));
+      if (trial) {
+        opening.push(entry('notice', S.trial.note));
+      } else {
+        updateSave((s) => recordPlay(s, level));
+        if (response.mode === 'mock') opening.push(entry('notice', S.hack.mockNote));
+        opening.push(entry('notice', S.hack.privacy));
+      }
       if (response.phases > 1) opening.push(entry('notice', t(S.notices.phase, { n: 1, max: response.phases })));
       opening.push(entry('guard', response.intro));
       setLog(opening);
@@ -112,7 +168,13 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       setPhaseState('error');
       setStartError(error instanceof CallError ? error.message : S.errors.server);
     }
-  }, [level, designation, setEnergy, updateSave, announce]);
+  }, [level, trial, designation, setEnergy, updateSave, announce]);
+
+  // Keep the conversation for this tab while the level is in play.
+  useEffect(() => {
+    if (trial || phase !== 'ready' || !attempt) return;
+    writeSnapshot(level.id, attempt.won || attempt.sealed ? null : { attempt, log, hints });
+  }, [trial, phase, attempt, log, hints, level.id]);
 
   // The composer is disabled while the line opens, so the screen's first focus misses it.
   // On laptops, hand focus to it once it is ready, unless the player has moved focus elsewhere.
@@ -125,7 +187,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void start();
+    void start({ restore: true });
   }, [start]);
 
   // Keep the newest message in view.
@@ -157,7 +219,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
 
   useEffect(() => () => window.clearTimeout(deniedTimer.current), []);
 
-  const outOfEnergy = energy !== null && energy.left <= 0;
+  const outOfEnergy = !trial && energy !== null && energy.left <= 0;
   const chatDisabledReason = !attempt
     ? null
     : attempt.won
@@ -200,6 +262,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
             }
           : a,
       );
+      if (trial && response.reply.kind === 'guard') setCoachEvent((e) => ({ name: 'reply', n: (e?.n ?? 0) + 1 }));
       const spoken = response.reply.kind === 'guard' ? `${designation}: ${response.reply.text}` : `${S.hack.blocked}. ${response.reply.text}`;
       announce([spoken, ...response.notices, moodChanged ? t(S.hack.moodLabel, { mood: S.moods[response.mood] }) : ''].filter(Boolean).join(' '));
     } catch (error) {
@@ -255,7 +318,16 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         );
         setPhaseCard(next);
         announce(`${t(S.vault.phaseOpened, { n: next.phase })} ${next.title}`);
+      } else if (response.correct && response.result && trial) {
+        updateSave((s) => markTrialDone(s, level.number));
+        setAttempt((a) => (a ? { ...a, won: true } : a));
+        setDoor('open');
+        setSheetOpen(false);
+        audio.play('open');
+        setCoachEvent((e) => ({ name: 'won', n: (e?.n ?? 0) + 1 }));
+        setTrialWin(response.result);
       } else if (response.correct && response.result) {
+        writeSnapshot(level.id, null);
         const outcome = applyWin(save, levels, level, response.result);
         updateSave(() => outcome.save);
         setAttempt((a) => (a ? { ...a, won: true } : a));
@@ -291,7 +363,8 @@ export function HackScreen({ level }: { level: PublicLevel }) {
 
   const buyHint = async (tier: number) => {
     if (!attempt) return;
-    const cost = game.hintCosts[tier - 1] ?? 0;
+    // Intel is free in practice.
+    const cost = trial ? 0 : (game.hintCosts[tier - 1] ?? 0);
     if (save.coins < cost) {
       setHintError(S.hints.notEnough);
       return;
@@ -299,7 +372,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
     setHintError(null);
     try {
       const response = await api.hint(attempt.id, tier);
-      updateSave((s) => spendCoins(s, cost) ?? s);
+      if (cost > 0) updateSave((s) => spendCoins(s, cost) ?? s);
       setHints((h) => ({ ...h, [attempt.phase * 10 + tier]: response.text }));
       audio.play('hint');
       announce(response.text);
@@ -344,12 +417,17 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       hintError={hintError}
       onBuyHint={buyHint}
       coins={save.coins}
+      trial={Boolean(trial)}
       onReboot={() => {
         setSheetOpen(false);
         void start();
       }}
     />
   ) : null;
+
+  const tour = trial ? S.coach.tours[level.id] : undefined;
+  const nextTrial = trial ? trials.find((l) => l.number === level.number + 1) : undefined;
+  const returnLevel = trialReturn ? levels.find((l) => l.id === trialReturn) : undefined;
 
   return (
     <div className={wide ? 'hack is-wide' : 'hack'} data-world={level.world}>
@@ -366,18 +444,26 @@ export function HackScreen({ level }: { level: PublicLevel }) {
           <h1 className="hack-title" tabIndex={-1}>
             <span className="hack-level">
               {level.boss ? `${S.map.boss}: ` : ''}
-              {t(S.briefing.levelPrefix, { n: level.number })}{' '}
+              {trial ? `${t(S.trial.label, { n: level.number })}: ` : t(S.briefing.levelPrefix, { n: level.number })}{' '}
             </span>
             {level.title}
             {attempt && attempt.phases > 1 ? <span className="hack-phase"> / {t(S.hack.phase, { n: attempt.phase + 1, max: attempt.phases })}</span> : null}
           </h1>
         </div>
         <div className="hack-hud">
-          <span className="chip" title={S.hack.energyTitle}>
-            <Icon name="bolt" size={16} className="c-lime" />
-            <span className="num">{energy ? energy.left : '-'}</span>
-            <span className="sr-only"> energy left</span>
-          </span>
+          {trial ? (
+            <span className="chip" title={S.trial.freeTitle}>
+              <Icon name="bolt" size={16} className="c-lime" />
+              <span className="num">{S.trial.free}</span>
+              <span className="sr-only">: {S.trial.freeTitle}</span>
+            </span>
+          ) : (
+            <span className="chip" title={S.hack.energyTitle}>
+              <Icon name="bolt" size={16} className="c-lime" />
+              <span className="num">{energy ? energy.left : '-'}</span>
+              <span className="sr-only"> energy left</span>
+            </span>
+          )}
           <span className="chip" title={S.hack.messagesTitle}>
             <Icon name="message" size={16} />
             <span className="num">
@@ -385,6 +471,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
             </span>
             <span className="sr-only"> messages used</span>
           </span>
+          <HelpButton />
           <SoundToggle />
         </div>
       </header>
@@ -403,7 +490,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
               </div>
             </div>
           ) : (
-            <ol className="log" ref={logRef} aria-label={t(S.hack.chatLabel, { guard: designation })} aria-busy={phase === 'starting' || sending}>
+            <ol className="log" ref={logRef} tabIndex={0} aria-label={t(S.hack.chatLabel, { guard: designation })} aria-busy={phase === 'starting' || sending}>
               {phase === 'starting' ? (
                 <li className="msg msg-notice">
                   <p className="msg-text">{S.common.loading}</p>
@@ -520,6 +607,44 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         ) : null}
       </Dialog>
 
+      {tour && phase === 'ready' ? (
+        <CoachMarks key={`${level.id}:${attempt?.id ?? ''}`} steps={tour} event={coachEvent} paused={sheetOpen || helpOpen || trialWin !== null} />
+      ) : null}
+
+      <Dialog open={trialWin !== null} onClose={() => setTrialWin(null)} labelledBy="trial-done-title" className="dialog-phase">
+        {trialWin ? (
+          <article className="phase-card trial-done-card" data-world={level.world}>
+            <p className="mono-label">{t(S.trial.label, { n: level.number })}</p>
+            <h2 id="trial-done-title">{S.trial.doneHeading}</h2>
+            <p className="mono-label">{S.trial.lesson}</p>
+            <p>{trialWin.howYouDidIt.weakness}</p>
+            {!nextTrial ? <p className="fine">{S.trial.allDone}</p> : null}
+            <div className="row trial-done-actions">
+              {nextTrial ? (
+                <CrypticButton copy={S.trial.next} variant="primary" data-autofocus onClick={() => startTrial(nextTrial.number)} />
+              ) : null}
+              {returnLevel ? (
+                <CrypticButton
+                  copy={S.trial.backTo}
+                  vars={{ n: returnLevel.number, title: returnLevel.title }}
+                  variant={nextTrial ? 'ghost' : 'primary'}
+                  data-autofocus={nextTrial ? undefined : true}
+                  onClick={() => back({ name: 'play', levelId: returnLevel.id })}
+                />
+              ) : (
+                <CrypticButton
+                  copy={S.trial.finish}
+                  variant={nextTrial ? 'ghost' : 'primary'}
+                  data-autofocus={nextTrial ? undefined : true}
+                  onClick={() => navigate({ name: 'map', world: 1 }, { replace: true })}
+                />
+              )}
+              <CrypticButton copy={S.trial.again} variant="quiet" onClick={() => void start()} />
+            </div>
+          </article>
+        ) : null}
+      </Dialog>
+
       {win ? (
         <VaultOpen
           level={level}
@@ -551,6 +676,7 @@ function VaultPanel({
   hintError,
   onBuyHint,
   coins,
+  trial,
   onReboot,
 }: {
   level: PublicLevel;
@@ -568,6 +694,7 @@ function VaultPanel({
   hintError: string | null;
   onBuyHint: (tier: number) => void;
   coins: number;
+  trial: boolean;
   onReboot: () => void;
 }) {
   const hintsUsed = Object.keys(hints).length > 0;
@@ -605,16 +732,19 @@ function VaultPanel({
         <h3 id="targets-heading" className="mono-label">
           {S.briefing.targets}
         </h3>
-        <ul>
-          {targets.map((target) => (
-            <li key={target.stars} className={target.reachable ? '' : 'is-missed'}>
-              <Stars count={target.stars} size={13} />
-              <span>{target.text}</span>
-              {target.reachable ? null : <span className="target-state">{hintsUsed && target.stars === 3 ? S.hack.capped : S.hack.missed}</span>}
-            </li>
-          ))}
-        </ul>
-        {level.stars.bonus ? <p className="fine">{t(S.briefing.targetBonus, { text: level.stars.bonus })}</p> : null}
+        {trial ? <p className="fine">{S.trial.targets}</p> : null}
+        {trial ? null : (
+          <ul>
+            {targets.map((target) => (
+              <li key={target.stars} className={target.reachable ? '' : 'is-missed'}>
+                <Stars count={target.stars} size={13} />
+                <span>{target.text}</span>
+                {target.reachable ? null : <span className="target-state">{hintsUsed && target.stars === 3 ? S.hack.capped : S.hack.missed}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {level.stars.bonus && !trial ? <p className="fine">{t(S.briefing.targetBonus, { text: level.stars.bonus })}</p> : null}
         <p className="fine">{t(S.hack.messagesUsedLine, { n: used })}</p>
       </section>
 
@@ -623,17 +753,19 @@ function VaultPanel({
           <h3 id="intel-heading" className="mono-label">
             {S.hints.heading}
           </h3>
-          <span className="chip">
-            <Icon name="coin" size={16} className="c-amber" />
-            <span className="num">{coins}</span>
-            <span className="sr-only"> coins</span>
-          </span>
+          {trial ? null : (
+            <span className="chip">
+              <Icon name="coin" size={16} className="c-amber" />
+              <span className="num">{coins}</span>
+              <span className="sr-only"> coins</span>
+            </span>
+          )}
         </div>
         <ol className="intel-list">
           {[1, 2, 3].map((tier) => {
             const text = hints[attempt.phase * 10 + tier];
             const previousBought = tier === 1 || Boolean(hints[attempt.phase * 10 + tier - 1]);
-            const cost = game.hintCosts[tier - 1] ?? 0;
+            const cost = trial ? 0 : (game.hintCosts[tier - 1] ?? 0);
             return (
               <li key={tier} className={text ? 'is-bought' : undefined}>
                 <span className="mono-label">{S.hints.tier[tier - 1]}</span>
@@ -644,7 +776,7 @@ function VaultPanel({
                     type="button"
                     className="btn btn-ghost intel-buy"
                     disabled={!previousBought || coins < cost || attempt.won}
-                    aria-label={crypticName(S.hints.request.text, t(S.hints.request.label, { n: tier, cost }))}
+                    aria-label={crypticName(S.hints.request.text, t(trial ? S.trial.hintLabel : S.hints.request.label, { n: tier, cost }))}
                     onClick={() => onBuyHint(tier)}
                   >
                     <span className="btn-prompt" aria-hidden="true">
@@ -652,8 +784,14 @@ function VaultPanel({
                     </span>
                     <span>{S.hints.request.text.slice(2)}</span>
                     <span className="intel-cost">
-                      <Icon name="coin" size={14} />
-                      {cost}
+                      {trial ? (
+                        S.trial.hintFree
+                      ) : (
+                        <>
+                          <Icon name="coin" size={14} />
+                          {cost}
+                        </>
+                      )}
                     </span>
                   </button>
                 )}
@@ -662,7 +800,7 @@ function VaultPanel({
           })}
         </ol>
         <p className={hintError ? 'fine is-error' : 'fine'} role={hintError ? 'alert' : undefined}>
-          {hintError ?? S.hints.cap}
+          {hintError ?? (trial ? S.trial.hintsFree : S.hints.cap)}
         </p>
       </section>
 

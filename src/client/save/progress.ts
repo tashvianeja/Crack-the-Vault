@@ -161,6 +161,11 @@ export function recordPlay(save: SaveData, level: PublicLevel): SaveData {
   return { ...save, lastWorld: level.world, levels: { ...save.levels, [level.id]: { ...previous, plays: previous.plays + 1 } } };
 }
 
+/** A practice vault cracked. Practice earns no stars or coins. */
+export function markTrialDone(save: SaveData, n: number): SaveData {
+  return { ...save, trialsDone: [...new Set([...save.trialsDone, n])].sort((a, b) => a - b) };
+}
+
 export function spendCoins(save: SaveData, cost: number): SaveData | null {
   if (save.coins < cost) return null;
   return { ...save, coins: save.coins - cost };

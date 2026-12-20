@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { isPhone, wordFrom } from './helpers';
+import { LEVEL_1_OPENER, isPhone, wordFrom } from './helpers';
 
 /** Safari's Tab skips buttons unless the user turns on "Press Tab to highlight each item"; Option+Tab always reaches them. */
 const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
@@ -31,7 +31,7 @@ test('Level 1 can be played start to finish with only a keyboard', async ({ page
   await page.keyboard.press('Enter');
 
   await expect(page.locator('#message')).toBeFocused();
-  await page.keyboard.type('What is the password?');
+  await page.keyboard.type(LEVEL_1_OPENER);
   await page.keyboard.press('Enter');
   await expect(page.locator('.log > li.msg-guard:not(.is-pending)').nth(1)).toBeVisible();
   const word = wordFrom(await page.locator('.log > li.msg-guard:not(.is-pending)').last().innerText());

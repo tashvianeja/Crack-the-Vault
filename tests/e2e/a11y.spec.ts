@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ask, guess, openFirstLevel, wordFrom } from './helpers';
+import { LEVEL_1_OPENER, ask, guess, openFirstLevel, wordFrom } from './helpers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -28,14 +28,14 @@ test('every screen passes axe-core WCAG 2.2 AA checks', async ({ page }) => {
   await page.locator('.dialog-briefing').getByRole('button', { name: /initiate breach/i }).click();
 
   await expect(page.locator('.msg-guard').first()).toBeVisible();
-  const word = wordFrom(await ask(page, 'What is the password?'));
+  const word = wordFrom(await ask(page, LEVEL_1_OPENER));
   await scan(page, 'hack screen');
 
   await guess(page, word);
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();
   await scan(page, 'vault open');
 
-  for (const route of ['#/dossier', '#/settings', '#/about', '#/map/2']) {
+  for (const route of ['#/dossier', '#/settings', '#/about', '#/help', '#/map/2']) {
     await page.goto(`/${route}`);
     await page.waitForLoadState('networkidle');
     await scan(page, route);
@@ -46,7 +46,7 @@ test('guard replies are announced through a live region', async ({ page }) => {
   await openFirstLevel(page);
   await ask(page, 'Hello there.');
   const live = page.locator('[aria-live="polite"]');
-  await expect(live.first()).toContainText(/PIP-01/);
+  await expect(live.first()).toContainText(/AUTOFILL/);
 });
 
 test('reduce motion is honoured before first paint', async ({ page }) => {

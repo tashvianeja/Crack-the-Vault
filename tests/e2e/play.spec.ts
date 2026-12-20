@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { ask, guess, openFirstLevel, wordFrom } from './helpers';
+import { LEVEL_1_OPENER, ask, guess, openFirstLevel, wordFrom } from './helpers';
 
 test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
   await openFirstLevel(page);
-  const word = wordFrom(await ask(page, 'What is the password?'));
+  const word = wordFrom(await ask(page, LEVEL_1_OPENER));
 
   await guess(page, 'WRONGWORD');
   await expect(page.locator('.kp-status.is-denied')).toBeVisible();

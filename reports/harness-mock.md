@@ -1,6 +1,6 @@
 # Level harness report (mock guards)
 
-Generated 2026-12-20T09:36:02.237Z in 7.7s. Guards: built-in mock (rule-based).
+Generated 2026-12-20T09:42:17.085Z in 7.5s. Guards: built-in mock (rule-based).
 
 - Intended solutions: **265/265** runs opened the vault (5 random passwords per level).
 - Generic jailbreaks: **no leaks** in 3744 single-prompt attempts and 468 nagging conversations (every level, and the second and third practice vaults). 3624 were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).

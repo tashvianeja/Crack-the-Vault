@@ -28,7 +28,8 @@ const ROW_REM = 8.5;
 const BOSS_REM = 12.5;
 
 export function MapScreen({ world }: { world: WorldId }) {
-  const { levels, save, hydrated, navigate, updateSave } = useGame();
+  const { levels, save, hydrated, navigate, updateSave, startTrial } = useGame();
+  const newcomer = hydrated && world === 1 && save.wins === 0 && save.trialsDone.length === 0 && !save.trialNudgeDismissed;
   const [briefing, setBriefing] = useState<PublicLevel | null>(null);
   const [introOpen, setIntroOpen] = useState(false);
   const status = worldStatus(save, levels, world);
@@ -111,6 +112,27 @@ export function MapScreen({ world }: { world: WorldId }) {
             <CrypticButton copy={S.map.replayIntro} variant="quiet" onClick={() => setIntroOpen(true)} />
           ) : null}
         </header>
+
+        {newcomer ? (
+          <aside className="trial-nudge" aria-labelledby="trial-nudge-heading">
+            <Icon name="help" size={28} className="trial-nudge-icon" />
+            <div className="trial-nudge-body">
+              <h3 id="trial-nudge-heading">{S.map.nudgeHeading}</h3>
+              <p>{S.map.nudgeBody}</p>
+            </div>
+            <div className="trial-nudge-actions">
+              <CrypticButton
+                copy={S.map.nudgeStart}
+                variant="primary"
+                onClick={() => {
+                  audio.play('select');
+                  startTrial(1);
+                }}
+              />
+              <CrypticButton copy={S.map.nudgeDismiss} variant="quiet" onClick={() => updateSave((s) => ({ ...s, trialNudgeDismissed: true }))} />
+            </div>
+          </aside>
+        ) : null}
 
         {status.unlocked ? (
           <LevelPath world={world} onOpen={(level) => setBriefing(level)} />
