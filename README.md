@@ -182,3 +182,7 @@ Made by **Tashvi Aneja**. [GitHub](https://github.com/tashvianeja) · [LinkedIn]
 - **Fonts:** [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) by Cadson Demak and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains, both under the SIL Open Font License 1.1, self-hosted.
 - **Word bank:** built by `scripts/wordbank/build_wordbank.py` from [wordfreq](https://github.com/rspeer/wordfreq) word frequencies (CC BY-SA 4.0), [WordNet 3.0](https://wordnet.princeton.edu/) (WordNet licence) and the [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) list (CC BY 4.0), used to keep the words family-friendly. The word list itself (`src/server/wordbank/words.json`) is shared under CC BY-SA 4.0.
 - **Icons, sigils and the vault art** are drawn for this game as SVG.
+
+## Licence
+
+The code is under the [MIT License](LICENSE). The word list (`src/server/wordbank/words.json`) is under CC BY-SA 4.0 and the fonts are under the SIL Open Font License 1.1, as listed in the credits above.

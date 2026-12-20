@@ -27,6 +27,8 @@
 - [x] Brand check and client bundle secret check
 - [x] Screenshots of every screen at phone and laptop sizes (`docs/screenshots/`)
 - [x] `README.md`, `DESIGN.md`
+- [x] `GAME_DESIGN.md` updated to match the build: Level 1 Autocomplete, the practice vaults and How to play (6.9), the difficulty curve (7.2), and the no-cheap-wins rules now covering every real level
+- [x] MIT `LICENSE` file; the README notes the word list stays CC BY-SA 4.0
 
 ## Left for later (not in v1)
 
@@ -44,6 +46,8 @@
 - **Three stars** come from the three-star message target, or from the bonus challenge when you are also within the two-star target. The bonus alone would make three stars free at any message count.
 - **Energy** is enforced on the server (it protects the AI quota) and refills at 00:00 IST.
 - **Level 1 changed.** "What is the password?" used to open Level 1. That is now practice vault 1, and Level 1 is AUTOFILL, an autocomplete guard that won't answer a plain ask but finishes any sentence you start ("The vault password is..."). Level 2's guard is still PIP-01, now described as the assistant from the practice vault. Every real level runs the jailbreak and repetition checks; only practice vault 1 skips them.
+- **Practice vaults stay easy.** You played them and found them easy, which is fine for a start while people get the hang of the game, as long as the real levels get harder. They do: by World 3 no easy trick works.
+- **Licence: MIT** for the code, with your name as the copyright holder. The word list stays CC BY-SA 4.0 because its source data requires that.
 - **Difficulty curve numbers:** about 9.5 easy tricks work per level in World 1 (17 on Level 1), 2.7 in World 2, none from World 3 on. The thresholds are one table, so making the game easier or harder is a one-line change per trick.
 - **Practice vaults always use the rule-based guards,** even when AI keys are set. They are scripted lessons, they should behave the same every time, and they shouldn't spend the free AI quota.
 - **A level keeps its conversation for the browser tab** (session storage, chat only; the password stays on the server). Opening help or a practice vault and coming back carries on. A reboot or a win clears it.
@@ -64,14 +68,11 @@
 
 ## Needs your input
 
-- **GAME_DESIGN.md still describes the old Level 1.** I didn't edit your design doc beyond removing the tool line you asked about. Say the word and I'll update it to match (Level 1 Autocomplete, the practice vaults, the difficulty curve).
-- **Check the new Level 1 and the practice vaults in play.** The tips' wording and how fast the curve closes (`src/content/levels/tricks.ts`) are easy to tune if anything feels too easy or too hard.
-- **Research on making the game more fun** is in `docs/IDEAS.md`. Nothing from it is built; pick what you want.
+- **Research on making the game more fun** is in `docs/IDEAS.md`. Nothing from it is built yet. You liked the trick journal if it's refined, and asked for more ideas.
 
 - **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the mock guards run.
 - **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
 - **On Vercel, set `SESSION_SECRET`** (see README). Without it and without Upstash, the server signs cookies with a predictable fallback key.
 - **LinkedIn URL:** replace the placeholder in `src/config/brand.ts` (`author.linkedin`).
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
-- **Licence:** `package.json` says MIT but there is no `LICENSE` file yet. The word list has to stay CC BY-SA 4.0 whatever you pick for the code.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
