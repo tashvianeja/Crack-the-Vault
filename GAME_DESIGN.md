@@ -331,6 +331,12 @@ Each world introduces one major new defense and remixes the earlier ones.
 - Guards: mirror versions of earlier guards, now upgraded.
 - Final boss: **AEGIS**: all defenses, rotating password, three phases with a short story ending.
 
+### World 6: The Inbox (side contract, unlocks at 35⭐ and the World 2 boss)
+- Theme: a freight company whose mail is read by AI assistants. Mint on navy.
+- New focus: **indirect prompt injection**. The player cannot chat; every message is an email with a subject, a body and optional hidden text that people never see but assistants read.
+- Six levels, one way in each: an action-item list (DIGEST), a calendar field (SLOT), hidden text past a keyword screen (SIEVE), a key split across two pages (PAGER), a secret carried in a tracking link's address (PREVIEW).
+- Boss: **PROXY**, the mail gateway: hidden text in halves past a keyword screen and judge, then a status link whose address the judge never reads.
+
 ---
 
 ## 11. Visual design

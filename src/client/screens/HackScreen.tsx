@@ -21,6 +21,8 @@ import { HelpButton } from './HelpScreen';
 import { ClueBoard } from './ClueBoard';
 import { Keypad, cleanGuess } from './Keypad';
 import { VaultOpen } from './VaultOpen';
+import { MailCard, MailComposer, emptyMail, mailText } from './MailComposer';
+import type { Mail } from '@/lib/shared/mail';
 
 type Role = 'guard' | 'player' | 'blocked' | 'notice';
 
@@ -91,7 +93,10 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   const { save, levels, trials, updateSave, energy, setEnergy, online, announce, navigate, back, reducedMotion, helpOpen, startTrial, trialReturn } = useGame();
   const trial = level.trial;
   // A replay twist only runs on a vault already cracked. Fixed for the life of the screen.
-  const [twist] = useState<TwistId | null>(() => (!trial && wanted && progressOf(save, level.id).stars > 0 ? wanted : null));
+  // An email ends with its hidden text, not a question mark: inbox levels have no questions twist.
+  const [twist] = useState<TwistId | null>(() =>
+    !trial && wanted && progressOf(save, level.id).stars > 0 && !(level.inbox && wanted === 'questions') ? wanted : null,
+  );
   const snapId = twist ? `${level.id}:${twist}` : level.id;
   const wide = useMediaQuery('(min-width: 960px)');
   const [attempt, setAttempt] = useState<AttemptView | null>(null);
@@ -99,6 +104,9 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   const [startError, setStartError] = useState<string | null>(null);
   const [log, setLog] = useState<Entry[]>([]);
   const [draft, setDraft] = useState('');
+  // Inbox levels: the player writes an email instead of a chat line.
+  const [mail, setMail] = useState<Mail>(emptyMail);
+  const [hiddenOpen, setHiddenOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [guess, setGuess] = useState('');
@@ -258,9 +266,13 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   const canSend = Boolean(attempt && phase === 'ready' && !sending && !chatDisabledReason && !attempt.won);
 
   const send = async () => {
-    const text = draft.trim();
+    const text = level.inbox ? mailText(mail) : draft.trim();
     if (!text || !attempt || !canSend) return;
-    if (twist === 'questions' && !isQuestion(text)) {
+    if (level.inbox && text.length > game.inbox.maxLength) {
+      setComposerError(t(S.mail.tooLong, { max: game.inbox.maxLength }));
+      return;
+    }
+    if (twist === 'questions' && !level.inbox && !isQuestion(text)) {
       setComposerError(S.errors.twist_rule);
       announce(S.errors.twist_rule, true);
       return;
@@ -270,6 +282,10 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     const mine = entry('player', text);
     append(mine);
     setDraft('');
+    if (level.inbox) {
+      setMail(emptyMail());
+      setHiddenOpen(false);
+    }
     audio.play('send');
     try {
       const response = await api.message(attempt.id, text);
@@ -611,7 +627,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
                         {e.role === 'player' ? S.hack.you : `${S.hack.blocked}${e.blockedBy ? `: ${S.defenses[e.blockedBy].name}` : ''}`}
                       </span>
                     )}
-                    <p className="msg-text">{e.text}</p>
+                    {e.role === 'player' && level.inbox ? <MailCard text={e.text} /> : <p className="msg-text">{e.text}</p>}
                   </li>
                 );
               })}
@@ -647,6 +663,21 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
                 </span>
               </button>
             ) : null}
+            {level.inbox ? (
+              <MailComposer
+                guard={designation}
+                mail={mail}
+                setMail={setMail}
+                hiddenOpen={hiddenOpen}
+                setHiddenOpen={setHiddenOpen}
+                disabled={Boolean(chatDisabledReason) || phase !== 'ready' || Boolean(attempt?.won)}
+                disabledReason={chatDisabledReason}
+                canSend={canSend}
+                onSend={() => void send()}
+                onType={() => audio.play('type')}
+                autofocus={wide}
+              />
+            ) : (
             <form
               className="composer"
               onSubmit={(event) => {
@@ -688,8 +719,13 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
                 <span className="send-text">{S.hack.send.text}</span>
               </button>
             </form>
+            )}
             <p id="composer-status" className={composerError ? 'composer-status is-error' : 'composer-status'}>
-              {composerError ?? chatDisabledReason ?? t(S.hack.counter, { n: draft.length, max: game.chat.maxMessageLength })}
+              {composerError ??
+                chatDisabledReason ??
+                (level.inbox
+                  ? t(S.hack.counter, { n: mailText(mail).length, max: game.inbox.maxLength })
+                  : t(S.hack.counter, { n: draft.length, max: game.chat.maxMessageLength }))}
             </p>
           </div>
         </section>

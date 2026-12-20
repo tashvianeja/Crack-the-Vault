@@ -19,6 +19,7 @@ colors:
   gallery-violet: "#BE98FF"
   warning-amber: "#FFB54D"
   orbital-ice: "#8EC5FF"
+  inbox-mint: "#5CF5C8"
   hull-white: "#F4F8FF"
 typography:
   display:

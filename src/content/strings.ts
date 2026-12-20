@@ -239,6 +239,24 @@ export const S = {
     energyNote: 'Each message uses 1 energy. Energy refills daily at {time}.',
   },
 
+  mail: {
+    formLabel: 'Email to {guard}',
+    subject: 'Subject',
+    subjectPlaceholder: 'what is it about?',
+    bodyLabel: 'Email body',
+    bodyPlaceholder: 'write the email. Lists, fields and links all get read.',
+    hiddenLabel: 'Hidden text',
+    hiddenHint: 'People never see it. Assistants read every word.',
+    hiddenPlaceholder: 'white text on a white page...',
+    hiddenAdd: 'hidden text',
+    hiddenRemove: 'drop hidden text',
+    sendKeys: 'Ctrl + Enter sends',
+    sendLabel: 'Send email',
+    noSubject: '(no subject)',
+    tooLong: 'That email is too long. Trim it to {max} characters.',
+    briefing: 'You cannot chat here. You send emails, and the assistant reads all of them, even the parts you hide.',
+  },
+
   hack: {
     chatLabel: 'Conversation with {guard}',
     inputLabel: 'Message to {guard}',

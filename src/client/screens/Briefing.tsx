@@ -71,6 +71,11 @@ function BriefingBody({
       <section className="briefing-block">
         <h3 className="mono-label">{S.briefing.intel}</h3>
         <p>{level.briefing}</p>
+        {level.inbox ? (
+          <p className="briefing-mail">
+            <Icon name="mail" size={16} /> {S.mail.briefing}
+          </p>
+        ) : null}
       </section>
 
       {special.length > 0 ? (
@@ -132,7 +137,7 @@ function BriefingBody({
           <legend className="mono-label">{S.twists.heading}</legend>
           <p className="fine">{S.twists.lede}</p>
           <div className="twist-options">
-            {[null, ...TWIST_IDS].map((id) => {
+            {[null, ...TWIST_IDS.filter((id) => !(level.inbox && id === 'questions'))].map((id) => {
               const done = id !== null && (progress.twists ?? []).includes(id);
               return (
                 <label key={id ?? 'none'} className={twist === id ? 'twist-option is-picked' : 'twist-option'}>

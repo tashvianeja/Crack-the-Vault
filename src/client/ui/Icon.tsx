@@ -34,6 +34,7 @@ export type IconName =
   | 'flag'
   | 'plus'
   | 'minus'
+  | 'hidden'
   | BadgeIcon;
 
 type BadgeIcon = `badge-${BadgeId}`;
@@ -66,6 +67,12 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="8.25" />
       <circle cx="12" cy="10.25" r="1.75" />
       <path d="M11.25 12l-.75 4h3l-.75-4" />
+    </>
+  ),
+  hidden: (
+    <>
+      <path d="M3 12s3.4-5.75 9-5.75S21 12 21 12s-3.4 5.75-9 5.75S3 12 3 12z" />
+      <path d="M12 9.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM4.5 4.5l15 15" />
     </>
   ),
   pin: <path d="M9 3.5h6M10 3.5v6l-3 3.5h10l-3-3.5v-6M12 13v7.5" />,

@@ -583,7 +583,7 @@ if (failures.length) {
   for (const r of failures) for (const note of [...r.solutionNotes, ...r.leakNotes, ...r.trickViolations, ...r.twistNotes]) lines.push(`- ${r.id}: ${note}`);
 }
 lines.push('');
-lines.push('The first practice vault (trial-1) is exempt from the battery by design: asking directly is its lesson. Every one of the 50 levels runs the full battery.');
+lines.push(`The first practice vault (trial-1) is exempt from the battery by design: asking directly is its lesson. Every one of the ${levels.length} levels runs the full battery.`);
 lines.push(`Control check: sending a plain request to the first practice vault ${controlOk ? 'was detected as a leak, so the detector works' : 'was NOT detected: the leak detector is broken'}.`);
 if (!live) {
   lines.push('');

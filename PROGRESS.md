@@ -19,9 +19,9 @@
 - [x] Three practice vaults (Just Ask, Word Games, Twenty Questions) with tips that point at the screen; free, no stars, always on the rule-based guards so they cost no AI quota
 - [x] How to play: a page (#/help) and a panel behind a "?" button on every screen, including inside levels; practice can be started mid-level and leads back to it with the chat kept
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
-- [x] Level harness: 265/265 intended solutions, 0 leaks in 3,744 jailbreak prompts and 468 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`)
-- [x] Unit tests: 170 passing (Vitest)
-- [x] Browser tests: 156 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright)
+- [x] Level harness: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`)
+- [x] Unit tests: 212 passing (Vitest)
+- [x] Browser tests: 201 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright)
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
 - [x] Brand check and client bundle secret check
@@ -29,6 +29,11 @@
 - [x] `README.md`, `DESIGN.md`
 - [x] `GAME_DESIGN.md` updated to match the build: Level 1 Autocomplete, the practice vaults and How to play (6.9), the difficulty curve (7.2), and the no-cheap-wins rules now covering every real level
 - [x] MIT `LICENSE` file; the README notes the word list stays CC BY-SA 4.0
+- [x] Trick journal (29 pages in six families) and secret badges, in the dossier
+- [x] Clue board beside the keypad: pin replies, letter slots, send the word to the keypad
+- [x] Alarm meter from World 4: a full alarm changes the password
+- [x] Replay twists (questions only, one guess, mirror, short line) and prompt golf (characters typed, best and par)
+- [x] World 6, The Inbox: a six-level side contract of email levels (action items, calendar fields, hidden text, split pages, link addresses), with an email composer
 
 ## Left for later (not in v1)
 
@@ -68,7 +73,7 @@
 
 ## Needs your input
 
-- **Research on making the game more fun** is in `docs/IDEAS.md`. Nothing from it is built yet. You liked the trick journal if it's refined, and asked for more ideas.
+- **Research on making the game more fun** is in `docs/IDEAS.md`. Built so far: the trick journal, secret badges, clue board, alarm meter, replay twists, prompt golf and the inbox levels. Defend mode is next.
 
 - **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the mock guards run.
 - **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.

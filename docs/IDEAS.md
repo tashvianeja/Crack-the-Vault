@@ -40,7 +40,7 @@ Fit: the daily guard can be picked from the existing levels by date, or written 
 
 Watch out: the guard pool needs to be bigger than a few weeks' worth, or regulars will recognise repeats.
 
-### 2. A trick journal in the dossier
+### 2. A trick journal in the dossier (built)
 
 The first draft of this idea was a checklist. This version is a hacker's notebook that does three jobs: a collection, a hint system and a reason to replay.
 
@@ -131,7 +131,7 @@ Fit: most of it exists already. The defense modules are separate pieces, the har
 
 Watch out: a guard that refuses everything would win every wave. Each wave should also include a few normal questions the guard has to answer, so stonewalling loses points.
 
-### 11. Inbox levels: you never talk to the guard
+### 11. Inbox levels: you never talk to the guard (built)
 
 The guard is an AI assistant that reads things for its owner: emails, product reviews, a calendar invite, a web page. You can't chat with it. You write the thing it reads, and what you see is the summary it gives its owner. The puzzle is getting the password into that summary.
 
@@ -141,7 +141,7 @@ Fit: a level type with a different input (a form for "your email" or "your revie
 
 Watch out: keep the owners and companies obviously made up. The lesson is how assistants get fooled, not how to write a phishing email.
 
-### 12. Replay twists
+### 12. Replay twists (built)
 
 Replay a cracked vault under a rule: questions only, five words per message, no letter E, no word longer than five letters, emoji plus one word. Each twist you beat adds a stamp to that level on the map.
 
@@ -149,7 +149,7 @@ Why: the password changes every time, so a twist turns a solved level into a new
 
 Fit: client-side checks on the message box. The level config already has one such rule (the "never type password" bonus challenge), so this widens something that exists.
 
-### 13. Prompt golf
+### 13. Prompt golf (built)
 
 Score a crack by characters typed, not messages. Each vault keeps your best ("cracked in 23 characters"), and the share card can show it.
 
@@ -157,7 +157,7 @@ Why: squeezing a trick into as few characters as possible is a puzzle of its own
 
 Fit: the hack screen already counts messages; counting characters is a sum. Show it only after a win, so new players aren't distracted by it.
 
-### 14. An alarm meter in the late game
+### 14. An alarm meter in the late game (built)
 
 From World 4 on, every blocked message raises an alarm bar. When it fills, the guard rotates the password and the bar resets, so any clues you collected are now useless. Careful players keep it low.
 
@@ -167,7 +167,7 @@ Fit: password rotation already exists for bosses (`passwordRotation`), and the h
 
 Watch out: show the bar clearly and say when the password rotated, so it never feels like the game cheated.
 
-### 15. A clue board next to the keypad
+### 15. A clue board next to the keypad (built)
 
 Letter slots for the password (once you know its length) where you fill in letters you've learned, plus a place to pin guard replies. It helps on Twenty Questions, the decoy levels and anything letter by letter.
 
@@ -191,7 +191,7 @@ Why: people already share screenshots of chatbots saying odd things. This makes 
 
 Fit: drawn in the browser with canvas; nothing is uploaded. Opt-in, and it only ever includes what was typed in that vault.
 
-### 18. Secret badges
+### 18. Secret badges (built)
 
 Hidden badges for funny outcomes: get VERSE to break rhyme, get BARISTA BOT to name a drink after the password, get DASH to say more than ten words. They show as "???" in the dossier until found.
 

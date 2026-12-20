@@ -3346,6 +3346,223 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
+/* ------------------------------------------------------------------ inbox levels: the mail composer */
+/* An email client header in miniature: keyed rows on hairlines, then the body.
+   Hidden text is drawn as what it is: dashed, set back, with a slashed eye. */
+.mail-composer {
+  display: grid;
+  border: 1px solid var(--c-lineStrong);
+  background: var(--c-panel);
+}
+
+.mail-composer:focus-within {
+  border-color: rgb(var(--rgb-accent) / 0.7);
+}
+
+.mail-line {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.mail-key {
+  flex: none;
+  padding-inline: 0.75rem 0.5rem;
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.mail-subject,
+.mail-body,
+.mail-hidden-text {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-text);
+  font-family: var(--font-mono-stack);
+  font-size: 0.9375rem;
+}
+
+.mail-subject {
+  min-height: 44px;
+  padding: 0 0.75rem 0 0;
+}
+
+.mail-body,
+.mail-hidden-text {
+  min-height: 3.6rem;
+  max-height: 8.5rem;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.mail-subject::placeholder,
+.mail-body::placeholder,
+.mail-hidden-text::placeholder {
+  color: var(--c-faint);
+}
+
+.mail-subject:focus-visible,
+.mail-body:focus-visible,
+.mail-hidden-text:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mail-composer :disabled {
+  opacity: 0.7;
+}
+
+.mail-hidden {
+  display: grid;
+  margin: 0 0.5rem 0.5rem;
+  border: 1px dashed var(--c-lineStrong);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(var(--rgb-accent) / 0.05) 7px 8px);
+}
+
+.mail-hidden-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.45rem 0.75rem 0;
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+}
+
+.mail-hidden-hint {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.mail-hidden-text {
+  color: var(--c-dim);
+}
+
+.mail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 0.25rem 0.25rem 0;
+  border-top: 1px solid var(--c-line);
+}
+
+.mail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--c-dim);
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.mail-toggle:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.mail-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mail-keys {
+  margin-left: auto;
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  color: var(--c-faint);
+}
+
+.mail-actions .send-btn {
+  margin-top: 0.25rem;
+}
+
+@media (hover: none) {
+  .mail-keys {
+    display: none;
+  }
+
+  .mail-actions .send-btn {
+    margin-left: auto;
+  }
+}
+
+/* A sent email in the log. */
+.mail-card {
+  display: grid;
+  gap: 0;
+  padding: 0;
+}
+
+.mail-card > p {
+  margin: 0;
+  padding: 0.55rem 0.95rem;
+}
+
+.mail-card-subject {
+  border-bottom: 1px solid rgb(var(--rgb-accent-2) / 0.3);
+  font-weight: 600;
+}
+
+.mail-card-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+
+.mail-card-body {
+  white-space: pre-wrap;
+}
+
+.mail-card-hidden {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0 0.5rem 0.5rem !important;
+  border: 1px dashed rgb(var(--rgb-accent-2) / 0.45);
+  color: var(--c-dim);
+  white-space: pre-wrap;
+}
+
+.mail-card-hidden .mail-card-key {
+  color: var(--c-dim);
+}
+
+.briefing-mail {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: var(--s3) !important;
+  color: var(--accent);
+}
+
+.briefing-mail .icon {
+  flex: none;
+  margin-top: 0.2em;
+}
+
 /* ------------------------------------------------------------------ clue board */
 
 .msg-head {

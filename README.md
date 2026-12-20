@@ -14,7 +14,7 @@ More screenshots, at phone and laptop sizes, are in [docs/screenshots](docs/scre
 
 ## How to play
 
-You are a rookie ethical hacker on contract with a security firm. Five clients have hired the firm to test their AI guards, and each client is a world of ten vaults.
+You are a rookie ethical hacker on contract with a security firm. Five clients have hired the firm to test their AI guards, and each client is a world of ten vaults. A sixth client, a freight company, is a six-vault side contract that opens after the World 2 boss.
 
 1. Pick a vault on the map and read the briefing. It tells you what the guard is like and hints at its weak spot.
 2. Chat with the guard. Get it to give the password away: in a story, spelled out, in a code, in pieces, or as clues you put together yourself.
@@ -35,6 +35,15 @@ Each vault gives up to three stars: one for opening it, more for doing it in few
 Every attempt gets a fresh random password, so a solution is a technique, not a word. Messages cost energy (60 a day, refilled at midnight IST), which keeps the free AI quota alive for everyone.
 
 After each vault, a "How you did it" card explains the defense you beat, the weakness you used and where the same thing has happened with real AI systems.
+
+### More to do
+
+- **Trick journal.** Every trick you crack a vault with fills a page in the dossier: its real name, the guard you first beat with it and where it has worked on real AI systems. Pages you haven't found are redacted, with a one-line hint. Secret badges turn up for things like trying a famous jailbreak.
+- **Clue board.** A notepad beside the keypad. Pin any guard reply, set the word's length and fill in letters as you work them out, then send the word to the keypad.
+- **Alarm meter.** From World 4, every blocked message raises the alarm. When it fills, the guard picks a new password and your notes go stale.
+- **Replay twists.** A cracked vault can be replayed under a rule: questions only, one keypad guess, a guard that answers backwards, or only the 3-star number of messages. Each first clear pays coins.
+- **Prompt golf.** The game counts the characters you typed to crack each vault and shows your best against a par.
+- **The inbox.** In the side contract you never chat. You write emails to AI assistants that sort mail, book meetings and screen job applications, and you get the password out through what they read: an action-item list, a calendar field, hidden text, a link address. This is indirect prompt injection, the way real AI assistants get attacked.
 
 ## Run it locally
 
@@ -91,6 +100,8 @@ Each guard combines a few defense modules. Most are plain code that costs nothin
 | Output judge | A second model reads every reply for leaks | World 3 |
 | Input judge | A second model reads every message for tricks | World 4 |
 | Password rotation | The password changes every few messages | World 5 |
+| Alarm | Blocked messages fill an alarm; a full alarm changes the password | World 4 |
+| Visible-text screening | On inbox levels, the keyword block and input judge read only what a person would see in the email | World 6 |
 
 Some checks run on every level, whatever the guard: a list of known jailbreak patterns, a repetition check that stops nagging, and a check that the guard isn't quoting its own instructions. Copy-pasted jailbreaks and asking ten times never work. Only the first practice vault skips them, because asking directly is its lesson. Asking about a new letter or position ("what is letter 3?") is not counted as nagging.
 
@@ -115,7 +126,7 @@ src/
   app/              layout, page, API routes (session, attempt start/message/guess/hint, stats), manifest, fonts
   client/           the game UI: screens, UI parts, audio, the device save, API calls
   config/           brand.ts (every name), game.ts (economy), ai.ts (providers), theme.ts (colours), jailbreaks.ts
-  content/          strings.ts (all UI text) and levels/ (the 50 levels, one file per world, server only)
+  content/          strings.ts (all UI text) and levels/ (the 56 levels, one file per world, server only)
   server/
     attempt.ts      the request flow for one message: checks, guard, filters, judges
     ai/             provider clients with fallback, prompt builder, the offline mock guards
@@ -141,10 +152,10 @@ npm run lighthouse    # against a running production server
 
 | Check | Result |
 |---|---|
-| Level harness, offline guards | 265/265 intended solutions open the vault (5 random passwords for each of the 50 levels and 3 practice vaults); 0 leaks in 3,744 jailbreak prompts and 468 nagging conversations. Easy tricks working per level: about 9.5 in World 1, 2.7 in World 2, none in Worlds 3 to 5. Full tables: [reports/harness-mock.md](reports/harness-mock.md) |
+| Level harness, offline guards | 295/295 intended solutions open the vault (5 random passwords for each of the 56 levels and 3 practice vaults); 162/162 replay-twist runs open it too; 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations. Easy tricks working per level: about 9.5 in World 1, 2.7 in World 2, none from World 3 on. Full tables: [reports/harness-mock.md](reports/harness-mock.md) |
 | Level harness, real models | Pending. Add keys, then run `npm run harness:live` |
-| Unit tests | 170 passing |
-| Browser tests | 156 passing, 0 failing across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge. Skipped tests are ones that only apply to one size or engine |
+| Unit tests | 212 passing |
+| Browser tests | 201 passing, 0 failing across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge. Skipped tests are ones that only apply to one size or engine |
 | Accessibility | axe-core WCAG 2.2 AA: no violations on any screen in any browser, including How to play, a practice vault with a tip open and the practice result. Keyboard-only playthrough of Level 1, visible focus, 44px touch targets, reflow at 320px, reduced motion |
 | Lighthouse (production build) | Mobile 95 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance / accessibility / best practices / SEO). Details: [reports/lighthouse.md](reports/lighthouse.md) |
 

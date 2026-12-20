@@ -21,8 +21,10 @@ describe('word bank', () => {
   });
 
   it('never picks a phonetic-alphabet word', () => {
-    for (let i = 0; i < 2000; i++) expect(Object.keys(NATO)).not.toContain(pickWord({ tier: 'hard' }));
-  });
+    const nato = new Set(Object.keys(NATO));
+    const hits = Array.from({ length: 2000 }, () => pickWord({ tier: 'hard' })).filter((w) => nato.has(w));
+    expect(hits).toEqual([]);
+  }, 20_000);
 
   it('respects recent words, taken words and excluded stems', () => {
     const recent = new Set(pickWords(50, { tier: 'easy' }));

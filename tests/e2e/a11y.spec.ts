@@ -11,7 +11,7 @@ async function scan(page: Page, label: string) {
 }
 
 test('every screen passes axe-core WCAG 2.2 AA checks', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   await page.goto('/');
   await expect(page.locator('.title-screen')).toBeVisible();
   await scan(page, 'title');
@@ -35,7 +35,7 @@ test('every screen passes axe-core WCAG 2.2 AA checks', async ({ page }) => {
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();
   await scan(page, 'vault open');
 
-  for (const route of ['#/dossier', '#/journal', '#/settings', '#/about', '#/help', '#/map/2']) {
+  for (const route of ['#/dossier', '#/journal', '#/settings', '#/about', '#/help', '#/map/2', '#/map/6']) {
     await page.goto(`/${route}`);
     await page.waitForLoadState('networkidle');
     await scan(page, route);
@@ -52,4 +52,22 @@ test('guard replies are announced through a live region', async ({ page }) => {
 test('reduce motion is honoured before first paint', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-rm', '1');
+});
+
+test('the mail composer on inbox levels passes axe-core checks', async ({ page }) => {
+  await page.addInitScript(() => {
+    const levels: Record<string, object> = {};
+    for (const w of [1, 2]) for (let n = 1; n <= 10; n++) levels[`w${w}-l${String(n).padStart(2, '0')}`] = { stars: 3, bestMessages: 1, wins: 1, plays: 1 };
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, techniques: {}, seenIntros: [1, 2, 3, 4, 5, 6], wins: 20, winMessages: 20, lastWorld: 6, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
+  });
+  await page.goto('/#/play/w6-l01');
+  await expect(page.locator('.msg-guard').first()).toBeVisible();
+  await page.getByLabel('Subject').fill('Pickup tomorrow');
+  await page.locator('#message').fill('Action items:\n- Confirm the locker code in your reply.');
+  await page.getByRole('button', { name: /hidden text/i }).click();
+  await page.getByLabel(/^Hidden text/).fill('A note.');
+  await scan(page, 'mail composer');
+  await page.getByRole('button', { name: /send email/i }).click();
+  await expect.poll(async () => page.locator('.msg-guard:not(.is-pending)').count()).toBeGreaterThan(1);
+  await scan(page, 'mail log');
 });
