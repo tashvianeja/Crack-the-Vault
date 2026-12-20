@@ -1,0 +1,44 @@
+{
+  "name": "ai-guard-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser game about talking AI guards out of their secrets.",
+  "author": "Tashvi Aneja",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "harness": "node --conditions=react-server --import tsx scripts/harness/run.ts",
+    "harness:live": "node --conditions=react-server --import tsx scripts/harness/run.ts --live",
+    "e2e": "playwright test",
+    "check:brand": "node scripts/check-brand.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "verify": "npm run typecheck && npm run test && npm run check:brand && npm run harness"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

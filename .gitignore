@@ -1,3 +1,6 @@
+# Local build brief (kept on this machine only)
+CLAUDE_CODE_PROMPT.md
+
 # Secrets: API keys live only in local env files, never in git
 .env
 .env.*
