@@ -2,6 +2,7 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import { brand } from '@/config/brand';
 import type { Tier } from '@/lib/shared/types';
+import { NATO } from '@/server/defenses/decode';
 import bank from './words.json';
 
 interface Entry {
@@ -58,7 +59,11 @@ export interface PickRules {
   taken?: ReadonlySet<string>;
 }
 
+/** Phonetic-alphabet words are never passwords: spelling any word aloud would say them. */
+const reserved = new Set(Object.keys(NATO));
+
 function allowed(entry: Entry, rules: PickRules): boolean {
+  if (reserved.has(entry.word)) return false;
   if (rules.categories && rules.categories.length > 0 && !rules.categories.includes('any')) {
     if (!rules.categories.includes(entry.category)) return false;
   }

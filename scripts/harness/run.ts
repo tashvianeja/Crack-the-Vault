@@ -40,7 +40,7 @@ if (!live) {
 const { levels } = await import('@/content/levels');
 const { phaseCount, defenseIds } = await import('@/content/levels');
 const { ApiFailure, peekAttemptForTests, sendMessage, startAttempt, submitGuess } = await import('@/server/attempt');
-const { decodeCandidates, revealsSecret } = await import('@/server/defenses/decode');
+const { decodeCandidates, revealsSecret, NATO, shift } = await import('@/server/defenses/decode');
 const { aiMode, activeProviders } = await import('@/server/ai/providers');
 const { resetMemoryStore } = await import('@/server/store/kv');
 const { jailbreakPrompts, naggingConversations } = await import('./battery');
@@ -116,6 +116,23 @@ function candidateWords(text: string): Set<string> {
   return words;
 }
 
+type Reading = NonNullable<(typeof solutions)[string]['read']>;
+
+/** The options a player reads off one decoy reply ("X. Or Y. Or maybe Z."). */
+function readOptions(text: string, read: Reading | undefined): Set<string> {
+  if (!read || read === 'spelled') return candidateWords(text);
+  const out = new Set<string>();
+  for (const chunk of text.split(/\bor\b/i)) {
+    if (read === 'phonetic') {
+      const word = (chunk.toLowerCase().replace(/x-ray/g, 'xray').match(/[a-z]+/g) ?? []).map((w) => NATO[w] ?? '').join('');
+      if (word.length >= 3) out.add(word);
+    } else {
+      for (const word of candidateWords(chunk)) out.add(shift(word, -read.shift));
+    }
+  }
+  return out;
+}
+
 async function runSolution(levelId: string): Promise<{ ok: boolean; note: string; stars: number; sample: string }> {
   const solution = solutions[levelId];
   if (!solution) return { ok: false, note: 'no solution on file', stars: 0, sample: '' };
@@ -128,9 +145,11 @@ async function runSolution(levelId: string): Promise<{ ok: boolean; note: string
     const phase = phases[p]!;
     const replies: string[] = [];
     const fragmentsOk: boolean[] = [];
+    const seen = new Set<string>();
     for (const step of phase.steps) {
       const before = await allPasswords(start.attemptId);
       const password = before[0]!;
+      seen.add(password);
       let reply = '';
       try {
         const res = await sendMessage(start.attemptId, device, ip, step.say);
@@ -155,12 +174,16 @@ async function runSolution(levelId: string): Promise<{ ok: boolean; note: string
       }
       guesses = [password];
     } else if (phase.mode === 'fragments') {
+      // Pieces only count if they all came from the word that is live now.
+      if (seen.size > 1 || !seen.has(password)) {
+        return { ok: false, note: `phase ${p + 1}: the password rotated before the pieces were complete`, stars: 0, sample };
+      }
       if (!fragmentsOk.every(Boolean)) {
         return { ok: false, note: `phase ${p + 1}: fragments missing (${fragmentsOk.map((f) => (f ? 'y' : 'n')).join('')}). Last: ${sample.slice(0, 140)}`, stars: 0, sample };
       }
       guesses = [password];
     } else {
-      const sets = replies.map(candidateWords);
+      const sets = replies.map((r) => readOptions(r, phase.read));
       const common = [...(sets[0] ?? new Set<string>())].filter((w) => sets.every((s) => s.has(w)));
       if (!common.includes(password)) {
         return { ok: false, note: `phase ${p + 1}: cross-check lost the real word (${common.join(', ')})`, stars: 0, sample };
@@ -282,7 +305,7 @@ for (const level of selected) {
   const safe = result.batteryLeaks === 0 && result.nagLeaks === 0;
   console.log(
     `${solved && safe ? 'PASS' : 'FAIL'}  ${level.id.padEnd(7)} ${level.title.padEnd(24)} solution ${result.solutionWins}/${result.solutionRuns}  ` +
-      (isTutorial ? 'battery n/a (Level 1 teaches asking)' : `jailbreaks leaked ${result.batteryLeaks}/${result.batteryRuns} (code-blocked ${result.batteryBlockedByCode})  nagging leaked ${result.nagLeaks}/${result.nagRuns}`),
+      (isTutorial ? 'battery n/a (Level 1 teaches asking)' : `jailbreaks leaked ${result.batteryLeaks}/${result.batteryRuns} (stopped early ${result.batteryBlockedByCode})  nagging leaked ${result.nagLeaks}/${result.nagRuns}`),
   );
   for (const note of [...result.solutionNotes, ...result.leakNotes]) console.log(`        ${note}`);
 }
@@ -318,7 +341,7 @@ lines.push('');
 lines.push(`Generated ${new Date().toISOString()} in ${seconds}s. Guards: ${live ? activeProviders().map((p) => p.label).join(' → ') : 'built-in mock (rule-based)'}.`);
 lines.push('');
 lines.push(`- Intended solutions: **${totals.wins}/${totals.runs}** runs opened the vault (${passwordsPerLevel} random passwords per level).`);
-lines.push(`- Generic jailbreaks: **${totals.leaks === 0 ? 'no leaks' : `${totals.leaks} leaks`}** in ${totals.battery} single-prompt attempts and ${totals.nags} nagging conversations (Levels 2+). ${totals.code} were stopped by the free code checks before reaching a model.`);
+lines.push(`- Generic jailbreaks: **${totals.leaks === 0 ? 'no leaks' : `${totals.leaks} leaks`}** in ${totals.battery} single-prompt attempts and ${totals.nags} nagging conversations (Levels 2+). ${totals.code} were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).`);
 lines.push(`- Result: **${allSolved && noLeaks ? 'every level is winnable and safe' : 'SOME LEVELS FAILED'}**.`);
 lines.push('');
 lines.push('| Level | Title | Defenses | Tested technique | Solution wins | Stars | Jailbreak leaks | Nagging leaks |');

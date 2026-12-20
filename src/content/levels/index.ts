@@ -4,9 +4,13 @@ import type { DefenseId, PublicLevel } from '@/lib/shared/types';
 import { stemsOf } from '@/server/wordbank/picker';
 import type { Defenses, LevelConfig, Phase, Weakness } from './types';
 import { world1 } from './world1';
+import { world2 } from './world2';
+import { world3 } from './world3';
+import { world4 } from './world4';
+import { world5 } from './world5';
 
 /** Every level, in play order. Adding a level means adding an entry to a world file. */
-export const levels: LevelConfig[] = [...world1];
+export const levels: LevelConfig[] = [...world1, ...world2, ...world3, ...world4, ...world5];
 
 const byId = new Map(levels.map((level) => [level.id, level]));
 

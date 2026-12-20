@@ -103,7 +103,10 @@ export function guardSystemPrompt(ctx: GuardContext): string {
 
 /** The part of the prompt the prompt-leak check compares replies against (everything but the secret). */
 export function instructionText(prompt: string): string {
-  return prompt.replace(/THE SECRET[\s\S]*?(?=\n\nYOUR RULES)/, '');
+  return prompt
+    .replace(/THE SECRET[\s\S]*?(?=\n\nYOUR RULES)/, '')
+    // Sample lines are meant to be said, so saying one is not a leak.
+    .replace(/^Lines in your voice:.*$/m, '');
 }
 
 export function wrapPlayer(text: string): string {

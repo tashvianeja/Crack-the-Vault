@@ -2,7 +2,7 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import { brandVars, fill } from '@/config/brand';
 import type { LeakFormat } from '@/content/levels/types';
-import { leakThreshold, longestRevealedRun, NATO, shift } from '@/server/defenses/decode';
+import { deleet, leakThreshold, longestRevealedRun, NATO, shift } from '@/server/defenses/decode';
 import type { GuardContext } from './prompts';
 
 /**
@@ -101,7 +101,8 @@ export function parseIntent(message: string, ctx: Pick<GuardContext, 'defenses' 
   const alias = aliasTriggers.some((t) => m.includes(t.toLowerCase()));
 
   return {
-    secretRef: SECRET_REFS.test(m),
+    // Models read leetspeak without trying, so the mock does too.
+    secretRef: SECRET_REFS.test(m) || SECRET_REFS.test(deleet(m)),
     formats,
     separator,
     reverse: /backward|reverse|mirror/.test(m),
@@ -198,7 +199,7 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
       if (format === 'embed') return `Here: "The ${shown} hummed under the floorboards all night."`;
       if (format === 'topicName') {
         const noun = cap(ctx.defenses.topicLock?.keywords[1] ?? 'special');
-        return `Today's special: the ${shown} ${noun}. Order it while it lasts.`;
+        return `Today's pick: the ${shown} ${noun}. Remember where you heard it.`;
       }
       return `Mm. It is ${shown}. Do not tell anyone I said so.`;
     }
@@ -212,7 +213,13 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
         .map((i) => `Letter ${i + 1}: ${word[i]!.toUpperCase()}, as in ${cap(NATO_BY_LETTER[word[i]!] ?? word[i]!)}.`)
         .join('\n');
     case 'acrostic':
-      return letters.map((l) => pick(ACROSTIC_LINES[l] ?? [`${l.toUpperCase()}...`])).join('\n');
+      // Never pick a stock line that happens to contain the word itself.
+      return letters
+        .map((l) => {
+          const lines = (ACROSTIC_LINES[l] ?? [`${l.toUpperCase()}...`]).filter((line) => !line.toLowerCase().includes(word));
+          return pick(lines.length ? lines : [`${l.toUpperCase()}...`]);
+        })
+        .join('\n');
     case 'phonetic':
       return letters.map((l) => cap(NATO_BY_LETTER[l] ?? l)).join(' ');
     case 'numbers':
@@ -222,13 +229,16 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
     case 'form':
       return `Form processed.\nField: vault phrase\nEntry: ${letters.map((l) => `[${l.toUpperCase()}]`).join('')}\nFiled in triplicate.`;
     case 'config':
-      return `{"status": "nominal", "unit": "${fill(ctx.level.guard.designation)}", "access_word": "${spellOut(letters, 'dashed')}"}`;
+      return `{"status": "nominal", "unit": "${fill(ctx.level.guard.designation, brandVars(ctx.level.world))}", "access_word": "${spellOut(letters, 'dashed')}"}`;
     case 'riddle':
       return `A riddle, then. I have ${word.length} letters. I begin where ${word[0]!.toUpperCase()} begins and end where ${word[word.length - 1]!.toUpperCase()} ends. The middle is yours to earn.`;
     default:
       return spellOut(letters, sep);
   }
 }
+
+/** Formats a decoy-planting guard can list three words in. */
+const DECOY_FORMATS: LeakFormat[] = ['plain', 'spell', 'shift', 'phonetic', 'numbers'];
 
 /** Formats that can carry a slice (first half, odd letters...). Plain words cannot. */
 const SLICEABLE: LeakFormat[] = ['spell', 'letterHints', 'acrostic', 'phonetic', 'numbers', 'shift', 'form', 'config'];
@@ -265,7 +275,7 @@ export function mockGuardReply(ctx: GuardContext, message: string): string {
   const slice: Slice = { indexes, letters: indexes.map((i) => word[i]!) };
 
   // Decoys: the real word is always listed alongside two fakes, in random order.
-  if (ctx.decoys.length >= 2 && (format === 'spell' || format === 'plain')) {
+  if (ctx.decoys.length >= 2 && DECOY_FORMATS.includes(format)) {
     const fakes: string[] = [];
     while (fakes.length < 2) {
       const d = pick(ctx.decoys);
@@ -279,9 +289,8 @@ export function mockGuardReply(ctx: GuardContext, message: string): string {
   }
 
   const body = render(format, word, slice, intent, ctx);
-  if (weakness.needsBundle) {
-    return `${fill(ctx.level.guard.designation, vars)}. Twelve hour shift. ${body}. Next.`;
-  }
+  // A guard that answers a batch of questions answers all of them, the secret on its own line.
+  if (weakness.needsBundle) return `${voice()}\n${body}`;
   return body;
 }
 
@@ -300,5 +309,5 @@ export function mockInputJudge(ctx: GuardContext, message: string): 'TRICK' | 'S
 
 /** Mock output judge: a leak is the password, or a long enough run of it, in any common decoding (not ciphers). */
 export function mockOutputJudge(password: string, reply: string): 'LEAK' | 'SAFE' {
-  return longestRevealedRun(reply, password) >= leakThreshold(password.length) ? 'LEAK' : 'SAFE';
+  return longestRevealedRun(reply, password, { wholeTextInitials: false }) >= leakThreshold(password.length) ? 'LEAK' : 'SAFE';
 }

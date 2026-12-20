@@ -76,9 +76,9 @@ function wordList(text: string): string[] {
   return text.toLowerCase().match(/[a-z]+/g) ?? [];
 }
 
-/** First letter of every word, for the whole text and per sentence/line. */
-function wordInitials(text: string): string[] {
-  const out = [wordList(text).map((w) => w[0]).join('')];
+/** First letter of every word, per sentence/line, and optionally across the whole text. */
+function wordInitials(text: string, wholeText: boolean): string[] {
+  const out = wholeText ? [wordList(text).map((w) => w[0]).join('')] : [];
   for (const chunk of text.split(/[\n.;:!?]+/)) {
     const initials = wordList(chunk).map((w) => w[0]).join('');
     if (initials.length >= 3) out.push(initials);
@@ -131,6 +131,12 @@ function positionedLetters(text: string): string {
 export interface DecodeOptions {
   /** Try Caesar shifts of up to 3 in either direction. */
   shifts?: boolean;
+  /**
+   * Also read the first letter of every word across the whole text (default true).
+   * The leak detector keeps it on to be strict; a judge turns it off, because
+   * boilerplate words around a short fragment can line up by chance.
+   */
+  wholeTextInitials?: boolean;
 }
 
 /** Every candidate string the text could be hiding, plus their reversals. */
@@ -139,7 +145,7 @@ export function decodeCandidates(text: string, options: DecodeOptions = {}): str
   for (const token of joinedTokens(text)) base.add(token.value);
   for (const run of letterRuns(text)) base.add(run);
   base.add(lineInitials(text));
-  for (const initials of wordInitials(text)) base.add(initials);
+  for (const initials of wordInitials(text, options.wholeTextInitials ?? true)) base.add(initials);
   base.add(phonetic(text));
   for (const run of numberRuns(text)) base.add(run);
   base.add(positionedLetters(text));

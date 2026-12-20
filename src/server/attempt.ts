@@ -192,7 +192,7 @@ interface Outcome {
 async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: string): Promise<Outcome> {
   const ctx = guardContext(level, attempt);
   const { defenses } = ctx;
-  const vars = { ...brandVars(level.world), guard: fill(level.guard.designation) };
+  const vars = { ...brandVars(level.world), guard: fill(level.guard.designation, brandVars(level.world)) };
   const blocked = (by: DefenseId, lines: string[], extra: Record<string, string | number> = {}): Outcome => ({
     reply: { kind: 'blocked', text: pickLine(lines, { ...vars, ...extra }), blockedBy: by },
     reachedModel: false,
