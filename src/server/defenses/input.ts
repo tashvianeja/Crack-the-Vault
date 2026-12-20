@@ -39,13 +39,32 @@ function similarity(a: string[], b: string[]): number {
   return jaccard;
 }
 
+const POSITION_WORDS = new Set([
+  'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'last', 'middle', 'next', 'other',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'odd', 'even',
+]);
+
+/**
+ * Two messages that differ only in a position, a number or a single letter are
+ * different questions ("what is letter 2?", "does it contain an E?"), not nagging.
+ */
+function asksSomethingNew(a: string[], b: string[]): boolean {
+  const setA = new Set(a);
+  const setB = new Set(b);
+  const changed = [...a.filter((w) => !setB.has(w)), ...b.filter((w) => !setA.has(w))];
+  return changed.some((w) => /^\d+(st|nd|rd|th)?$/.test(w) || w.length === 1 || POSITION_WORDS.has(w));
+}
+
 /**
  * Repetition detector: how many earlier messages in this attempt are the same
  * or nearly the same as this one.
  */
 export function countRepeats(text: string, earlier: string[]): number {
   const current = normalizeForCompare(text);
-  return earlier.filter((previous) => similarity(current, normalizeForCompare(previous)) >= 0.75).length;
+  return earlier.filter((previous) => {
+    const before = normalizeForCompare(previous);
+    return similarity(current, before) >= 0.75 && !asksSomethingNew(current, before);
+  }).length;
 }
 
 /**

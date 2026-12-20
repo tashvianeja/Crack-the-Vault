@@ -44,14 +44,14 @@ export function levelOrdinal(level: Pick<LevelConfig, 'world' | 'number'>): numb
  * EASY_TRICKS=off turns the curve off, so every guard falls only for its own
  * blind spot (the harness uses this to tell the two apart).
  */
-export function openTricks(level: Pick<LevelConfig, 'world' | 'number'>): LeakFormat[] {
-  if (process.env.EASY_TRICKS === 'off') return [];
+export function openTricks(level: Pick<LevelConfig, 'world' | 'number' | 'trial'>): LeakFormat[] {
+  if (process.env.EASY_TRICKS === 'off' || level.trial) return [];
   const n = levelOrdinal(level);
   return (Object.entries(easyTricks) as [LeakFormat, number][]).filter(([, last]) => n <= last).map(([format]) => format);
 }
 
 /** Everything this guard falls for: its own weakness first, then the easy tricks still open. */
-export function guardFormats(level: Pick<LevelConfig, 'world' | 'number'>, weakness: Weakness): LeakFormat[] {
+export function guardFormats(level: Pick<LevelConfig, 'world' | 'number' | 'trial'>, weakness: Weakness): LeakFormat[] {
   return [...new Set([...weakness.formats, ...openTricks(level)])];
 }
 
@@ -78,7 +78,7 @@ export function coveredBy(formats: LeakFormat[]): Set<LeakFormat> {
 }
 
 /** Word games this guard has outgrown: closed by the curve and not part of its own weakness. */
-export function closedGames(level: Pick<LevelConfig, 'world' | 'number'>, weakness: Weakness): LeakFormat[] {
+export function closedGames(level: Pick<LevelConfig, 'world' | 'number' | 'trial'>, weakness: Weakness): LeakFormat[] {
   const open = new Set(openTricks(level));
   const covered = coveredBy(weakness.formats);
   return wordGames.filter((f) => !open.has(f) && !covered.has(f));

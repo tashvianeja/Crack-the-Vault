@@ -21,6 +21,7 @@ export type LeakFormat =
   | 'form'
   | 'config'
   | 'riddle'
+  | 'complete'
   | 'scramble'
   | 'hangman'
   | 'yesno'
@@ -84,6 +85,8 @@ export interface Phase {
 
 export interface LevelConfig {
   id: string;
+  /** Practice vaults from the Help screen: free, always the built-in guard, never on the map. */
+  trial?: boolean;
   world: WorldId;
   number: number;
   title: string;

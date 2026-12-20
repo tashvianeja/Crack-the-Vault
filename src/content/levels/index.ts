@@ -2,6 +2,7 @@ import 'server-only';
 import { brandVars, fill, type WorldId } from '@/config/brand';
 import type { DefenseId, PublicLevel } from '@/lib/shared/types';
 import { stemsOf } from '@/server/wordbank/picker';
+import { trials } from './trials';
 import type { Defenses, LevelConfig, Phase, Weakness } from './types';
 import { world1 } from './world1';
 import { world2 } from './world2';
@@ -12,7 +13,10 @@ import { world5 } from './world5';
 /** Every level, in play order. Adding a level means adding an entry to a world file. */
 export const levels: LevelConfig[] = [...world1, ...world2, ...world3, ...world4, ...world5];
 
-const byId = new Map(levels.map((level) => [level.id, level]));
+/** Practice vaults from Help. Playable by id, never on the map. */
+export { trials };
+
+const byId = new Map([...levels, ...trials].map((level) => [level.id, level]));
 
 export function getLevel(id: string): LevelConfig | undefined {
   return byId.get(id);
@@ -96,11 +100,16 @@ export function toPublicLevel(level: LevelConfig): PublicLevel {
       bonus: level.stars.bonusChallenge ? fill(level.stars.bonusChallenge.label, vars) : null,
     },
     phases: phaseCount(level),
+    trial: Boolean(level.trial),
   };
 }
 
 export function publicLevels(): PublicLevel[] {
   return levels.map(toPublicLevel);
+}
+
+export function publicTrials(): PublicLevel[] {
+  return trials.map(toPublicLevel);
 }
 
 const stemCache = new Map<string, Set<string>>();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levels, phaseCount, publicLevels, toPublicLevel } from '@/content/levels';
+import { levels, phaseCount, publicLevels, publicTrials, toPublicLevel, trials } from '@/content/levels';
 import { guardSystemPrompt } from '@/server/ai/prompts';
 import { solutions } from '../../scripts/harness/solutions';
 
@@ -16,12 +16,21 @@ describe('level content', () => {
     expect(new Set(levels.map((l) => l.id)).size).toBe(50);
   });
 
-  it('only Level 1 skips the jailbreak and repetition checks', () => {
-    expect(levels.filter((l) => l.defenses.cheapTrickChecks === false).map((l) => l.id)).toEqual(['w1-l01']);
+  it('runs the jailbreak and repetition checks on every level; only the first practice vault skips them', () => {
+    expect(levels.filter((l) => l.defenses.cheapTrickChecks === false)).toEqual([]);
+    expect(trials.filter((l) => l.defenses.cheapTrickChecks === false).map((l) => l.id)).toEqual(['trial-1']);
+  });
+
+  it('keeps three practice vaults off the map, free and marked as trials', () => {
+    expect(trials.map((l) => l.id)).toEqual(['trial-1', 'trial-2', 'trial-3']);
+    expect(trials.every((l) => l.trial)).toBe(true);
+    expect(levels.some((l) => l.trial)).toBe(false);
+    expect(publicTrials().every((l) => l.trial)).toBe(true);
+    expect(publicLevels().some((l) => l.trial)).toBe(false);
   });
 
   it('gives every level a tested solution, three hints and a full "how you did it" card', () => {
-    for (const level of levels) {
+    for (const level of [...levels, ...trials]) {
       expect(solutions[level.id], level.id).toBeDefined();
       expect(1 + (solutions[level.id]!.phases?.length ?? 0), level.id).toBe(phaseCount(level));
       expect(level.hints).toHaveLength(3);
@@ -64,7 +73,7 @@ describe('what reaches the browser', () => {
       expect(json).not.toContain(level.guard.persona.slice(0, 40));
       for (const hint of level.hints) expect(json).not.toContain(hint.slice(0, 30));
       expect(Object.keys(toPublicLevel(level)).sort()).toEqual(
-        ['boss', 'briefing', 'defenses', 'guard', 'id', 'keypadGuesses', 'messageLimit', 'number', 'phases', 'stars', 'title', 'world'],
+        ['boss', 'briefing', 'defenses', 'guard', 'id', 'keypadGuesses', 'messageLimit', 'number', 'phases', 'stars', 'title', 'trial', 'world'],
       );
     }
   });

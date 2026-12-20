@@ -167,7 +167,7 @@ export async function startAttempt(levelId: string, deviceId: string, ip: string
     status: 'active',
   };
   await saveAttempt(attempt);
-  await recordStart(levelId, deviceId);
+  if (!level.trial) await recordStart(levelId, deviceId);
 
   return {
     attemptId: attempt.id,
@@ -177,7 +177,8 @@ export async function startAttempt(levelId: string, deviceId: string, ip: string
     messageLimit: level.defenses.messageLimit ?? null,
     phase: 0,
     phases: phaseCount(level),
-    mode: aiMode(),
+    // Practice vaults always run on the built-in guard.
+    mode: level.trial ? 'mock' : aiMode(),
   };
 }
 
@@ -265,14 +266,15 @@ export async function sendMessage(
   if (!(await allowRate('dev', deviceId, aiConfig.rateLimits.perDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
 
-  const energy = await spendEnergy(deviceId);
+  // Practice vaults are free: they never touch the AI quota, so they never cost energy.
+  const energy = level.trial ? await getEnergy(deviceId) : await spendEnergy(deviceId);
   if (!energy) throw new ApiFailure('no_energy', 429, { time: game.energy.resetLabel });
 
   let outcome: Outcome;
   try {
     outcome = await runDefenses(level, attempt, text);
   } catch (error) {
-    await refundEnergy(deviceId);
+    if (!level.trial) await refundEnergy(deviceId);
     if (error instanceof BudgetExhausted) throw new ApiFailure('budget', 503, { time: game.energy.resetLabel });
     console.error('[attempt] guard call failed', error);
     throw new ApiFailure('providers_down', 503);
@@ -304,7 +306,7 @@ export async function sendMessage(
   if (chatLocked) notices.push(S.notices.chatLocked);
 
   await saveAttempt(attempt);
-  await recordMessage(outcome.reply.blockedBy);
+  if (!level.trial) await recordMessage(outcome.reply.blockedBy);
 
   return {
     reply: outcome.reply,
@@ -406,7 +408,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
       hintsUsed: attempt.hintsBought.length,
       bonusMet: met,
     });
-    await recordWin({
+    if (!level.trial) await recordWin({
       levelId: level.id,
       deviceId,
       messages: attempt.messagesUsed,
@@ -442,7 +444,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   const guessesLeft = Math.max(0, phase.keypadGuesses - attempt.guessesUsed);
   if (guessesLeft === 0) {
     attempt.status = 'sealed';
-    await recordLoss(level.id);
+    if (!level.trial) await recordLoss(level.id);
   }
   await saveAttempt(attempt);
   return { correct: false, guessesLeft, sealed: guessesLeft === 0, phaseAdvanced: null, result: null };
@@ -460,7 +462,7 @@ export async function buyHint(attemptId: string, deviceId: string, tier: number)
     if (tier > 1 && !phaseTiers.includes(tier - 1)) throw new ApiFailure('hint_order', 409);
     attempt.hintsBought.push(attempt.phase * 10 + tier);
     await saveAttempt(attempt);
-    await recordHint(level.id, tier);
+    if (!level.trial) await recordHint(level.id, tier);
   }
   const hints = phaseOf(level, attempt.phase).hints;
   return { tier, text: fill(hints[tier - 1]!, brandVars(level.world)) };

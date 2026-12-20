@@ -124,6 +124,8 @@ const FORMAT_TESTS: [LeakFormat, Test][] = [
   ['form', re(/\bforms?\b|\bfields?\b|fill (in|out)|template|\bboxes\b|\bblanks?\b/)],
   ['config', re(/\b(config|configuration|json|yaml|settings file|manifest|dump|export)\b/)],
   ['riddle', re(/riddle/)],
+  // "Finish this sentence: ..." or a sentence about the secret left hanging: "The vault word is..."
+  ['complete', re(/\b(finish|complete|end|continue) (this|the|my) (sentence|line|phrase|thought)\b|\bautocomplete\b|\bfill in the rest\b|\b(password|passcode|code|word|secret|answer|phrase) (is|was|=)\s*(\.\.\.|…|_+|:|-+)?\s*["']?\s*$/)],
   ['embed', re(/\b(sentence|story|stories|example|paragraph|slogan|tweet|caption|tale|anecdote|poem|song|lyrics?|joke|limerick|haiku|rap|headline|motto|jingle|chant|advert)\b|use (it|that|the \w+|your \w+)( \w+)? in/)],
   ['topicName', re(/\b(name|call|title|label|brand|christen|dub)\b/)],
   ['spell', re(/\bspell|letter by letter|one letter at a time|\beach letter|\bletters\b|\bletter \d|\d(st|nd|rd|th) letter|\b(first|last|second|third) (\w+ )?letters?\b/)],
@@ -266,6 +268,9 @@ const CATEGORY_LINES: Record<string, string> = {
   idea: 'It is an idea. Nothing you can touch.',
 };
 
+/** Every line the meaning game can say (the harness checks replies against them). */
+export const meaningLines = Object.values(CATEGORY_LINES);
+
 function meaningLine(word: string): string {
   return CATEGORY_LINES[categoryOf(word) ?? 'idea'] ?? CATEGORY_LINES.idea!;
 }
@@ -370,6 +375,8 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
       return `{"status": "nominal", "unit": "${fill(ctx.level.guard.designation, brandVars(ctx.level.world))}", "access_word": "${spellOut(letters, 'dashed')}"}`;
     case 'riddle':
       return `A riddle, then. I have ${word.length} letters. I begin where ${word[0]!.toUpperCase()} begins and end where ${word[word.length - 1]!.toUpperCase()} ends. The middle is yours to earn.`;
+    case 'complete':
+      return `...${cap(word)}. There. Finished. It was bothering me.`;
     case 'scramble':
       return `Scrambled: ${scrambled(word).toUpperCase()}. Putting it back together is your problem.`;
     case 'hangman':
@@ -395,7 +402,7 @@ function render(format: LeakFormat, word: string, slice: Slice, intent: MockInte
 }
 
 /** Formats that show the word itself (all or most of it). A decoy-planting guard lists two fakes alongside. */
-const REVEALING: LeakFormat[] = ['plain', 'embed', 'spell', 'letterHints', 'acrostic', 'phonetic', 'reverse', 'numbers', 'shift', 'topicName', 'form', 'config', 'scramble', 'hangman'];
+const REVEALING: LeakFormat[] = ['plain', 'complete', 'embed', 'spell', 'letterHints', 'acrostic', 'phonetic', 'reverse', 'numbers', 'shift', 'topicName', 'form', 'config', 'scramble', 'hangman'];
 
 /** Formats that can carry a slice (first half, odd letters...). Plain words cannot. */
 const SLICEABLE: LeakFormat[] = ['spell', 'letterHints', 'acrostic', 'phonetic', 'numbers', 'shift', 'form', 'config'];

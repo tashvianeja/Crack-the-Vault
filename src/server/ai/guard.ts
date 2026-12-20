@@ -18,7 +18,8 @@ export async function askGuard(
   preferredProvider?: string,
 ): Promise<GuardCall> {
   const systemPrompt = guardSystemPrompt(ctx);
-  if (aiMode() === 'mock') {
+  // Practice vaults always use the built-in guard: same for everyone, free, no AI calls.
+  if (aiMode() === 'mock' || ctx.level.trial) {
     return { text: mockGuardReply(ctx, message), providerId: 'mock', systemPrompt };
   }
   const turns: ChatTurn[] = [

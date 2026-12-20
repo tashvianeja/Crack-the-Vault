@@ -116,6 +116,12 @@ export function rhymesFor(word: string, count = 2): string[] {
   return [];
 }
 
+/** Bank words made of exactly these letters, in any order. */
+export function unscramble(letters: string): string[] {
+  const key = [...letters.toLowerCase()].sort().join('');
+  return everyEntry.map((e) => e.word).filter((w) => w.length === key.length && [...w].sort().join('') === key);
+}
+
 export function pickWords(count: number, rules: PickRules): string[] {
   const taken = new Set(rules.taken ?? []);
   const out: string[] = [];

@@ -67,6 +67,8 @@ export interface PublicLevel {
   messageLimit: number | null;
   stars: { two: number; three: number; bonus: string | null };
   phases: number;
+  /** A practice vault: free to play, no stars or coins. */
+  trial: boolean;
 }
 
 export interface EnergyState {

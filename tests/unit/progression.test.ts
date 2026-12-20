@@ -22,6 +22,7 @@ function makeLevels(): PublicLevel[] {
         messageLimit: null,
         stars: { two: 6, three: 3, bonus: null },
         phases: 1,
+        trial: false,
       });
     }
   }
