@@ -68,7 +68,7 @@
 - **Session cookie** is marked Secure only over https, so local play works in Safari; on Vercel it is always https.
 - **First focus:** the title screen keeps focus at the top of the page so screen readers start from the beginning; every later screen moves focus to its main control or heading.
 - **Design:** Impeccable's detector flagged the grid background and the star "pop" easing as advisory. Both stay: Section 11 asks for the grid, and the pop is used once, on the vault-open stars, and is off with reduced motion. The design system is written up in `DESIGN.md` under the name "The Intercepted Terminal" (my pick from Section 11; rename it freely).
-- **Known rare flake:** in one harness run, 1 of 300 solution attempts on w3-l04 (The Critic) failed because the mock output judge matched a random password by chance. It passed on every run since. It is a quirk of the offline mock judge, not of the level.
+- **Known rare flakes:** the harness once failed 1 of 300 runs on w3-l04 when the mock judge matched a random password by chance. Levels solved by halves past an output judge (w3-l06, w6-l04, w6-l06 and others) used to fail now and then on short words; they now always use words of 6+ letters. In the full browser suite, WebKit tests sometimes time out under parallel load and pass when run alone; CI retries once.
 - **Performance:** the remaining Lighthouse mobile notes are about framework code (React and Next.js); the game's own client code is 82 KB. Not worth splitting for a 95.
 - **Skills:** Impeccable, Unslop UI and Game UI UX were installed and used throughout, with a final pass at the end. The unslop writing rules were used for all copy.
 
@@ -81,3 +81,25 @@
 - **On Vercel, set `SESSION_SECRET`** (see README). Without it and without Upstash, the server signs cookies with a predictable fallback key.
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
+
+## Handoff notes (for the next session)
+
+State on 2026-12-21: everything is committed and pushed to `main` (last commit "Add defend mode"). Every feature you picked from `docs/IDEAS.md` is built. Nothing is half-done.
+
+**How to work in this repo**
+- Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.
+- Ask questions as multiple choice. Write copy in the unslop style: no em dashes, sentence case, plain words.
+- `npm run verify` runs typecheck, unit tests, the brand check and the level harness. `npx next build` then `npx playwright test` runs the browser suite (about 10 to 15 minutes). `npm run check:bundle` after a build checks no secrets reach the browser.
+- The brand check fails on any hard-coded client, place or boss name outside `src/config/brand.ts`, comments and test names included. "The Inbox" (World 6's place) catches the phrase "the inbox". Use `{client}`, `{place}`, `{worldBoss}` and the other placeholders.
+- Don't run Prettier on existing files; it isn't configured and rewrites whole files. Next.js here is 16 and differs from older versions: read `node_modules/next/dist/docs/` before changing framework code.
+- All UI text lives in `src/content/strings.ts`. Levels are in `src/content/levels/world1.ts` to `world6.ts`, each with a known solution in `scripts/harness/solutions.ts`. Defend rounds are in `src/content/defend.ts`; their engine is `src/server/defend.ts`.
+- If you change a level or a defend round, rerun the harness (`npm run harness`) or `tests/unit/defend.test.ts`. The defend test tries every card combination and fails if a round loses its three-star build or one card wins alone.
+
+**Where things are**
+- Game design: `GAME_DESIGN.md` (World 6 is in Section 10, defend mode in 6.10). Visual system: `DESIGN.md`. Ideas list with built ones marked: `docs/IDEAS.md`. Latest harness report: `reports/harness-mock.md`.
+
+**Next, when you're ready**
+- Add the free API keys and run `npm run harness:live`, then tune any level a real model fails.
+- Deploy to Vercel with Upstash and `SESSION_SECRET`, then set `liveUrl`.
+- Ideas not built yet in `docs/IDEAS.md`: the daily vault and share card, guard reactions, stuck detection, a speedrun clock, build-your-own guard, class mode, two-player, lore, GHOST the rival, moment cards and the community patch.
+
