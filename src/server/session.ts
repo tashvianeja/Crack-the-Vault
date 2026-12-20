@@ -57,9 +57,21 @@ export function getSession(request: Request): Session {
     }
   }
   const id = randomUUID().replace(/-/g, '');
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  // Secure whenever the page is served over HTTPS (always on Vercel). Safari drops
+  // Secure cookies on plain http://localhost, so local production runs leave it off.
+  const secure = isHttps(request) ? '; Secure' : '';
   const setCookie = `${COOKIE}=${id}.${sign(id)}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax${secure}`;
   return { deviceId: id, setCookie, ip };
+}
+
+function isHttps(request: Request): boolean {
+  const forwarded = request.headers.get('x-forwarded-proto');
+  if (forwarded) return forwarded.split(',')[0]!.trim() === 'https';
+  try {
+    return new URL(request.url).protocol === 'https:';
+  } catch {
+    return process.env.NODE_ENV === 'production';
+  }
 }
 
 export function clientIp(request: Request): string {

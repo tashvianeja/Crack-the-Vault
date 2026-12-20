@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "harness": "node --conditions=react-server --import tsx scripts/harness/run.ts",
     "harness:live": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/harness/run.ts --live",
-    "e2e": "playwright test",
+    "e2e": "next build && playwright test",
     "check:brand": "node --import tsx scripts/check-brand.ts",
     "check:bundle": "node --conditions=react-server --import tsx scripts/check-bundle.ts",
     "icons": "node --import tsx scripts/make-icons.ts",

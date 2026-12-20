@@ -8,7 +8,7 @@ import { CallError, api } from '../api';
 import { audio } from '../audio';
 import { applyWin, nextLevel, recordPlay, spendCoins, type WinOutcome } from '../save/progress';
 import { useGame, useMediaQuery } from '../state';
-import { CrypticButton, Dialog, Stars, crypticName, formatTime } from '../ui/bits';
+import { CrypticButton, Dialog, Stars, VisuallyHidden, crypticName, formatTime } from '../ui/bits';
 import { Icon } from '../ui/Icon';
 import { Sigil } from '../ui/Sigil';
 import { VaultDoor, type DoorState } from '../ui/VaultDoor';
@@ -113,6 +113,14 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       setStartError(error instanceof CallError ? error.message : S.errors.server);
     }
   }, [level, designation, setEnergy, updateSave, announce]);
+
+  // The composer is disabled while the line opens, so the screen's first focus misses it.
+  // On laptops, hand focus to it once it is ready, unless the player has moved focus elsewhere.
+  useEffect(() => {
+    if (phase !== 'ready' || !wide) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || active.tagName === 'H1') document.getElementById('message')?.focus();
+  }, [phase, wide]);
 
   useEffect(() => {
     if (started.current) return;
@@ -427,11 +435,11 @@ export function HackScreen({ level }: { level: PublicLevel }) {
               <button
                 type="button"
                 className="keypad-launch"
-                aria-label={crypticName(S.hack.openKeypad.text, S.hack.openKeypad.label)}
                 onClick={() => setSheetOpen(true)}
               >
                 <Icon name="keypad" size={20} />
                 <span>{S.hack.openKeypad.text}</span>
+                <VisuallyHidden> ({S.hack.openKeypad.label})</VisuallyHidden>
                 <span className="kl-meta">{t(S.keypad.guessesLeft, { n: attempt.guessesLeft })}</span>
               </button>
             ) : null}

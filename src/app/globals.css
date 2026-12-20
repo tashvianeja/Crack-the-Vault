@@ -126,6 +126,9 @@ svg {
   top: calc(var(--s2) + var(--safe-t));
   left: var(--s2);
   z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: var(--s2) var(--s4);
   background: var(--c-white);
   color: var(--c-ink);
@@ -414,8 +417,10 @@ fieldset.panel {
 .brand-mark {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--s2);
   min-height: 44px;
+  min-width: 44px;
   color: var(--accent);
   font-weight: 700;
   font-size: 1.0625rem;
@@ -1772,9 +1777,6 @@ fieldset.panel {
     padding: 0.1rem 0.4rem;
     border-color: transparent;
     background: none;
-  }
-  .hack-head .icon-btn {
-    width: 40px;
   }
 }
 

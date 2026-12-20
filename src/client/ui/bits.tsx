@@ -96,9 +96,18 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    // Focus goes back to whatever opened the dialog. If that is gone (or was the page
+    // itself), it goes to the screen's main control: leaving it on <body> strands
+    // keyboard users in Safari, where Tab from a closed dialog goes nowhere.
     const restore = () => {
       const back = opener.current;
-      if (back && back.isConnected) back.focus({ preventScroll: true });
+      if (back && back.isConnected && back !== document.body) {
+        back.focus({ preventScroll: true });
+        return;
+      }
+      const main = document.getElementById('main');
+      const fallback = main?.querySelector<HTMLElement>('[data-autofocus]:not([disabled])') ?? main?.querySelector<HTMLElement>('h1');
+      fallback?.focus({ preventScroll: true });
     };
     dialog.addEventListener('close', restore);
     return () => dialog.removeEventListener('close', restore);

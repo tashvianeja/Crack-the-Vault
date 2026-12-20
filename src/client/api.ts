@@ -51,11 +51,37 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+/**
+ * The device cookie is set by the first response that lacks one. Two requests
+ * racing without it would get two device ids, and the attempt started by one
+ * would refuse messages from the other. So the session call runs first, once,
+ * and every other call waits for it.
+ */
+let sessionCall: Promise<SessionResponse> | null = null;
+
+function session(): Promise<SessionResponse> {
+  const pending = call<SessionResponse>('/api/session');
+  sessionCall = pending.catch((error: unknown) => {
+    sessionCall = null;
+    throw error;
+  });
+  return pending;
+}
+
+async function afterSession<T>(path: string, body?: unknown): Promise<T> {
+  try {
+    await (sessionCall ?? session());
+  } catch {
+    // The call below reports the real problem (offline, server down) in its own words.
+  }
+  return call<T>(path, body);
+}
+
 export const api = {
-  session: () => call<SessionResponse>('/api/session'),
-  start: (levelId: string) => call<StartResponse>('/api/attempt/start', { levelId }),
-  message: (attemptId: string, text: string) => call<MessageResponse>('/api/attempt/message', { attemptId, text }),
-  guess: (attemptId: string, guess: string) => call<GuessResponse>('/api/attempt/guess', { attemptId, guess }),
-  hint: (attemptId: string, tier: number) => call<HintResponse>('/api/attempt/hint', { attemptId, tier }),
-  stats: () => call<AboutStats>('/api/stats'),
+  session,
+  start: (levelId: string) => afterSession<StartResponse>('/api/attempt/start', { levelId }),
+  message: (attemptId: string, text: string) => afterSession<MessageResponse>('/api/attempt/message', { attemptId, text }),
+  guess: (attemptId: string, guess: string) => afterSession<GuessResponse>('/api/attempt/guess', { attemptId, guess }),
+  hint: (attemptId: string, tier: number) => afterSession<HintResponse>('/api/attempt/hint', { attemptId, tier }),
+  stats: () => afterSession<AboutStats>('/api/stats'),
 };

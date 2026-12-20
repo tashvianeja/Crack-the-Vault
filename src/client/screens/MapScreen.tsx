@@ -17,7 +17,7 @@ import {
   worldStatus,
 } from '../save/progress';
 import { useGame } from '../state';
-import { CrypticButton, Stars } from '../ui/bits';
+import { CrypticButton, Stars, VisuallyHidden } from '../ui/bits';
 import { Icon } from '../ui/Icon';
 import { Briefing } from './Briefing';
 import { WorldIntro } from './WorldIntro';
@@ -184,7 +184,8 @@ function LevelPath({ world, onOpen }: { world: WorldId; onOpen: (level: PublicLe
                   .filter(Boolean)
                   .join(' ')}
                 aria-disabled={unlocked ? undefined : true}
-                aria-label={t(S.map.levelButton, { n: level.number, title: level.title, status: statusText })}
+                // The next vault to play takes focus when the map opens.
+                data-autofocus={isCurrent ? true : undefined}
                 onClick={() => {
                   if (!unlocked) {
                     audio.play('blocked');
@@ -195,10 +196,16 @@ function LevelPath({ world, onOpen }: { world: WorldId; onOpen: (level: PublicLe
                   onOpen(level);
                 }}
               >
+                {/* The name comes from content, so it carries the title shown beside the node (WCAG 2.5.3). */}
+                <VisuallyHidden>{t(S.map.levelButton, { n: level.number, title: level.title, status: statusText })}</VisuallyHidden>
                 <span className="node-shape" aria-hidden="true">
                   {unlocked ? <span className="node-num">{String(level.number).padStart(2, '0')}</span> : <Icon name="lock" size={level.boss ? 28 : 20} />}
                 </span>
-                {unlocked ? <Stars count={progress.stars} size={level.boss ? 16 : 13} className="node-stars" /> : null}
+                {unlocked ? (
+                  <span aria-hidden="true">
+                    <Stars count={progress.stars} size={level.boss ? 16 : 13} className="node-stars" />
+                  </span>
+                ) : null}
               </button>
               <span className="node-label" aria-hidden="true">
                 {level.boss ? <span className="node-boss">{S.map.boss}: {level.guard.designation}</span> : null}

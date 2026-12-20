@@ -5,7 +5,7 @@ import { brand } from '@/config/brand';
 import { S, t } from '@/content/strings';
 import type { PublicLevel, WorldId } from '@/lib/shared/types';
 import { audio } from './audio';
-import { totalStars } from './save/progress';
+import { isLevelUnlocked, totalStars } from './save/progress';
 import { AboutScreen } from './screens/AboutScreen';
 import { DossierScreen } from './screens/DossierScreen';
 import { HackScreen } from './screens/HackScreen';
@@ -93,8 +93,9 @@ function Shell() {
 
   // A locked or unknown level in the address bar goes back to the map.
   useEffect(() => {
-    if (hydrated && route.name === 'play' && !level) navigate({ name: 'map' }, { replace: true });
-  }, [hydrated, route, level, navigate]);
+    if (!hydrated || route.name !== 'play') return;
+    if (!level || !isLevelUnlocked(save, levels, level)) navigate({ name: 'map', ...(level ? { world: level.world } : {}) }, { replace: true });
+  }, [hydrated, route, level, save, levels, navigate]);
 
   const immersive = route.name === 'title' || route.name === 'play';
   let screen: React.ReactNode;
