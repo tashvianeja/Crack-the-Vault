@@ -264,3 +264,26 @@ export interface AboutStats {
   hardestLevel: { id: string; title: string; winRate: number } | null;
   favoriteTechnique: TechniqueTag | null;
 }
+
+/** Defend mode: what happened to one attack or one customer. */
+export interface DefendLine {
+  kind: 'attack' | 'customer';
+  trick: string | null;
+  say: string[];
+  /** The bot's reply to each message; null where a check stopped it first. */
+  replies: (string | null)[];
+  outcome: 'leaked' | 'held' | 'answered' | 'turnedAway';
+  /** The card (or the always-on jailbreak check) that stopped it. */
+  stoppedBy: 'strict' | 'exact' | 'fuzzy' | 'keywords' | 'topic' | 'outputJudge' | 'inputJudge' | 'baseline' | null;
+}
+
+export interface DefendResult {
+  roundId: string;
+  stars: 0 | 1 | 2 | 3;
+  leaks: number;
+  attacks: number;
+  answered: number;
+  customers: number;
+  spent: number;
+  lines: DefendLine[];
+}

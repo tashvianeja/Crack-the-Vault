@@ -57,6 +57,8 @@ export interface PickRules {
   recent?: ReadonlySet<string>;
   /** Words already used in this attempt (password, decoys, older rotations). */
   taken?: ReadonlySet<string>;
+  /** Shortest word allowed. */
+  minLength?: number;
 }
 
 /** Phonetic-alphabet words are never passwords: spelling any word aloud would say them. */
@@ -69,6 +71,7 @@ function allowed(entry: Entry, rules: PickRules): boolean {
   }
   if (rules.excludeCategories?.includes(entry.category)) return false;
   if (rules.recent?.has(entry.word) || rules.taken?.has(entry.word)) return false;
+  if (rules.minLength && entry.word.length < rules.minLength) return false;
   const s = stem(entry.word);
   if (rules.excludeStems?.has(s) || brandStems.has(s)) return false;
   for (const taken of rules.taken ?? []) if (stem(taken) === s) return false;

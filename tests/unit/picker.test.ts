@@ -26,6 +26,11 @@ describe('word bank', () => {
     expect(hits).toEqual([]);
   }, 20_000);
 
+  it('respects a minimum length', () => {
+    const short = Array.from({ length: 500 }, () => pickWord({ tier: 'medium', minLength: 6 })).filter((w) => w.length < 6);
+    expect(short).toEqual([]);
+  });
+
   it('respects recent words, taken words and excluded stems', () => {
     const recent = new Set(pickWords(50, { tier: 'easy' }));
     const excluded = stemsOf('coffee latte espresso');

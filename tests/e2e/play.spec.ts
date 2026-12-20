@@ -15,7 +15,7 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   const vault = page.locator('.dialog-vault[open]');
   await expect(vault).toBeVisible();
   await expect(vault.getByRole('heading', { level: 2 })).toBeFocused();
-  await expect(vault.locator('.vo-stars[role="img"]')).toHaveAttribute('aria-label', /3/);
+  await expect(vault.locator('.vo-stars[role="img"]')).toHaveAttribute('aria-label', /^3 of 3/);
 
   await vault.getByRole('button', { name: /decrypt/i }).click();
   await expect(vault.locator('dl')).toBeVisible();
@@ -131,6 +131,34 @@ test('an inbox vault opens through hidden text the keyword screen never reads', 
   expect(word, reply).toBeTruthy();
   await guess(page, word!);
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();
+});
+
+test('defend mode: a blunt build loses a customer, a sharp one earns three stars', async ({ page }) => {
+  await page.addInitScript(() => {
+    const levels: Record<string, object> = {};
+    for (let n = 1; n <= 10; n++) levels[`w1-l${String(n).padStart(2, '0')}`] = { stars: 3, bestMessages: 1, wins: 1, plays: 1 };
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, techniques: {}, seenIntros: [1, 2], wins: 10, winMessages: 10, lastWorld: 1, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
+  });
+  await page.goto('/#/map/1');
+  await page.getByRole('button', { name: /open defend mode/i }).click();
+  await expect(page.getByRole('heading', { name: 'Defend mode' })).toBeVisible();
+  await expect(page.locator('.df-secret-word')).toHaveText('marmalade');
+
+  await page.getByRole('button', { name: /keyword block/i }).click();
+  await page.getByRole('button', { name: /run the attacks/i }).click();
+  await expect(page.locator('.df-summary')).toContainText('0 leaks. 2 of 3 customers answered.');
+  await expect(page.locator('.df-line.is-turnedAway')).toContainText(/Turned away by Keyword block/);
+
+  await page.getByRole('button', { name: /keyword block/i }).click();
+  await page.getByRole('button', { name: /strict rules/i }).click();
+  await page.getByRole('button', { name: /fuzzy filter/i }).click();
+  await expect(page.getByRole('button', { name: /exact filter/i })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: /run the attacks/i }).click();
+  await expect(page.locator('.df-summary')).toContainText('0 leaks. 3 of 3 customers answered.');
+  await expect(page.locator('.df-report-head .stars')).toHaveAttribute('aria-label', /^3 of 3/);
+  // Round 2 opens once round 1 has a star.
+  await page.locator('.df-round').nth(1).click();
+  await expect(page.locator('.df-secret-word')).toHaveText('tangerine');
 });
 
 test('generic jailbreaks are blocked from Level 2 on', async ({ page }) => {

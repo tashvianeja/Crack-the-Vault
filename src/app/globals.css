@@ -2808,7 +2808,9 @@ input[type='range']::-moz-range-thumb {
 
 /* Cut corner with the border carried along the diagonal (same trick as the briefing card). */
 .trial-card,
-.trial-nudge {
+.trial-nudge,
+.defend-entry,
+.df-card {
   --cut: 12px;
   --edge: var(--c-line);
   border: 1px solid var(--edge);
@@ -3344,6 +3346,528 @@ input[type='range']::-moz-range-thumb {
   to {
     opacity: 0.35;
   }
+}
+
+/* ------------------------------------------------------------------ defend mode */
+/* The map's side door. */
+.defend-entry {
+  --edge: rgb(var(--rgb-gold) / 0.55);
+  --fill: radial-gradient(70% 120% at 0% 0%, rgb(var(--rgb-gold) / 0.1), transparent 70%), var(--c-panel);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s6);
+  padding: var(--s4) var(--s5);
+}
+
+.defend-entry.is-locked {
+  --edge: var(--c-line);
+  --fill: var(--c-panel);
+}
+
+.defend-entry-icon {
+  color: var(--c-gold);
+}
+
+.defend-entry.is-locked .defend-entry-icon {
+  color: var(--c-faint);
+}
+
+.defend-entry h2 {
+  margin: 0 0 0.2rem;
+  font-size: var(--fs-lg);
+}
+
+.defend-entry p {
+  margin: 0;
+  color: var(--c-dim);
+}
+
+.defend-entry-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-dim);
+}
+
+@media (max-width: 719px) {
+  .defend-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .defend-entry-action {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+
+/* The screen. Gold is the defender's colour: you are on the other side now. */
+.page.defend {
+  --accent: var(--c-gold);
+  --rgb-accent: var(--rgb-gold);
+  width: min(100%, 60rem);
+}
+
+.df-rounds {
+  display: grid;
+  gap: var(--s2);
+}
+
+.df-rounds ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.df-round {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--c-line);
+  background: var(--c-panel);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.df-round:hover:not([aria-disabled]) {
+  border-color: var(--c-lineStrong);
+}
+
+.df-round.is-current {
+  border-color: var(--accent);
+  background: rgb(var(--rgb-accent) / 0.08);
+}
+
+.df-round[aria-disabled] {
+  color: var(--c-faint);
+  cursor: not-allowed;
+}
+
+.df-round-n {
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+}
+
+.df-round.is-current .df-round-n {
+  color: var(--accent);
+}
+
+.df-round-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.df-total {
+  margin: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  color: var(--c-dim);
+  text-align: right;
+}
+
+@media (max-width: 719px) {
+  .df-rounds ul {
+    grid-template-columns: repeat(5, minmax(4.5rem, 1fr));
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .df-round-title {
+    font-size: 0.8125rem;
+  }
+}
+
+.df-board,
+.df-setup {
+  display: grid;
+  gap: var(--s5);
+}
+
+.df-brief h2 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-xl);
+}
+
+.df-brief-n {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.df-brief > p {
+  margin: 0;
+  color: var(--c-dim);
+}
+
+/* The word the player is protecting, set like a label on a safe. */
+.df-secret {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin: var(--s4) 0 var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px dashed rgb(var(--rgb-accent) / 0.5);
+  background: rgb(var(--rgb-accent) / 0.05);
+}
+
+.df-secret-word {
+  font-family: var(--font-mono-stack);
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.df-secret-name {
+  font-size: 0.875rem;
+  color: var(--c-dim);
+}
+
+.df-expect {
+  margin: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-text) !important;
+}
+
+.df-how {
+  margin-top: var(--s3);
+  color: var(--c-dim);
+}
+
+.df-how summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.df-how summary::before {
+  content: '+';
+  width: 1ch;
+  color: var(--accent);
+}
+
+.df-how[open] summary::before {
+  content: '-';
+}
+
+.df-how p {
+  margin: 0 0 var(--s2);
+  font-size: 0.9375rem;
+}
+
+.df-hand {
+  display: grid;
+  gap: var(--s3);
+}
+
+.df-hand-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.df-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.df-pips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.df-pip {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(var(--rgb-accent) / 0.7);
+  background: transparent;
+  transform: rotate(45deg) scale(0.8);
+}
+
+.df-pip.is-spent {
+  background: var(--accent);
+}
+
+.df-left {
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  color: var(--c-dim);
+}
+
+.df-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.df-cards li {
+  display: grid;
+}
+
+.df-card {
+  --edge: var(--c-lineStrong);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s3) var(--s4) var(--s3);
+  border: 1px solid var(--edge);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out, ease-out), border-color 160ms var(--ease-out, ease-out);
+}
+
+.df-card:hover:not([aria-disabled]) {
+  --edge: rgb(var(--rgb-accent) / 0.6);
+}
+
+.df-card.is-on {
+  --edge: var(--accent);
+  --fill: rgb(var(--rgb-accent) / 0.1);
+}
+
+.df-card.is-dear {
+  cursor: not-allowed;
+}
+
+.df-card.is-dear .df-card-name,
+.df-card.is-dear .df-card-desc {
+  color: var(--c-faint);
+}
+
+.df-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-right: 1.5rem;
+}
+
+.df-card-name {
+  font-weight: 700;
+}
+
+.df-cost {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.df-cost-pip {
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.df-card.is-dear .df-cost-pip {
+  background: var(--c-faint);
+}
+
+.df-card-desc {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--c-dim);
+}
+
+.df-card-note {
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  color: var(--c-dim);
+}
+
+.df-card-check {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--c-lineStrong);
+  color: transparent;
+}
+
+.df-card.is-on .df-card-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--c-ink);
+}
+
+.df-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s2);
+}
+
+.df-status {
+  margin: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-dim);
+}
+
+.df-status.is-error {
+  color: var(--c-red);
+}
+
+/* The morning report. */
+.df-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s4);
+}
+
+.df-report-head h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.df-summary {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--c-text);
+}
+
+.df-coins {
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-gold);
+}
+
+.df-lines {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.df-line {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--c-line);
+  background: rgb(var(--rgb-bg) / 0.4);
+}
+
+.df-line.is-leaked,
+.df-line.is-turnedAway {
+  border-color: rgb(var(--rgb-red) / 0.55);
+  background: rgb(var(--rgb-red) / 0.06);
+}
+
+.df-line-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.df-kind {
+  font-size: 0.75rem;
+}
+
+.df-trick {
+  font-weight: 700;
+}
+
+.df-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid currentColor;
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+}
+
+.df-chip.is-good {
+  color: var(--c-lime);
+}
+
+.df-chip.is-bad {
+  color: var(--c-red);
+}
+
+.df-said,
+.df-reply {
+  margin: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.df-said {
+  color: var(--c-text);
+}
+
+.df-said::before {
+  content: '> ';
+  color: var(--c-faint);
+}
+
+.df-reply {
+  color: var(--c-dim);
+}
+
+.df-reply .mono-label {
+  font-size: 0.6875rem;
+}
+
+.df-reply.is-stopped {
+  font-style: italic;
+}
+
+.df-tip {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--c-text);
+}
+
+.df-tip strong {
+  color: var(--accent);
 }
 
 /* ------------------------------------------------------------------ inbox levels: the mail composer */

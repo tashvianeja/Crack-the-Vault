@@ -121,7 +121,7 @@ Fit: the world intros already use the intercepted-transmission style. This is co
 
 Written after you liked the trick journal and asked for more. Same rules as above: no open chat, no personal data, nothing that costs money to run.
 
-### 10. Defend mode: you build the guard, the game attacks it
+### 10. Defend mode: you build the guard, the game attacks it (built)
 
 Swap sides. You get a budget of, say, 10 points and spend it on defenses for a guard: an instruction (1 point), an exact filter (2), a keyword block (2), a topic lock (2), a fuzzy filter (3), an output judge (4). Then waves of scripted attacks hit it: a copy-paste jailbreak, a story request, the word with dashes, a riddle, an acrostic. You see which attacks got through and why, change your defenses and run the wave again. Tower defense, with filters for towers.
 

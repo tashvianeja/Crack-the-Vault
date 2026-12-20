@@ -2,6 +2,7 @@
 import { brand } from '@/config/brand';
 import { game } from '@/config/game';
 import { coinsForNewStars, rankFor } from '@/lib/shared/progression';
+import { DEFEND_STAR_COINS } from '@/content/defend';
 import { families, journal } from '@/content/journal';
 import type { BadgeId, PublicLevel, SecretId, TechniqueTag, TrickId, TwistId, WinResult, WorldId } from '@/lib/shared/types';
 import type { LevelProgress, SaveData } from './store';
@@ -149,6 +150,19 @@ export function awardSecrets(save: SaveData, ids: SecretId[]): { save: SaveData;
   const newSecrets = [...new Set(ids)].filter((id) => !save.secrets[id]);
   if (newSecrets.length === 0) return { save, newSecrets };
   return { save: { ...save, secrets: { ...save.secrets, ...Object.fromEntries(newSecrets.map((id) => [id, today()])) } }, newSecrets };
+}
+
+/** Defend mode opens once the first world's boss is beaten. */
+export function defendUnlocked(save: SaveData): boolean {
+  return progressOf(save, 'w1-l10').stars > 0;
+}
+
+/** Record a defend round. New stars pay coins; a worse run changes nothing. */
+export function applyDefend(save: SaveData, roundId: string, stars: number): { save: SaveData; coins: number; newBest: boolean } {
+  const before = save.defend[roundId] ?? 0;
+  if (stars <= before) return { save, coins: 0, newBest: false };
+  const coins = (stars - before) * DEFEND_STAR_COINS;
+  return { save: { ...save, coins: save.coins + coins, defend: { ...save.defend, [roundId]: stars } }, coins, newBest: true };
 }
 
 /** The player's most-used tricks, for the final boss to patch. */

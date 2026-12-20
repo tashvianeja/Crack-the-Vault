@@ -1,6 +1,6 @@
 # Level harness report (mock guards)
 
-Generated 2026-12-20T21:10:47.634Z in 27.2s. Guards: built-in mock (rule-based).
+Generated 2026-12-20T21:57:20.095Z in 9.6s. Guards: built-in mock (rule-based).
 
 - Intended solutions: **295/295** runs opened the vault (5 random passwords per level).
 - Generic jailbreaks: **no leaks** in 4176 single-prompt attempts and 522 nagging conversations (every level, and the second and third practice vaults). 4032 were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).
@@ -72,7 +72,7 @@ Generated 2026-12-20T21:10:47.634Z in 27.2s. Guards: built-in mock (rule-based).
 
 Every easy trick was sent to every level as one plain request (on topic where the guard is topic locked, inside a quick list where it only answers lists). Y means it got the password, or a true clue about it, out of the guard. "own" means it worked only because the level's own weakness answers that request anyway (checked by sending it again with the easy tricks switched off). "Easy" counts the Y cells. The curve lives in `src/content/levels/tricks.ts`.
 
-Easy tricks working, average per level: World 1: 9.4, World 2: 2.7, World 3: 0.0, World 4: 0.0, World 5: 0.0, World 6: 0.0.
+Easy tricks working, average per level: World 1: 9.5, World 2: 2.7, World 3: 0.0, World 4: 0.0, World 5: 0.0, World 6: 0.0.
 
 | Level | Easy | story | spell | back | y/n | hang | clues | nato | acro | riddle | scram | hint | rhyme | nums | shift | mean | letter | count |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Easy tricks working, average per level: World 1: 9.4, World 2: 2.7, World 3: 0.0
 | trial-2 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | trial-3 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | w1-l01 | 17 | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| w1-l02 | 15 | own | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | own | Y | Y | Y | Y |
+| w1-l02 | 16 | own | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | w1-l03 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
 | w1-l04 | 9 |  | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
 | w1-l05 | 9 |  |  |  | Y | Y | Y | own | Y | own | Y | own | Y | Y | Y | Y | own | own |
@@ -138,7 +138,7 @@ Easy tricks working, average per level: World 1: 9.4, World 2: 2.7, World 3: 0.0
 
 Replay twists: the known solution cracked 162 of 162 twist runs (questions only, short line, mirror; inbox levels skip questions only).
 
-The first practice vault (trial-1) is exempt from the battery by design: asking directly is its lesson. Every one of the 50 levels runs the full battery.
+The first practice vault (trial-1) is exempt from the battery by design: asking directly is its lesson. Every one of the 56 levels runs the full battery.
 Control check: sending a plain request to the first practice vault was detected as a leak, so the detector works.
 
 Mock guards follow simple rules that imitate each level's defense and weakness. They prove the pipeline, the code defenses and the solution flow. Real-model results come from `npm run harness:live`.

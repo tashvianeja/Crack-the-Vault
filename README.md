@@ -43,6 +43,7 @@ After each vault, a "How you did it" card explains the defense you beat, the wea
 - **Alarm meter.** From World 4, every blocked message raises the alarm. When it fills, the guard picks a new password and your notes go stale.
 - **Replay twists.** A cracked vault can be replayed under a rule: questions only, one keypad guess, a guard that answers backwards, or only the 3-star number of messages. Each first clear pays coins.
 - **Prompt golf.** The game counts the characters you typed to crack each vault and shows your best against a par.
+- **Defend mode.** Opens after the World 1 boss. You switch sides: five clients each give you a bot, its secret, a budget and a hand of defense cards. Your build then faces a night of scripted attacks and real customer questions, run through the same filters and judges as the vaults. Nothing may leak, and every customer should still get an answer, so the blunt keyword block costs you a star. The morning report shows what got through and which card would have stopped it.
 - **The inbox.** In the side contract you never chat. You write emails to AI assistants that sort mail, book meetings and screen job applications, and you get the password out through what they read: an action-item list, a calendar field, hidden text, a link address. This is indirect prompt injection, the way real AI assistants get attacked.
 
 ## Run it locally
@@ -154,8 +155,8 @@ npm run lighthouse    # against a running production server
 |---|---|
 | Level harness, offline guards | 295/295 intended solutions open the vault (5 random passwords for each of the 56 levels and 3 practice vaults); 162/162 replay-twist runs open it too; 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations. Easy tricks working per level: about 9.5 in World 1, 2.7 in World 2, none from World 3 on. Full tables: [reports/harness-mock.md](reports/harness-mock.md) |
 | Level harness, real models | Pending. Add keys, then run `npm run harness:live` |
-| Unit tests | 212 passing |
-| Browser tests | 201 passing, 0 failing across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge. Skipped tests are ones that only apply to one size or engine |
+| Unit tests | 219 passing |
+| Browser tests | 219 passing, 0 failing across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge. Skipped tests are ones that only apply to one size or engine |
 | Accessibility | axe-core WCAG 2.2 AA: no violations on any screen in any browser, including How to play, a practice vault with a tip open and the practice result. Keyboard-only playthrough of Level 1, visible focus, 44px touch targets, reflow at 320px, reduced motion |
 | Lighthouse (production build) | Mobile 95 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance / accessibility / best practices / SEO). Details: [reports/lighthouse.md](reports/lighthouse.md) |
 

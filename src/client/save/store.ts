@@ -52,6 +52,8 @@ export interface SaveData {
   journal: Partial<Record<TrickId, JournalEntry>>;
   /** Secret badge id -> ISO date found. */
   secrets: Partial<Record<SecretId, string>>;
+  /** Defend mode: best stars per round. */
+  defend: Record<string, number>;
 }
 
 export type MotionSetting = 'system' | 'reduce' | 'full';
@@ -92,6 +94,7 @@ export function emptySave(startingCoins: number): SaveData {
     trialNudgeDismissed: false,
     journal: {},
     secrets: {},
+    defend: {},
   };
 }
 
@@ -137,7 +140,18 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
     trialNudgeDismissed: data.trialNudgeDismissed === true,
     journal: sanitizeJournal(data.journal),
     secrets: sanitizeSecrets(data.secrets),
+    defend: sanitizeDefend(data.defend),
   };
+}
+
+function sanitizeDefend(raw: unknown): SaveData['defend'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: SaveData['defend'] = {};
+  for (const [id, stars] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Math.floor(Number(stars));
+    if (/^d[1-9]$/.test(id) && n >= 0 && n <= 3) out[id] = n;
+  }
+  return out;
 }
 
 function sanitizeJournal(raw: unknown): SaveData['journal'] {

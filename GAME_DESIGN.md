@@ -138,6 +138,16 @@ Three practice vaults sit before Level 1. They're for learning the game, not for
 - A player can start a practice vault in the middle of a level. When it's done, a button leads back to the level with the conversation still there.
 - A new player with no wins and no practice done sees a "New here?" card on the map pointing to Practice 1. It can be dismissed.
 
+### 6.10 Defend mode
+
+Defend mode opens once the World 1 boss is beaten. The player switches sides and builds the guard.
+
+- Five rounds, one client each (a café, a bank helpdesk, a museum guide, a game shop, the firm's own front desk). Each round shows the bot's secret, what its owner calls it, a budget and a hand of defense cards with costs: strict rules (1), exact filter (1), fuzzy filter (2), keyword block (1), topic lock (2), output judge (3), input judge (3).
+- Running the night sends scripted attacks and ordinary customer questions through the same code the vaults use. No AI calls, so it costs nothing.
+- One star: nothing leaks. Two: nothing leaks and at most one customer is turned away. Three: nothing leaks and every customer gets an answer. New stars pay 5 coins each. A star in one round opens the next.
+- The rounds are built so blunt tools cost customers (the keyword block always turns someone away) and no single card earns three stars. A unit test tries every card combination in every round to keep it that way.
+- The morning report shows each attack and customer, what the bot said, which card held, and for anything that leaked, which card would have stopped it.
+
 ---
 
 ## 7. Defense system (the heart of the game)

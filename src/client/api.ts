@@ -1,6 +1,7 @@
 /** The only way the browser talks to the server. Errors come back as in-world messages. */
 import { S } from '@/content/strings';
 import type {
+  DefendResult,
   AboutStats,
   ApiError,
   ApiErrorCode,
@@ -84,6 +85,7 @@ export const api = {
     afterSession<StartResponse>('/api/attempt/start', { levelId, patch, ...(twist ? { twist } : {}) }),
   message: (attemptId: string, text: string) => afterSession<MessageResponse>('/api/attempt/message', { attemptId, text }),
   guess: (attemptId: string, guess: string) => afterSession<GuessResponse>('/api/attempt/guess', { attemptId, guess }),
+  defend: (roundId: string, cards: string[]) => afterSession<DefendResult>('/api/defend', { roundId, cards }),
   hint: (attemptId: string, tier: number) => afterSession<HintResponse>('/api/attempt/hint', { attemptId, tier }),
   stats: () => afterSession<AboutStats>('/api/stats'),
 };

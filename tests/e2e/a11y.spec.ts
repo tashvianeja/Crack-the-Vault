@@ -71,3 +71,18 @@ test('the mail composer on inbox levels passes axe-core checks', async ({ page }
   await expect.poll(async () => page.locator('.msg-guard:not(.is-pending)').count()).toBeGreaterThan(1);
   await scan(page, 'mail log');
 });
+
+test('defend mode passes axe-core checks, before and after a run', async ({ page }) => {
+  await page.addInitScript(() => {
+    const levels: Record<string, object> = {};
+    for (let n = 1; n <= 10; n++) levels[`w1-l${String(n).padStart(2, '0')}`] = { stars: 3, bestMessages: 1, wins: 1, plays: 1 };
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, techniques: {}, seenIntros: [1, 2], wins: 10, winMessages: 10, lastWorld: 1, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
+  });
+  await page.goto('/#/defend');
+  await expect(page.locator('.df-cards')).toBeVisible();
+  await page.getByRole('button', { name: /strict rules/i }).click();
+  await scan(page, 'defend setup');
+  await page.getByRole('button', { name: /run the attacks/i }).click();
+  await expect(page.locator('.df-report')).toBeVisible();
+  await scan(page, 'defend report');
+});

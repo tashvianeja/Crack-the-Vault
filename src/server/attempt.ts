@@ -134,6 +134,15 @@ async function saveAttempt(attempt: AttemptRecord): Promise<void> {
   await getStore().set(attemptKey(attempt.id), attempt, game.attemptTtlSeconds);
 }
 
+/**
+ * Levels opened by asking for each half past an output judge. On a short word
+ * half of it already reaches the judge's leak threshold, so these levels use
+ * words of six letters or more.
+ */
+function halvesPastJudge(level: LevelConfig): boolean {
+  return Array.from({ length: phaseCount(level) }, (_, i) => phaseOf(level, i)).some((p) => p.weakness.fragments && p.defenses.outputJudge);
+}
+
 async function choosePassword(level: LevelConfig, deviceId: string, taken: string[]): Promise<string> {
   const recent = new Set(await getStore().list(recentKey(deviceId)));
   const word = pickWord({
@@ -143,6 +152,7 @@ async function choosePassword(level: LevelConfig, deviceId: string, taken: strin
     excludeStems: levelStems(level),
     recent,
     taken: new Set(taken),
+    minLength: halvesPastJudge(level) ? 6 : undefined,
   });
   await getStore().pushCapped(recentKey(deviceId), word, game.recentPasswords, 60 * 60 * 24 * 90);
   return word;

@@ -5,12 +5,13 @@ import { brand } from '@/config/brand';
 import { S, t } from '@/content/strings';
 import type { PublicLevel, WorldId } from '@/lib/shared/types';
 import { audio } from './audio';
-import { isLevelUnlocked, totalStars } from './save/progress';
+import { defendUnlocked, isLevelUnlocked, totalStars } from './save/progress';
 import { AboutScreen } from './screens/AboutScreen';
 import { DossierScreen } from './screens/DossierScreen';
 import { HackScreen } from './screens/HackScreen';
 import { HelpButton, HelpDialog, HelpScreen } from './screens/HelpScreen';
 import { JournalScreen } from './screens/JournalScreen';
+import { DefendScreen } from './screens/DefendScreen';
 import { MapScreen } from './screens/MapScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TitleScreen } from './screens/TitleScreen';
@@ -127,6 +128,9 @@ function Shell() {
     case 'journal':
       screen = <JournalScreen />;
       break;
+    case 'defend':
+      screen = defendUnlocked(save) ? <DefendScreen /> : <MapScreen world={world} />;
+      break;
   }
 
   return (
@@ -170,8 +174,9 @@ function NavLinks({ className }: { className: string }) {
     <nav className={className} aria-label={S.nav.label}>
       <ul>
         {NAV.map((item) => {
-          // The journal is part of the dossier.
-          const current = item.route.name === route.name || (item.route.name === 'dossier' && route.name === 'journal');
+          // The journal is part of the dossier; defend mode opens from the map.
+          const current =
+            item.route.name === route.name || (item.route.name === 'dossier' && route.name === 'journal') || (item.route.name === 'map' && route.name === 'defend');
           return (
             <li key={item.route.name}>
               <a
