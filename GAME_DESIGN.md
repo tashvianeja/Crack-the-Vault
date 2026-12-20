@@ -253,7 +253,7 @@ Bonus challenges (for ⭐⭐⭐ instead of message count) can be added to e.g. L
 
 ## 10. Worlds 2–5 outline
 
-Each world introduces one major new defense and remixes the earlier ones. Claude Code should draft all levels in the same config format for review.
+Each world introduces one major new defense and remixes the earlier ones.
 
 ### World 2: Nova Bank (unlocks at 15⭐)
 - Theme: polished, formal, corporate. Gold accents on the neon.
