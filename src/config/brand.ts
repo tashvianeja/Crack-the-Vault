@@ -45,7 +45,7 @@ export const brand = {
     github: 'https://github.com/tashvianeja',
     repo: 'https://github.com/tashvianeja/Crack-the-Vault',
     /** Replace with your real profile URL. */
-    linkedin: 'https://www.linkedin.com/in/your-profile',
+    linkedin: 'https://www.linkedin.com/in/tashvi-aneja/',
   },
 
   /** Set once deployed, e.g. https://your-game.vercel.app */

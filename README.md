@@ -176,7 +176,7 @@ UI text that isn't a name lives in `src/content/strings.ts`. Save data uses neut
 
 ## Credits
 
-Made by **Tashvi Aneja**. [GitHub](https://github.com/tashvianeja) · [LinkedIn](https://www.linkedin.com/in/your-profile)
+Made by **Tashvi Aneja**. [GitHub](https://github.com/tashvianeja) · [LinkedIn](https://www.linkedin.com/in/tashvi-aneja/)
 
 - **Sound and music:** every sound effect and the ambient synth music are generated in code with the Web Audio API (`src/client/audio.ts`). There are no audio files to license.
 - **Fonts:** [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) by Cadson Demak and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains, both under the SIL Open Font License 1.1, self-hosted.

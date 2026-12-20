@@ -73,6 +73,5 @@
 - **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the mock guards run.
 - **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
 - **On Vercel, set `SESSION_SECRET`** (see README). Without it and without Upstash, the server signs cookies with a predictable fallback key.
-- **LinkedIn URL:** replace the placeholder in `src/config/brand.ts` (`author.linkedin`).
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
