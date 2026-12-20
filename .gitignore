@@ -37,3 +37,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Compiler caches
+*.tsbuildinfo
+next-env.d.ts
