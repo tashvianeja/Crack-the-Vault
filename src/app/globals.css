@@ -867,15 +867,26 @@ fieldset.panel {
   background: var(--c-lineStrong);
 }
 
+/* A hexagon ring: the even-odd polygon traces the outer hexagon, then an inner
+   one 1.5px in, so only the band between them is painted. */
 .node.is-current::after {
   content: '';
   position: absolute;
   inset: -9px;
-  border: 1px solid rgb(var(--rgb-accent) / 0.8);
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  background: rgb(var(--rgb-accent) / 0.08);
+  background: rgb(var(--rgb-accent) / 0.8);
+  clip-path: polygon(
+    evenodd,
+    25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%, 25% 0,
+    calc(25% + 1px) 1.5px, calc(75% - 1px) 1.5px, calc(100% - 1.5px) 50%,
+    calc(75% - 1px) calc(100% - 1.5px), calc(25% + 1px) calc(100% - 1.5px), 1.5px 50%,
+    calc(25% + 1px) 1.5px
+  );
   pointer-events: none;
   animation: beacon 2.4s var(--ease-out) infinite;
+}
+
+.node.is-current .node-stars {
+  top: calc(100% + 14px);
 }
 
 .is-boss .node-shape {
@@ -1496,6 +1507,7 @@ fieldset.panel {
   align-items: center;
   gap: var(--s2);
   margin: 0;
+  overflow: hidden;
   white-space: nowrap;
   font-family: var(--font-mono-stack);
   font-size: 0.875rem;
@@ -1504,7 +1516,14 @@ fieldset.panel {
   color: var(--accent);
 }
 
+.hack-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .mood {
+  flex-shrink: 0;
   padding: 0 6px;
   border: 1px solid currentColor;
   font-size: 0.75rem;
@@ -1544,6 +1563,7 @@ fieldset.panel {
 
 .hack-hud {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--s1);
 }
@@ -1790,6 +1810,10 @@ fieldset.panel {
   }
   .hack-hud .chip {
     padding-inline: 0.35rem;
+  }
+  .hack-head,
+  .hack-designation {
+    gap: var(--s1);
   }
 }
 

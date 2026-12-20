@@ -49,3 +49,4 @@ CLAUDE.md
 # Test output
 reports/sweep/
 reports/e2e-results.json
+reports/lighthouse/

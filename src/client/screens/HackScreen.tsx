@@ -360,7 +360,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         <Sigil shape={level.guard.sigil.shape} color={level.guard.sigil.color} mood={attempt?.mood ?? 'calm'} size={wide ? 56 : 44} />
         <div className="hack-id">
           <p className="hack-designation">
-            {designation}
+            <span className="hack-name">{designation}</span>
             <span className={`mood mood-${attempt?.mood ?? 'calm'}`}>{S.moods[attempt?.mood ?? 'calm']}</span>
           </p>
           <h1 className="hack-title" tabIndex={-1}>
