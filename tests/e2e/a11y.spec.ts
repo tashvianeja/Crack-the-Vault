@@ -35,7 +35,7 @@ test('every screen passes axe-core WCAG 2.2 AA checks', async ({ page }) => {
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();
   await scan(page, 'vault open');
 
-  for (const route of ['#/dossier', '#/settings', '#/about', '#/help', '#/map/2']) {
+  for (const route of ['#/dossier', '#/journal', '#/settings', '#/about', '#/help', '#/map/2']) {
     await page.goto(`/${route}`);
     await page.waitForLoadState('networkidle');
     await scan(page, route);

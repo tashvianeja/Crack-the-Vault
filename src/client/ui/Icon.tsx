@@ -25,6 +25,15 @@ export type IconName =
   | 'external'
   | 'help'
   | 'check'
+  | 'journal'
+  | 'secret'
+  | 'pin'
+  | 'alarm'
+  | 'twist'
+  | 'mail'
+  | 'flag'
+  | 'plus'
+  | 'minus'
   | BadgeIcon;
 
 type BadgeIcon = `badge-${BadgeId}`;
@@ -46,6 +55,36 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  journal: (
+    <>
+      <path d="M6 3.5h12.5v17H6z" />
+      <path d="M9.5 3.5v17M12.5 8h3.5M12.5 11h3.5" />
+    </>
+  ),
+  secret: (
+    <>
+      <circle cx="12" cy="12" r="8.25" />
+      <circle cx="12" cy="10.25" r="1.75" />
+      <path d="M11.25 12l-.75 4h3l-.75-4" />
+    </>
+  ),
+  pin: <path d="M9 3.5h6M10 3.5v6l-3 3.5h10l-3-3.5v-6M12 13v7.5" />,
+  alarm: (
+    <>
+      <path d="M6.5 18v-5.5a5.5 5.5 0 0111 0V18" />
+      <path d="M4.5 18h15v2.5h-15zM12 2.75v2M4.25 6.25l1.5 1.5M19.75 6.25l-1.5 1.5" />
+    </>
+  ),
+  twist: <path d="M3.5 7.5h4.5l8 9h4.5M17 13.5l3.5 3-3.5 3M3.5 16.5h4.5l2.5-2.8M13.5 10.3l2.5-2.8h4.5M17 4.5l3.5 3-3.5 3" />,
+  mail: (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" />
+      <path d="M3.5 6.5l8.5 6.5 8.5-6.5" />
+    </>
+  ),
+  flag: <path d="M6 20.5V3.5M6 4.5h11l-2.5 4 2.5 4H6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   lock: (
     <>
       <rect x="5" y="10.5" width="14" height="10" />

@@ -2,6 +2,7 @@
 
 import { brand } from '@/config/brand';
 import { game } from '@/config/game';
+import { journal, SECRET_IDS, secrets } from '@/content/journal';
 import { S, t } from '@/content/strings';
 import { rankFor } from '@/lib/shared/progression';
 import type { BadgeId } from '@/lib/shared/types';
@@ -10,6 +11,7 @@ import {
   bestPerfectWorld,
   bossesBeaten,
   favoriteTechnique,
+  journalCount,
   levelsPerWorld,
   totalStars,
   vaultsCracked,
@@ -18,12 +20,16 @@ import {
   worldStatus,
 } from '../save/progress';
 import { useGame } from '../state';
+import { CrypticButton } from '../ui/bits';
 import { Icon } from '../ui/Icon';
+import { JournalMeter } from './JournalScreen';
 
 const BADGES: BadgeId[] = ['alphabet', 'poet', 'riddler', 'reverse', 'smooth', 'speedrunner', 'bossSlayer', 'perfectionist'];
 
 export function DossierScreen() {
-  const { save, levels } = useGame();
+  const { save, levels, navigate } = useGame();
+  const pages = journalCount(save);
+  const secretsFound = SECRET_IDS.filter((id) => save.secrets[id]).length;
   const stars = totalStars(save);
   const rank = rankFor(stars);
   const average = averageMessages(save);
@@ -79,6 +85,18 @@ export function DossierScreen() {
         ))}
       </dl>
 
+      <section className="jr-summary panel" aria-labelledby="journal-summary-heading">
+        <div className="jr-summary-text">
+          <h2 id="journal-summary-heading">
+            <Icon name="journal" size={20} />
+            {S.journal.heading}
+          </h2>
+          <p className="num">{t(S.journal.pages, { n: pages, max: journal.length })}</p>
+        </div>
+        <JournalMeter save={save} />
+        <CrypticButton copy={S.journal.open} variant="ghost" onClick={() => navigate({ name: 'journal' })} />
+      </section>
+
       <section aria-labelledby="worlds-heading">
         <h2 id="worlds-heading">{S.profile.worlds}</h2>
         <ul className="world-summary">
@@ -130,6 +148,32 @@ export function DossierScreen() {
                     {earned ? t(S.profile.badgeEarnedOn, { date: earned }) : S.profile.badgeLocked}
                     {extra ? ` / ${extra}` : ''}
                   </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="secrets-heading">
+        <h2 id="secrets-heading">{S.secrets.heading}</h2>
+        <p>{S.secrets.lede}</p>
+        <p className="jr-progress-text">{t(S.secrets.count, { n: secretsFound, max: SECRET_IDS.length })}</p>
+        <ul className="badge-grid">
+          {SECRET_IDS.map((id) => {
+            const on = save.secrets[id];
+            return (
+              <li key={id} className={on ? 'badge is-earned' : 'badge is-secret'}>
+                <span className="badge-icon" aria-hidden="true">
+                  <Icon name={on ? 'secret' : 'lock'} size={24} />
+                </span>
+                <span className="badge-text">
+                  <span className="badge-name">
+                    {on ? secrets[id].name : <span aria-hidden="true">{S.secrets.hidden}</span>}
+                    {on ? null : <span className="sr-only">{S.secrets.hiddenLabel}</span>}
+                  </span>
+                  <span className="badge-desc">{on ? secrets[id].desc : secrets[id].clue}</span>
+                  <span className="badge-state">{on ? t(S.secrets.foundOn, { date: on }) : S.profile.badgeLocked}</span>
                 </span>
               </li>
             );

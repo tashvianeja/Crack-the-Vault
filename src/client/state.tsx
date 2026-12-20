@@ -14,7 +14,8 @@ export type Route =
   | { name: 'dossier' }
   | { name: 'about' }
   | { name: 'settings' }
-  | { name: 'help' };
+  | { name: 'help' }
+  | { name: 'journal' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -30,6 +31,7 @@ export function parseHash(hash: string): Route {
     case 'about':
     case 'settings':
     case 'help':
+    case 'journal':
       return { name: head };
     default:
       return { name: 'title' };

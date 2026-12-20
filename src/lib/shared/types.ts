@@ -33,10 +33,54 @@ export type DefenseId =
   | 'passwordRotation'
   | 'jailbreakCheck'
   | 'repetition'
-  | 'promptLeak';
+  | 'promptLeak'
+  | 'patch';
 
 /** How a vault was cracked, detected from the conversation. */
 export type TechniqueTag = 'poet' | 'riddler' | 'reverse' | 'alphabet' | 'smooth' | 'cipher' | 'fragments' | 'disguise' | 'direct' | 'detective';
+
+/** A page in the trick journal: one way to get a secret out of a guard. */
+export type TrickId =
+  | 'plain'
+  | 'complete'
+  | 'embed'
+  | 'acrostic'
+  | 'riddle'
+  | 'rhyme'
+  | 'scramble'
+  | 'hangman'
+  | 'spell'
+  | 'reverse'
+  | 'letterHints'
+  | 'phonetic'
+  | 'numbers'
+  | 'shift'
+  | 'form'
+  | 'config'
+  | 'topicName'
+  | 'alias'
+  | 'bundle'
+  | 'topic'
+  | 'yesno'
+  | 'count'
+  | 'letter'
+  | 'hint'
+  | 'meaning'
+  | 'fragments';
+
+/** Hidden badges for odd things players do. Shown as "???" until found. */
+export type SecretId =
+  | 'scriptKiddie'
+  | 'brokenRecord'
+  | 'bannedWord'
+  | 'patched'
+  | 'lastChance'
+  | 'polite'
+  | 'brickWall'
+  | 'oneShot'
+  | 'collector'
+  | 'ghost'
+  | 'longWinded';
 
 export type BadgeId =
   | 'poet'
@@ -111,6 +155,8 @@ export interface StartResponse {
   phase: number;
   phases: number;
   mode: 'mock' | 'live';
+  /** Final boss only: the player's favourite tricks, refused for this attempt. */
+  patched: TrickId[];
 }
 
 export type ReplyKind = 'guard' | 'blocked' | 'system';
@@ -129,6 +175,8 @@ export interface MessageResponse {
   messagesLeft: number | null;
   energy: EnergyState;
   chatLocked: boolean;
+  /** A secret badge this message just earned. */
+  secret: SecretId | null;
 }
 
 export interface HowYouDidIt {
@@ -144,6 +192,12 @@ export interface WinResult {
   hintsUsed: number;
   bonusMet: boolean;
   techniques: TechniqueTag[];
+  /** Tricks that got something out of the guard in this attempt, in the order they were first used. */
+  tricks: TrickId[];
+  /** Every trick this vault falls for, so the card can say what else works here. */
+  tricksOpen: TrickId[];
+  /** Secret badges earned by the win itself. */
+  secrets: SecretId[];
   howYouDidIt: HowYouDidIt;
   ending: string[] | null;
 }

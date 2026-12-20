@@ -5,6 +5,7 @@ import { brandVars, fill } from '@/config/brand';
 import { game } from '@/config/game';
 import { getLevel, levelStems, phaseCount, phaseOf } from '@/content/levels';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
+import { trickName } from '@/content/journal';
 import { S, t } from '@/content/strings';
 import { computeStars } from '@/lib/shared/progression';
 import type {
@@ -16,8 +17,10 @@ import type {
   HintResponse,
   MessageResponse,
   Mood,
+  SecretId,
   StartResponse,
   TechniqueTag,
+  TrickId,
 } from '@/lib/shared/types';
 import { askGuard, judgeInput, judgeOutput } from './ai/guard';
 import { instructionText, type GuardContext } from './ai/prompts';
@@ -27,6 +30,7 @@ import { blockedKeyword, cleanPlayerText, countRepeats, matchJailbreak } from '.
 import { exactFilterBlocks, fuzzyFilterBlocks, quotesInstructions, sanitizeReply } from './defenses/output';
 import { allowRate, getEnergy, refundEnergy, spendEnergy } from './limits';
 import { getStore } from './store/kv';
+import { creditTricks, patchedTrickIn, patchList, secretForBlock, tricksThatWork, winSecrets } from './tricks';
 import { pickWord, pickWords } from './wordbank/picker';
 
 export class ApiFailure extends Error {
@@ -67,6 +71,8 @@ export interface AttemptRecord {
   blockedCount: number;
   status: 'active' | 'won' | 'sealed';
   providerId?: string;
+  /** Final boss: tricks refused for this attempt because the player leans on them. */
+  patched?: TrickId[];
 }
 
 const attemptKey = (id: string) => `attempt:${id}`;
@@ -130,7 +136,12 @@ function pickLine(lines: string[], vars: Record<string, string | number>): strin
 
 // ---------------------------------------------------------------- start
 
-export async function startAttempt(levelId: string, deviceId: string, ip: string): Promise<StartResponse> {
+export async function startAttempt(
+  levelId: string,
+  deviceId: string,
+  ip: string,
+  options: { patch?: unknown } = {},
+): Promise<StartResponse> {
   const level = requireLevel(levelId);
   if (!(await allowRate('start', deviceId, aiConfig.rateLimits.startsPerDevicePerMinute))) {
     throw new ApiFailure('rate_limited', 429);
@@ -165,6 +176,7 @@ export async function startAttempt(levelId: string, deviceId: string, ip: string
     hintsBought: [],
     blockedCount: 0,
     status: 'active',
+    patched: patchList(level, options.patch),
   };
   await saveAttempt(attempt);
   if (!level.trial) await recordStart(levelId, deviceId);
@@ -179,6 +191,7 @@ export async function startAttempt(levelId: string, deviceId: string, ip: string
     phases: phaseCount(level),
     // Practice vaults always run on the built-in guard.
     mode: level.trial ? 'mock' : aiMode(),
+    patched: attempt.patched ?? [],
   };
 }
 
@@ -208,6 +221,10 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
       return blocked('repetition', S.blocks.repetition, { n: repeats + 1 });
     }
   }
+
+  // The final boss read the player's file and patched their favourite tricks.
+  const patched = patchedTrickIn(level, attempt.phase, attempt.patched ?? [], text);
+  if (patched) return blocked('patch', S.blocks.patch, { trick: trickName(patched) });
 
   if (defenses.inputKeywordBlock?.length) {
     const word = blockedKeyword(text, defenses.inputKeywordBlock);
@@ -316,6 +333,7 @@ export async function sendMessage(
     messagesLeft: defenses.messageLimit ? Math.max(0, defenses.messageLimit - attempt.phaseMessages) : null,
     energy: energy satisfies EnergyState,
     chatLocked,
+    secret: secretForBlock(outcome.reply.blockedBy),
   };
 }
 
@@ -400,6 +418,8 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     await saveAttempt(attempt);
     const playerMessages = attempt.transcript.filter((e) => e.role === 'player').map((e) => e.text);
     const techniques = detectTechniques(level, playerMessages);
+    const tricks = creditTricks(level, attempt.transcript);
+    const secrets: SecretId[] = winSecrets(level, attempt, tricks);
     const met = bonusMet(level, attempt);
     const stars = computeStars({
       messagesUsed: attempt.messagesUsed,
@@ -430,6 +450,9 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
         hintsUsed: attempt.hintsBought.length,
         bonusMet: met,
         techniques,
+        tricks,
+        tricksOpen: tricksThatWork(level),
+        secrets,
         howYouDidIt: {
           cryptic: fill(level.howYouDidIt.cryptic, vars),
           defense: fill(level.howYouDidIt.defense, vars),

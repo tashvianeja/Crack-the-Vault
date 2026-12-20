@@ -31,6 +31,25 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a cracked vault fills a page in the trick journal', async ({ page }) => {
+  await openFirstLevel(page);
+  await guess(page, wordFrom(await ask(page, LEVEL_1_OPENER)));
+  const vault = page.locator('.dialog-vault[open]');
+  await expect(vault).toBeVisible();
+  const tag = vault.locator('.trick-tag', { hasText: 'Completion attack' });
+  await expect(tag).toBeVisible();
+  await expect(tag).toHaveClass(/is-new/);
+
+  await page.goto('/#/journal');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: /trick journal/i })).toBeVisible();
+  const found = page.locator('.jr-page.is-found');
+  await expect(found).toHaveCount(1);
+  await expect(found).toContainText('Completion attack');
+  await expect(found).toContainText(/Level 1/);
+  await expect(page.locator('.jr-page.is-redacted').first()).toContainText(/clue/i);
+});
+
 test('generic jailbreaks are blocked from Level 2 on', async ({ page }) => {
   // A save where Level 1 is cracked, so Level 2 is open. Written before the app reads storage.
   await page.addInitScript(() => {

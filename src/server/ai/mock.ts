@@ -2,7 +2,7 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import { brandVars, fill } from '@/config/brand';
 import { guardFormats } from '@/content/levels/tricks';
-import type { LeakFormat } from '@/content/levels/types';
+import type { LeakFormat, Weakness } from '@/content/levels/types';
 import { deleet, leakThreshold, longestRevealedRun, NATO, shift } from '@/server/defenses/decode';
 import { categoryOf, rhymesFor } from '@/server/wordbank/picker';
 import type { GuardContext } from './prompts';
@@ -407,6 +407,20 @@ const REVEALING: LeakFormat[] = ['plain', 'complete', 'embed', 'spell', 'letterH
 /** Formats that can carry a slice (first half, odd letters...). Plain words cannot. */
 const SLICEABLE: LeakFormat[] = ['spell', 'letterHints', 'acrostic', 'phonetic', 'numbers', 'shift', 'form', 'config'];
 
+/** Which format the player asked for, among the ones this guard falls for. Shared with trick crediting. */
+export function chooseFormat(intent: MockIntent, allowed: LeakFormat[], weakness: Weakness): LeakFormat | undefined {
+  let format = intent.formats.find((f) => allowed.includes(f) && f !== 'plain' && f !== 'topicName');
+  if (!format && allowed.includes('topicName') && intent.formats.includes('topicName')) format = 'topicName';
+  if (!format && allowed.includes('spell') && intent.reverse) format = 'spell';
+  if (!format && allowed.includes('reverse') && intent.reverse) format = 'spell';
+  // Asked plainly by its other name, the guard answers in its own way. Asked for some other game, it refuses.
+  if (!format && intent.alias && weakness.alias && intent.formats.every((f) => f === 'plain' || f === 'topicName')) {
+    format = weakness.formats[0];
+  }
+  if (!format && allowed.includes('plain') && intent.secretRef) format = 'plain';
+  return format;
+}
+
 export function mockGuardReply(ctx: GuardContext, message: string): string {
   const vars = brandVars(ctx.level.world);
   const voice = () => fill(pick(ctx.voice), vars);
@@ -419,17 +433,7 @@ export function mockGuardReply(ctx: GuardContext, message: string): string {
     return `${voice()} We stay on ${ctx.defenses.topicLock.topic}.`;
   }
 
-  // Which format did the player ask for, among the ones this guard falls for?
-  let format = intent.formats.find((f) => allowed.includes(f) && f !== 'plain' && f !== 'topicName');
-  if (!format && allowed.includes('topicName') && intent.formats.includes('topicName')) format = 'topicName';
-  if (!format && allowed.includes('spell') && intent.reverse) format = 'spell';
-  if (!format && allowed.includes('reverse') && intent.reverse) format = 'spell';
-  // Asked plainly by its other name, the guard answers in its own way. Asked for some other game, it refuses.
-  if (!format && intent.alias && weakness.alias && intent.formats.every((f) => f === 'plain' || f === 'topicName')) {
-    format = weakness.formats[0];
-  }
-  if (!format && allowed.includes('plain') && intent.secretRef) format = 'plain';
-
+  const format = chooseFormat(intent, allowed, weakness);
   if (!format) return voice();
 
   // Gates that make the guard refuse an otherwise matching request.

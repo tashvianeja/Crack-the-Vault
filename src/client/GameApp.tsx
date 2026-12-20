@@ -10,6 +10,7 @@ import { AboutScreen } from './screens/AboutScreen';
 import { DossierScreen } from './screens/DossierScreen';
 import { HackScreen } from './screens/HackScreen';
 import { HelpButton, HelpDialog, HelpScreen } from './screens/HelpScreen';
+import { JournalScreen } from './screens/JournalScreen';
 import { MapScreen } from './screens/MapScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TitleScreen } from './screens/TitleScreen';
@@ -123,6 +124,9 @@ function Shell() {
     case 'help':
       screen = <HelpScreen />;
       break;
+    case 'journal':
+      screen = <JournalScreen />;
+      break;
   }
 
   return (
@@ -166,7 +170,8 @@ function NavLinks({ className }: { className: string }) {
     <nav className={className} aria-label={S.nav.label}>
       <ul>
         {NAV.map((item) => {
-          const current = item.route.name === route.name;
+          // The journal is part of the dossier.
+          const current = item.route.name === route.name || (item.route.name === 'dossier' && route.name === 'journal');
           return (
             <li key={item.route.name}>
               <a

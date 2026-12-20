@@ -79,7 +79,7 @@ async function afterSession<T>(path: string, body?: unknown): Promise<T> {
 
 export const api = {
   session,
-  start: (levelId: string) => afterSession<StartResponse>('/api/attempt/start', { levelId }),
+  start: (levelId: string, patch: string[] = []) => afterSession<StartResponse>('/api/attempt/start', { levelId, patch }),
   message: (attemptId: string, text: string) => afterSession<MessageResponse>('/api/attempt/message', { attemptId, text }),
   guess: (attemptId: string, guess: string) => afterSession<GuessResponse>('/api/attempt/guess', { attemptId, guess }),
   hint: (attemptId: string, tier: number) => afterSession<HintResponse>('/api/attempt/hint', { attemptId, tier }),

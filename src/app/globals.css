@@ -3131,6 +3131,289 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
+/* ------------------------------------------------------------------ trick journal and secret badges */
+
+.page-back {
+  justify-self: start;
+  margin-bottom: calc(-1 * var(--s4));
+}
+
+.jr-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+
+.jr-progress-text {
+  font-family: var(--font-mono-stack);
+  color: var(--accent);
+}
+
+/* One cell per page: an index of spines, filled as pages are found. */
+.jr-meter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.jr-cell {
+  width: 9px;
+  height: 16px;
+  border: 1px solid var(--c-lineStrong);
+  background: transparent;
+}
+
+.jr-cell.is-found {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.jr-family {
+  display: grid;
+  gap: var(--s2);
+}
+
+.jr-family-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+}
+
+.page .jr-family-head h2 {
+  margin: 0;
+}
+
+.jr-count {
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+  color: var(--c-dim);
+}
+
+.jr-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--c-lime);
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-lime);
+}
+
+.page .jr-blurb {
+  margin: 0 0 var(--s2);
+  color: var(--c-dim);
+}
+
+.jr-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jr-page {
+  --cut: 12px;
+  --edge: var(--c-line);
+  padding: var(--s4);
+  border: 1px solid var(--edge);
+}
+
+.jr-page.is-found {
+  --edge: rgb(var(--rgb-accent) / 0.5);
+  background:
+    linear-gradient(
+        225deg,
+        transparent calc(var(--cut) * 0.7071 - 0.75px),
+        var(--edge) calc(var(--cut) * 0.7071 - 0.75px) calc(var(--cut) * 0.7071 + 0.75px),
+        transparent calc(var(--cut) * 0.7071 + 0.75px)
+      )
+      border-box,
+    var(--c-panel);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+
+/* A page not found yet: hatched like a redacted file, with a black bar for the name. */
+.jr-page.is-redacted {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, rgb(var(--rgb-line) / 0.5) 0 1px, transparent 1px 9px), rgb(var(--rgb-bg) / 0.6);
+}
+
+.jr-name {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.jr-bar {
+  display: inline-block;
+  max-width: 100%;
+  height: 1.15em;
+  vertical-align: middle;
+  border: 1px solid var(--c-lineStrong);
+  background: #02050c;
+}
+
+.jr-how {
+  margin: var(--s2) 0 0;
+}
+
+.jr-wild,
+.jr-clue {
+  margin: var(--s2) 0 0;
+  font-size: 0.9375rem;
+  color: var(--c-dim);
+}
+
+.jr-clue {
+  font-family: var(--font-mono-stack);
+}
+
+.jr-wild .mono-label,
+.jr-clue .mono-label {
+  margin-right: var(--s1);
+}
+
+.jr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin: var(--s3) 0 0;
+  padding-top: var(--s2);
+  border-top: 1px dashed var(--c-line);
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  color: var(--c-faint);
+}
+
+.jr-meta span + span::before {
+  content: '/';
+  margin-right: var(--s3);
+  color: var(--c-lineStrong);
+}
+
+/* The journal on the dossier: a summary with the page index and the way in. */
+.jr-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+}
+
+.page .jr-summary h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.jr-summary-text p {
+  margin: var(--s1) 0 0;
+  font-family: var(--font-mono-stack);
+  color: var(--c-dim);
+}
+
+.jr-summary .jr-meter {
+  grid-column: 1 / -1;
+}
+
+.jr-summary .btn {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.badge.is-secret .badge-name {
+  font-family: var(--font-mono-stack);
+  letter-spacing: 0.2em;
+  color: var(--c-faint);
+}
+
+.badge.is-secret .badge-desc {
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+}
+
+/* Tricks on the vault-open card. */
+.vo-tricks {
+  display: grid;
+  gap: var(--s2);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.45s var(--ease-out);
+}
+
+.vo-tricks.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.vo-tricks p {
+  margin: 0;
+}
+
+.trick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trick-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--c-lineStrong);
+  font-family: var(--font-mono-stack);
+  font-size: 0.875rem;
+}
+
+.trick-tag.is-new {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.trick-new {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lime);
+}
+
+.trial-new-page {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-family: var(--font-mono-stack);
+  color: var(--accent);
+}
+
+@media (max-width: 599px) {
+  .jr-summary {
+    grid-template-columns: 1fr;
+  }
+  .jr-summary .btn {
+    grid-row: auto;
+    grid-column: auto;
+    justify-self: start;
+  }
+}
+
 /* ------------------------------------------------------------------ motion */
 
 @keyframes spin {

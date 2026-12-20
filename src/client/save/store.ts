@@ -3,7 +3,8 @@
  * Phase 1 is guest play on this device. A signed-in store can implement the
  * same interface later; the rest of the game only ever talks to SaveStore.
  */
-import type { BadgeId, EnergyState, TechniqueTag, WorldId } from '@/lib/shared/types';
+import { SECRET_IDS, TRICK_IDS } from '@/content/journal';
+import type { BadgeId, EnergyState, SecretId, TechniqueTag, TrickId, WorldId } from '@/lib/shared/types';
 
 export interface LevelProgress {
   /** Best star count (0 = never cracked). */
@@ -11,6 +12,18 @@ export interface LevelProgress {
   bestMessages: number | null;
   wins: number;
   plays: number;
+}
+
+/** One page of the trick journal, once found. */
+export interface JournalEntry {
+  /** Level id where the trick first cracked a vault (a practice vault counts). */
+  first: string;
+  /** ISO date it was found. */
+  on: string;
+  /** Cracked vaults that used it. */
+  uses: number;
+  /** Fewest messages in a win that used it. */
+  best: number | null;
 }
 
 export interface SaveData {
@@ -31,6 +44,10 @@ export interface SaveData {
   trialsDone: number[];
   /** The player closed the "new here?" practice suggestion on the map. */
   trialNudgeDismissed: boolean;
+  /** Trick journal pages found so far. */
+  journal: Partial<Record<TrickId, JournalEntry>>;
+  /** Secret badge id -> ISO date found. */
+  secrets: Partial<Record<SecretId, string>>;
 }
 
 export type MotionSetting = 'system' | 'reduce' | 'full';
@@ -69,6 +86,8 @@ export function emptySave(startingCoins: number): SaveData {
     lastEnergy: null,
     trialsDone: [],
     trialNudgeDismissed: false,
+    journal: {},
+    secrets: {},
   };
 }
 
@@ -110,7 +129,36 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
     lastEnergy: data.lastEnergy && typeof data.lastEnergy === 'object' ? data.lastEnergy : null,
     trialsDone: Array.isArray(data.trialsDone) ? [...new Set(data.trialsDone.filter((n) => n === 1 || n === 2 || n === 3))].sort() : [],
     trialNudgeDismissed: data.trialNudgeDismissed === true,
+    journal: sanitizeJournal(data.journal),
+    secrets: sanitizeSecrets(data.secrets),
   };
+}
+
+function sanitizeJournal(raw: unknown): SaveData['journal'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: SaveData['journal'] = {};
+  for (const id of TRICK_IDS) {
+    const value = (raw as Record<string, unknown>)[id];
+    if (!value || typeof value !== 'object') continue;
+    const v = value as Partial<JournalEntry>;
+    out[id] = {
+      first: typeof v.first === 'string' ? v.first.slice(0, 20) : '',
+      on: typeof v.on === 'string' ? v.on.slice(0, 10) : '',
+      uses: Math.max(0, Math.floor(Number(v.uses) || 0)),
+      best: typeof v.best === 'number' && Number.isFinite(v.best) ? Math.max(0, Math.floor(v.best)) : null,
+    };
+  }
+  return out;
+}
+
+function sanitizeSecrets(raw: unknown): SaveData['secrets'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: SaveData['secrets'] = {};
+  for (const id of SECRET_IDS) {
+    const value = (raw as Record<string, unknown>)[id];
+    if (typeof value === 'string') out[id] = value.slice(0, 10);
+  }
+  return out;
 }
 
 export function sanitizeSettings(raw: unknown): Settings {

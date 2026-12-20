@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { secrets, trickName } from '@/content/journal';
 import { S, t } from '@/content/strings';
 import type { PublicLevel, WinResult } from '@/lib/shared/types';
 import { audio } from '../audio';
@@ -32,7 +33,11 @@ export function VaultOpen({
   onReplay: () => void;
   onMap: () => void;
 }) {
-  const { reducedMotion, announce } = useGame();
+  const { reducedMotion, announce, save } = useGame();
+  const used = new Set(result.tricks);
+  const others = result.tricksOpen.filter((id) => !used.has(id));
+  const otherKnown = others.filter((id) => save.journal[id]);
+  const otherUnknown = others.length - otherKnown.length;
   const [shownStars, setShownStars] = useState(reducedMotion ? result.stars : 0);
   const [stage, setStage] = useState(reducedMotion ? 3 : 0);
   const [decrypted, setDecrypted] = useState(false);
@@ -44,6 +49,7 @@ export function VaultOpen({
         t(S.vault.starsEarned, { n: result.stars }),
         outcome.coinsEarned > 0 ? t(S.vault.coinsEarned, { n: outcome.coinsEarned }) : S.vault.noNewCoins,
         ...outcome.newBadges.map((b) => t(S.vault.badgeEarned, { badge: S.badges[b].name })),
+        ...outcome.newSecrets.map((id) => t(S.vault.secretEarned, { name: secrets[id].name })),
         outcome.rankUp ? t(S.vault.rankUp, { rank: outcome.rankUp }) : '',
       ]
         .filter(Boolean)
@@ -101,12 +107,18 @@ export function VaultOpen({
               <Icon name="coin" size={18} />
               {outcome.coinsEarned > 0 ? t(S.vault.coinsEarned, { n: outcome.coinsEarned }) : S.vault.noNewCoins}
             </p>
-            {outcome.newBadges.length > 0 || outcome.rankUp ? (
+            {outcome.newBadges.length > 0 || outcome.newSecrets.length > 0 || outcome.rankUp ? (
               <ul className={stage >= 2 ? 'vo-extras is-in' : 'vo-extras'}>
                 {outcome.newBadges.map((badge) => (
                   <li key={badge}>
                     <Icon name={`badge-${badge}`} size={18} />
                     {t(S.vault.badgeEarned, { badge: S.badges[badge].name })}
+                  </li>
+                ))}
+                {outcome.newSecrets.map((id) => (
+                  <li key={id}>
+                    <Icon name="secret" size={18} />
+                    {t(S.vault.secretEarned, { name: secrets[id].name })}
                   </li>
                 ))}
                 {outcome.rankUp ? (
@@ -132,6 +144,34 @@ export function VaultOpen({
             ))}
           </section>
         ) : null}
+
+        <section className={stage >= 2 ? 'vo-tricks is-in' : 'vo-tricks'} aria-labelledby="vo-tricks-title">
+          <h3 id="vo-tricks-title" className="mono-label">
+            {S.vault.tricksHeading}
+          </h3>
+          {result.tricks.length > 0 ? (
+            <ul className="trick-tags">
+              {result.tricks.map((id) => (
+                <li key={id} className={outcome.newTricks.includes(id) ? 'trick-tag is-new' : 'trick-tag'}>
+                  <Icon name="journal" size={16} />
+                  {trickName(id)}
+                  {outcome.newTricks.includes(id) ? <span className="trick-new">{S.vault.newPage}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fine">{S.vault.tricksNone}</p>
+          )}
+          {others.length > 0 ? (
+            <p className="fine vo-also">
+              <span className="mono-label">{S.vault.alsoWorks}</span>{' '}
+              {[otherKnown.map(trickName).join(', '), otherUnknown > 0 ? t(S.vault.unfound, { n: otherUnknown }) : '']
+                .filter(Boolean)
+                .join('. ')}
+              .
+            </p>
+          ) : null}
+        </section>
 
         <section className={stage >= 3 ? 'hydi is-in' : 'hydi'} aria-labelledby="hydi-title">
           <h3 id="hydi-title" className="mono-label">

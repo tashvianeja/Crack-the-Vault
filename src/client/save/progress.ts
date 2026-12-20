@@ -2,7 +2,8 @@
 import { brand } from '@/config/brand';
 import { game } from '@/config/game';
 import { coinsForNewStars, rankFor } from '@/lib/shared/progression';
-import type { BadgeId, PublicLevel, TechniqueTag, WinResult, WorldId } from '@/lib/shared/types';
+import { families, journal } from '@/content/journal';
+import type { BadgeId, PublicLevel, SecretId, TechniqueTag, TrickId, WinResult, WorldId } from '@/lib/shared/types';
 import type { LevelProgress, SaveData } from './store';
 
 export const WORLD_IDS: WorldId[] = [1, 2, 3, 4, 5];
@@ -102,6 +103,58 @@ export interface WinOutcome {
   previousStars: number;
   newBadges: BadgeId[];
   rankUp: string | null;
+  /** Journal pages found by this win. */
+  newTricks: TrickId[];
+  /** Secret badges found by this win. */
+  newSecrets: SecretId[];
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Stamp the journal with the tricks from one cracked vault. */
+export function stampJournal(
+  save: SaveData,
+  levelId: string,
+  tricks: TrickId[],
+  messagesUsed: number,
+): { save: SaveData; newTricks: TrickId[] } {
+  const next = { ...save.journal };
+  const newTricks: TrickId[] = [];
+  for (const id of tricks) {
+    const entry = next[id];
+    if (!entry) {
+      newTricks.push(id);
+      next[id] = { first: levelId, on: today(), uses: 1, best: messagesUsed };
+    } else {
+      next[id] = { ...entry, uses: entry.uses + 1, best: entry.best === null ? messagesUsed : Math.min(entry.best, messagesUsed) };
+    }
+  }
+  return { save: { ...save, journal: next }, newTricks };
+}
+
+/** Record secret badges. Returns only the ones that are new. */
+export function awardSecrets(save: SaveData, ids: SecretId[]): { save: SaveData; newSecrets: SecretId[] } {
+  const newSecrets = [...new Set(ids)].filter((id) => !save.secrets[id]);
+  if (newSecrets.length === 0) return { save, newSecrets };
+  return { save: { ...save, secrets: { ...save.secrets, ...Object.fromEntries(newSecrets.map((id) => [id, today()])) } }, newSecrets };
+}
+
+/** The player's most-used tricks, for the final boss to patch. */
+export function favoriteTricks(save: SaveData, n = 3): TrickId[] {
+  return (Object.entries(save.journal) as Array<[TrickId, { uses: number }]>)
+    .filter(([, entry]) => entry.uses > 0)
+    .sort((a, b) => b[1].uses - a[1].uses)
+    .slice(0, n)
+    .map(([id]) => id);
+}
+
+export function journalCount(save: SaveData): number {
+  return journal.filter((page) => save.journal[page.id]).length;
+}
+
+/** Families with every page found. */
+export function familiesDone(save: SaveData): string[] {
+  return families.filter((f) => journal.filter((p) => p.family === f.id).every((p) => save.journal[p.id])).map((f) => f.id);
 }
 
 /** Record a cracked vault. Keeps the best stars, pays coins only for new stars. */
@@ -141,18 +194,22 @@ export function applyWin(save: SaveData, levels: PublicLevel[], level: PublicLev
   const worldLevels = levels.filter((l) => l.world === level.world);
   if (worldLevels.length > 0 && worldLevels.every((l) => progressOf(next, l.id).stars === 3)) earned.add('perfectionist');
 
-  const today = new Date().toISOString().slice(0, 10);
   const newBadges = [...earned].filter((b) => !next.badges[b]);
-  next.badges = { ...next.badges, ...Object.fromEntries(newBadges.map((b) => [b, today])) };
+  next.badges = { ...next.badges, ...Object.fromEntries(newBadges.map((b) => [b, today()])) };
 
-  const rankAfter = rankFor(totalStars(next));
+  const stamped = stampJournal(next, level.id, result.tricks, result.messagesUsed);
+  const awarded = awardSecrets(stamped.save, result.secrets);
+
+  const rankAfter = rankFor(totalStars(awarded.save));
   return {
-    save: next,
+    save: awarded.save,
     coinsEarned,
     newStars: Math.max(0, result.stars - previous.stars),
     previousStars: previous.stars,
     newBadges,
     rankUp: rankAfter.index > rankBefore ? rankAfter.name : null,
+    newTricks: stamped.newTricks,
+    newSecrets: awarded.newSecrets,
   };
 }
 

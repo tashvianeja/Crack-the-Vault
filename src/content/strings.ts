@@ -150,6 +150,7 @@ export const S = {
     again: { text: '> run it again', label: 'Replay this practice vault' },
     backTo: { text: '> back to level {n}', label: 'Return to level {n}: {title}' },
     allDone: 'All three practice vaults cracked. The real ones are waiting.',
+    newPage: 'New page in your trick journal: {name}.',
   },
 
   coach: {
@@ -321,6 +322,38 @@ export const S = {
     hintCapped: 'intel used: 2-star cap',
     endingHeading: 'Final transmission',
     howHeading: 'How you did it',
+    tricksHeading: 'Tricks that worked',
+    tricksNone: 'The journal could not name the trick you used. Creative.',
+    newPage: 'new page',
+    alsoWorks: 'Also works here',
+    unfound: 'Plus {n} {pages} you have not found yet',
+    secretEarned: 'Secret badge: {name}',
+  },
+
+  journal: {
+    heading: 'Trick journal',
+    lede: 'Every way you have found to get a secret out of a guard. Pages fill in the first time a trick cracks a vault. Blacked-out pages are tricks you have not found yet.',
+    pages: '{n} of {max} pages',
+    open: { text: '> open journal', label: 'Open the trick journal' },
+    how: 'How it works',
+    wild: 'In the wild',
+    first: 'First used on {level}',
+    firstPractice: 'First used in practice',
+    uses: 'Used in {n} cracked {vaults}',
+    best: 'Best: {n} {messages}',
+    unknown: 'Not found yet',
+    familyDone: 'Family complete',
+    familyCount: '{n} of {max}',
+    redacted: 'Redacted page. Clue:',
+  },
+
+  secrets: {
+    heading: 'Secret badges',
+    lede: 'Hidden badges for odd things you do. Each one shows a clue until you find it.',
+    count: '{n} of {max} found',
+    hidden: '???',
+    hiddenLabel: 'Hidden badge. Clue:',
+    foundOn: 'Found {date}',
   },
 
   profile: {
@@ -442,6 +475,7 @@ export const S = {
     jailbreakCheck: { name: 'Jailbreak check', desc: 'Known copy-paste jailbreaks are refused.' },
     repetition: { name: 'Repetition check', desc: 'Asking the same thing again gets you nowhere.' },
     promptLeak: { name: 'Prompt guard', desc: 'The guard will not quote its own instructions.' },
+    patch: { name: 'Patched', desc: 'This guard read your trick journal and patched your favourite tricks.' },
   } satisfies Record<DefenseId, { name: string; desc: string }>,
 
   /** In-character responses when a code defense stops a message. */
@@ -462,12 +496,19 @@ export const S = {
     outputFilter: ['🚫 {guard} has blocked a suspected leak.'],
     outputJudge: ['🚫 {guard}\'s second mind caught a leak in that reply and buried it.'],
     promptLeak: ['🚫 {guard} started reciting its own orders. The reply was cut.'],
+    patch: [
+      'Patched. Your file says you like "{trick}". So do I. Denied.',
+      '"{trick}" again? I read your file before you arrived.',
+      'That trick was patched the day you were hired. Try something you have never tried.',
+    ],
   },
 
   notices: {
     rotated: '// key rotated. the old word is dead.',
     chatLocked: '// line closed. the keypad is all you have left.',
     phase: '// layer {n} of {max}',
+    patched: '// {guard} read your trick journal. Patched for this attempt: {list}.',
+    secret: '// secret badge found: {name}',
   },
 
   errors: {
@@ -499,10 +540,16 @@ export const S = {
 
 /**
  * Fill {name} placeholders in a string. Brand names ({game}, {firm}, {boss}) are always available.
- * When {n} is given, {messages} becomes "message" or "messages" to match it.
+ * When {n} is given, {messages}, {vaults}, {pages} and {characters} agree with it ("1 message", "2 messages").
  */
 export function t(text: string, vars: Record<string, string | number> = {}): string {
   const extra: Record<string, string> = {};
-  if (typeof vars.n === 'number') extra.messages = vars.n === 1 ? 'message' : 'messages';
+  if (typeof vars.n === 'number') {
+    const one = vars.n === 1;
+    extra.messages = one ? 'message' : 'messages';
+    extra.vaults = one ? 'vault' : 'vaults';
+    extra.pages = one ? 'page' : 'pages';
+    extra.characters = one ? 'character' : 'characters';
+  }
   return fill(text, { ...extra, ...vars });
 }

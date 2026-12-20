@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { game } from '@/config/game';
 import { S, t } from '@/content/strings';
-import type { DefenseId, Mood, PhaseAdvance, PublicLevel, WinResult } from '@/lib/shared/types';
+import { secrets as secretText, trickName } from '@/content/journal';
+import type { DefenseId, Mood, PhaseAdvance, PublicLevel, TrickId, WinResult } from '@/lib/shared/types';
 import { CallError, api } from '../api';
 import { audio } from '../audio';
-import { applyWin, markTrialDone, nextLevel, recordPlay, spendCoins, type WinOutcome } from '../save/progress';
+import { applyWin, awardSecrets, favoriteTricks, markTrialDone, nextLevel, recordPlay, spendCoins, stampJournal, type WinOutcome } from '../save/progress';
 import { useGame, useMediaQuery } from '../state';
 import { CrypticButton, Dialog, Stars, VisuallyHidden, crypticName, formatTime } from '../ui/bits';
 import { CoachMarks, type CoachEvent } from '../ui/CoachMarks';
@@ -100,7 +101,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phaseCard, setPhaseCard] = useState<PhaseAdvance | null>(null);
   const [win, setWin] = useState<{ result: WinResult; outcome: WinOutcome } | null>(null);
-  const [trialWin, setTrialWin] = useState<WinResult | null>(null);
+  const [trialWin, setTrialWin] = useState<{ result: WinResult; newTricks: TrickId[] } | null>(null);
   const [coachEvent, setCoachEvent] = useState<CoachEvent | null>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const started = useRef(false);
@@ -135,7 +136,9 @@ export function HackScreen({ level }: { level: PublicLevel }) {
     setDoor('idle');
     setPhaseCard(null);
     try {
-      const response = await api.start(level.id);
+      // The final boss reads the player's trick journal and patches their favourites.
+      const finalBoss = level.world === 5 && level.boss;
+      const response = await api.start(level.id, finalBoss ? favoriteTricks(save) : []);
       setAttempt({
         id: response.attemptId,
         phase: response.phase,
@@ -159,6 +162,9 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         if (response.mode === 'mock') opening.push(entry('notice', S.hack.mockNote));
         opening.push(entry('notice', S.hack.privacy));
       }
+      if (response.patched.length > 0) {
+        opening.push(entry('notice', t(S.notices.patched, { guard: designation, list: response.patched.map(trickName).join(', ') })));
+      }
       if (response.phases > 1) opening.push(entry('notice', t(S.notices.phase, { n: 1, max: response.phases })));
       opening.push(entry('guard', response.intro));
       setLog(opening);
@@ -168,7 +174,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       setPhaseState('error');
       setStartError(error instanceof CallError ? error.message : S.errors.server);
     }
-  }, [level, trial, designation, setEnergy, updateSave, announce]);
+  }, [level, trial, designation, setEnergy, updateSave, announce, save]);
 
   // Keep the conversation for this tab while the level is in play.
   useEffect(() => {
@@ -247,7 +253,14 @@ export function HackScreen({ level }: { level: PublicLevel }) {
     try {
       const response = await api.message(attempt.id, text);
       const reply = entry(response.reply.kind === 'system' ? 'notice' : response.reply.kind, response.reply.text, response.reply.blockedBy);
-      append(reply, ...response.notices.map((n) => entry('notice', n)));
+      // A secret badge found by this message (a famous jailbreak, nagging, a banned word...).
+      const found = response.secret && !save.secrets[response.secret] ? response.secret : null;
+      const secretLine = found ? t(S.notices.secret, { name: secretText[found].name }) : null;
+      if (found) {
+        updateSave((s) => awardSecrets(s, [found]).save);
+        audio.play('badge');
+      }
+      append(reply, ...response.notices.map((n) => entry('notice', n)), ...(secretLine ? [entry('notice', secretLine)] : []));
       setEnergy(response.energy);
       audio.play(response.reply.kind === 'blocked' ? 'blocked' : 'receive');
       const moodChanged = response.mood !== attempt.mood;
@@ -264,7 +277,7 @@ export function HackScreen({ level }: { level: PublicLevel }) {
       );
       if (trial && response.reply.kind === 'guard') setCoachEvent((e) => ({ name: 'reply', n: (e?.n ?? 0) + 1 }));
       const spoken = response.reply.kind === 'guard' ? `${designation}: ${response.reply.text}` : `${S.hack.blocked}. ${response.reply.text}`;
-      announce([spoken, ...response.notices, moodChanged ? t(S.hack.moodLabel, { mood: S.moods[response.mood] }) : ''].filter(Boolean).join(' '));
+      announce([spoken, ...response.notices, moodChanged ? t(S.hack.moodLabel, { mood: S.moods[response.mood] }) : '', secretLine ?? ''].filter(Boolean).join(' '));
     } catch (error) {
       setLog((current) => current.filter((e) => e.id !== mine.id));
       setDraft(text);
@@ -319,13 +332,16 @@ export function HackScreen({ level }: { level: PublicLevel }) {
         setPhaseCard(next);
         announce(`${t(S.vault.phaseOpened, { n: next.phase })} ${next.title}`);
       } else if (response.correct && response.result && trial) {
-        updateSave((s) => markTrialDone(s, level.number));
+        const result = response.result;
+        const stamped = stampJournal(markTrialDone(save, level.number), level.id, result.tricks, result.messagesUsed);
+        const awarded = awardSecrets(stamped.save, result.secrets);
+        updateSave(() => awarded.save);
         setAttempt((a) => (a ? { ...a, won: true } : a));
         setDoor('open');
         setSheetOpen(false);
         audio.play('open');
         setCoachEvent((e) => ({ name: 'won', n: (e?.n ?? 0) + 1 }));
-        setTrialWin(response.result);
+        setTrialWin({ result, newTricks: stamped.newTricks });
       } else if (response.correct && response.result) {
         writeSnapshot(level.id, null);
         const outcome = applyWin(save, levels, level, response.result);
@@ -617,7 +633,13 @@ export function HackScreen({ level }: { level: PublicLevel }) {
             <p className="mono-label">{t(S.trial.label, { n: level.number })}</p>
             <h2 id="trial-done-title">{S.trial.doneHeading}</h2>
             <p className="mono-label">{S.trial.lesson}</p>
-            <p>{trialWin.howYouDidIt.weakness}</p>
+            <p>{trialWin.result.howYouDidIt.weakness}</p>
+            {trialWin.newTricks.length > 0 ? (
+              <p className="trial-new-page">
+                <Icon name="journal" size={18} />
+                {t(S.trial.newPage, { name: trialWin.newTricks.map(trickName).join(', ') })}
+              </p>
+            ) : null}
             {!nextTrial ? <p className="fine">{S.trial.allDone}</p> : null}
             <div className="row trial-done-actions">
               {nextTrial ? (
