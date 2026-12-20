@@ -1598,8 +1598,9 @@ fieldset.panel {
   overscroll-behavior: contain;
 }
 
+/* On very wide screens the transcript and composer share a centred 64rem track. */
 .hack.is-wide .log {
-  padding: var(--s6) clamp(var(--s5), 4vw, var(--s7));
+  padding: var(--s6) max(clamp(var(--s5), 4vw, var(--s7)), calc((100% - 64rem) / 2));
 }
 
 .msg {
@@ -1705,7 +1706,7 @@ fieldset.panel {
 }
 
 .hack.is-wide .composer-wrap {
-  padding-inline: clamp(var(--s5), 4vw, var(--s7));
+  padding-inline: max(clamp(var(--s5), 4vw, var(--s7)), calc((100% - 64rem) / 2));
 }
 
 .keypad-launch {

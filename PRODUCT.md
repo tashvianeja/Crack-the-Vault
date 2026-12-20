@@ -34,7 +34,7 @@ web
 
 ## Evidence on Hand
 
-(from the design doc) No real player stats exist yet. The About page shows live aggregate stats only once deployed with storage; until then it says so. No testimonials, press or screenshots exist; the README keeps placeholders for screenshots and the live link.
+(from the design doc) No real player stats exist yet. The About page shows live aggregate stats only once deployed with storage; until then it says so. No testimonials or press exist. Screenshots of every screen are in docs/screenshots; the README keeps a placeholder for the live link.
 
 ## Product Principles
 

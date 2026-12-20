@@ -37,6 +37,8 @@ tests/                    unit + e2e
 
 ## Build order (Section 16 milestones)
 
+All six milestones are done. See `PROGRESS.md` for results and what is left.
+
 1. **Playable core.** Scaffold, brand + strings, KV store, session cookie, word bank, attempt API, mock provider, one level end to end on a responsive layout.
 2. **Defenses + World 1.** Level config system, every defense module, World 1's 10 levels, the test harness (intended solutions win, jailbreak battery fails).
 3. **Progression.** Stars, coins, hints, energy, level map, device save, ranks.

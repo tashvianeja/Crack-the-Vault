@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T03:42:29.539Z",
+  "title": "Design System: Crack the Vault",
+  "extensions": {
+    "colorMeta": {
+      "breach-cyan": {
+        "role": "primary",
+        "displayName": "Breach Cyan",
+        "canonical": "#3EE6FF",
+        "tonalRamp": [
+          "#13454D",
+          "#1F7380",
+          "#2BA1B3",
+          "#3EE6FF",
+          "#78EEFF",
+          "#AAF4FF",
+          "#D1F9FF",
+          "#ECFDFF"
+        ]
+      },
+      "intrusion-magenta": {
+        "role": "secondary",
+        "displayName": "Intrusion Magenta",
+        "canonical": "#FF6BDB",
+        "tonalRamp": [
+          "#4D2042",
+          "#80366E",
+          "#B34B99",
+          "#FF6BDB",
+          "#FF97E6",
+          "#FFBEEF",
+          "#FFDBF6",
+          "#FFF0FB"
+        ]
+      },
+      "open-lime": {
+        "role": "state",
+        "displayName": "Open Lime",
+        "canonical": "#A8FF5A",
+        "tonalRamp": [
+          "#324D1B",
+          "#54802D",
+          "#76B33F",
+          "#A8FF5A",
+          "#C2FF8C",
+          "#D9FFB6",
+          "#EAFFD7",
+          "#F6FFEE"
+        ]
+      },
+      "denied-red": {
+        "role": "state",
+        "displayName": "Denied Red",
+        "canonical": "#FF6673",
+        "tonalRamp": [
+          "#4D1F23",
+          "#80333A",
+          "#B34751",
+          "#FF6673",
+          "#FF949D",
+          "#FFBCC1",
+          "#FFDADD",
+          "#FFF0F1"
+        ]
+      },
+      "night-navy": {
+        "role": "neutral",
+        "displayName": "Night Navy",
+        "canonical": "#060A16",
+        "tonalRamp": [
+          "#020307",
+          "#03050B",
+          "#04070F",
+          "#060A16",
+          "#51545C",
+          "#919398",
+          "#C3C4C7",
+          "#E6E6E8"
+        ]
+      },
+      "panel-navy": {
+        "role": "neutral",
+        "displayName": "Panel Navy",
+        "canonical": "#0B1222",
+        "tonalRamp": [
+          "#03050A",
+          "#060911",
+          "#080D18",
+          "#0B1222",
+          "#545964",
+          "#94979E",
+          "#C4C6CA",
+          "#E7E7E9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The game title on the title screen only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen titles, world intro and boss phase cards."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "World names and briefing headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Briefings, About and settings prose."
+      },
+      "terminal": {
+        "displayName": "Terminal",
+        "purpose": "Guard and player messages, composer, keypad."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Speaker names and small section labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tab-active-top",
+        "value": "inset 0 2px 0 var(--accent)",
+        "purpose": "Active bottom tab on phones."
+      },
+      {
+        "name": "tab-active-bottom",
+        "value": "inset 0 -2px 0 var(--accent)",
+        "purpose": "Active top nav link."
+      },
+      {
+        "name": "live-glow",
+        "value": "0 0 18px rgb(var(--rgb-accent) / 0.35)",
+        "purpose": "Text glow on live elements only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default for every transition and entrance."
+      },
+      {
+        "name": "ease-back",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "purpose": "Only the star pop on the vault-open card."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "459px"
+      },
+      {
+        "name": "sm",
+        "value": "479px"
+      },
+      {
+        "name": "md",
+        "value": "599px"
+      },
+      {
+        "name": "wide",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main command on a screen, filled accent with a cut corner.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">&gt; initiate breach</button>",
+      "css": ".ds-btn{--cut:10px;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.6rem 1.15rem;border:0;background:none;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9375rem;font-weight:600;cursor:pointer}.ds-btn::before{content:'';position:absolute;inset:0;z-index:-1;clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));transition:background-color .16s cubic-bezier(.16,1,.3,1)}.ds-btn-primary{color:#04121A}.ds-btn-primary::before{background:#3EE6FF}.ds-btn-primary:hover::before{background:#F4F8FF}.ds-btn:focus-visible{outline:2px solid #F4F8FF;outline-offset:4px}.ds-btn:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary command, accent outline over the panel.",
+      "html": "<button class=\"ds-ghost\">&gt; run it again</button>",
+      "css": ".ds-ghost{--cut:10px;position:relative;isolation:isolate;min-height:44px;padding:.6rem 1.15rem;border:0;background:none;color:#3EE6FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9375rem;font-weight:600;cursor:pointer}.ds-ghost::before,.ds-ghost::after{content:'';position:absolute;z-index:-1;clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}.ds-ghost::before{inset:0;background:rgb(62 230 255 / .75)}.ds-ghost::after{inset:1px;background:#0B1222}.ds-ghost:hover{color:#F4F8FF}.ds-ghost:hover::after{background:rgb(62 230 255 / .16)}.ds-ghost:focus-visible{outline:2px solid #F4F8FF;outline-offset:4px}.ds-ghost:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Readout Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Stars, coins and energy readouts.",
+      "html": "<span class=\"ds-chip\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"#FFCB52\"><path d=\"M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z\"/></svg>3</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:.375rem;min-height:32px;padding:.2rem .6rem;border:1px solid #22324C;background:rgb(6 10 22 / .6);color:#E8F1FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.875rem;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Guard Message",
+      "kind": "card",
+      "refersTo": "message-guard",
+      "description": "One line from the guard in the transcript.",
+      "html": "<div class=\"ds-msg\"><span class=\"ds-who\">PIP-01</span><p class=\"ds-text\">Mm. Hello. Ask me anything.</p></div>",
+      "css": ".ds-msg{display:grid;gap:5px;max-width:min(44rem,88%)}.ds-who{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.8125rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#3EE6FF}.ds-text{margin:0;padding:.7rem .95rem;border:1px solid rgb(62 230 255 / .35);background:#0B1222;color:#E8F1FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9375rem;line-height:1.6}"
+    },
+    {
+      "name": "Composer Input",
+      "kind": "input",
+      "refersTo": "composer-input",
+      "description": "Where the player types to the guard.",
+      "html": "<textarea class=\"ds-input\" rows=\"1\" placeholder=\"say something clever...\"></textarea>",
+      "css": ".ds-input{min-height:44px;padding:.6rem .75rem;resize:none;border:1px solid #5A7699;border-radius:0;background:#0B1222;color:#E8F1FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9375rem}.ds-input::placeholder{color:#8295B2}.ds-input:hover{border-color:#8295B2}.ds-input:focus-visible{border-color:#3EE6FF;outline:2px solid #F4F8FF;outline-offset:2px}"
+    },
+    {
+      "name": "Keypad Key",
+      "kind": "custom",
+      "refersTo": "keypad-display",
+      "description": "One letter key on the vault keypad.",
+      "html": "<button class=\"ds-key\">A</button>",
+      "css": ".ds-key{min-width:44px;min-height:44px;border:1px solid #5A7699;background:#0B1222;color:#E8F1FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;cursor:pointer}.ds-key:hover{border-color:#3EE6FF;color:#3EE6FF}.ds-key:focus-visible{outline:2px solid #F4F8FF;outline-offset:2px}.ds-key:active{transform:scale(.96)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Intercepted Terminal",
+    "overview": "Every screen should feel like a session on a machine you are not supposed to be on. The page is a dark navy console with a faint grid and scanlines, the chat runs in a monospace terminal face, and a single world accent does the glowing. Light is information: an element glows because it is live (the current vault, the guard's sigil, an open door), never to decorate.\n\nThe game is played in short bursts on phones and longer sessions on laptops, so the console never gets in the way of reading. Cryptic voice lives in labels and system lines (`> initiate breach`, `[ VAULT SEALED ]`); rules, energy, stars, settings and errors are always written plainly. There are no characters or faces: guards are abstract glowing sigils that react to the conversation.\n\nRejected on purpose: rounded friendly cards, gradients used as decoration, emoji icons, side-stripe accents, and any flashing effect.",
+    "keyCharacteristics": [
+      "Near-black navy surfaces with one accent per client (world).",
+      "Cut corners instead of rounded corners on every framed element.",
+      "Monospace for anything the player types, reads from a guard, or enters on the keypad.",
+      "Glow only on live state; motion uses transform and opacity only."
+    ],
+    "rules": [
+      {
+        "name": "The Checked Pair Rule",
+        "body": "Every text colour above passes 4.5:1 on all three navy surfaces, and Ink passes 4.5:1 on every filled accent. `tests/unit/contrast.test.ts` enforces this; a new colour goes into `contrastPairs` before it ships.",
+        "section": "colors"
+      },
+      {
+        "name": "The Live Glow Rule",
+        "body": "Glow (`text-shadow` or `drop-shadow` in the accent at 0.35 to 0.55 alpha) marks something live. If it is not current, open, or speaking, it does not glow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Typed Text Rule",
+        "body": "Anything typed by the player or a guard, and anything entered on the keypad, is set in the terminal face. UI prose is never set in mono paragraphs.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Lift Rule",
+        "body": "Panels do not float. If something needs to stand out, give it the accent border or the raised surface, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take colours from `src/config/theme.ts`; the CSS variables are generated from it.",
+      "Do use the cut corner (`--cut`) for any new framed element, and radius 0.",
+      "Do set chat, keypad and typed text in JetBrains Mono, and everything else in Chakra Petch.",
+      "Do keep every interactive target at 44px or more and keep the 2px Hull White focus outline.",
+      "Do animate only `transform` and `opacity`, and check the result with reduced motion on (`data-rm=\"1\"`).",
+      "Do keep rules, energy, settings and error text plain, even where the label around it is cryptic."
+    ],
+    "donts": [
+      "Don't add rounded corners, drop shadows or decorative gradients.",
+      "Don't make anything flash; the denied glitch moves in four steps and never blinks.",
+      "Don't use colour alone for state: denied, success and mood also change text or shape.",
+      "Don't draw faces or characters; guards stay abstract sigils.",
+      "Don't add a new text colour without adding it to `contrastPairs`."
+    ]
+  }
+}

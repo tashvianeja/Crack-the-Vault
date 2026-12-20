@@ -12,7 +12,7 @@ import { brand } from '../src/config/brand';
 /** Paths that may mention the names: the config itself, docs and generated data. */
 const EXEMPT = [
   /^src\/config\/brand\.ts$/,
-  /^(README|GAME_DESIGN|PLAN|PROGRESS|PRODUCT|DESIGN|CLAUDE_CODE_PROMPT|AGENTS|CLAUDE)\.md$/,
+  /^(README|GAME_DESIGN|PLAN|PROGRESS|PRODUCT|DESIGN)\.md$/,
   /^\.impeccable\//,
   /^reports\//,
   /^docs\//,
