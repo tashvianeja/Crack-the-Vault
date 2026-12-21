@@ -3,7 +3,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 
 /**
  * Player identity: a random device id in a signed, httpOnly cookie. The browser
- * can't read or forge it, so energy and rate limits can't be reset from devtools.
+ * can't read or forge it, so the daily cap and rate limits can't be reset from devtools.
  */
 const COOKIE = 'gsid';
 const ONE_YEAR = 60 * 60 * 24 * 365;

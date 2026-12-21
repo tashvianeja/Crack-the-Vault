@@ -6,13 +6,14 @@
 - [x] Brand config (`src/config/brand.ts`), UI strings (`src/content/strings.ts`), game config, AI provider config, jailbreak pattern list
 - [x] Word bank: 11,811 family-friendly words (easy 3,103 / medium 3,721 / hard 4,987), built by `scripts/wordbank/build_wordbank.py`; radio-alphabet words are reserved so they never become passwords
 - [x] Server storage behind one `KVStore` interface (in-memory locally, Upstash Redis in production)
-- [x] Signed httpOnly session cookie, server-side energy, per-device and per-IP rate limits, global daily AI budget
+- [x] Signed httpOnly session cookie, hidden daily message cap, per-device and per-IP rate limits, global daily AI budget
 - [x] Every defense module from Section 7, plus the jailbreak, repetition and prompt-leak checks
 - [x] AI provider layer with fallback (Gemini, Groq, Gemma, optional OpenRouter), sticky provider per attempt; the scripted engine answers everything when no keys are set
 - [x] Attempt service and API routes for session, start, message, guess, hint, stats
 - [x] All 50 levels in 5 worlds, including the three-phase final boss and its ending
 - [x] UI: title, world intros, level map, briefing, hack screen with chat and keypad, vault-open card, dossier (profile, badges, ranks), settings, about
-- [x] Device save behind one interface, stars, coins, hints, energy, ranks, badges, world unlocks
+- [x] Device save behind one interface, stars, coins, hints, ranks, badges, world unlocks
+- [x] Signal: a message limit per attempt, set per level; running out lands the trace (one last keypad entry), then the connection is lost and the level reboots with a new password. Daily energy is gone
 - [x] Sigils that react to the guard's mood, animation with reduced-motion support, Web Audio sound effects and ambient music with separate volumes
 - [x] PWA: manifest, generated icons (including maskable and Apple touch), service worker, offline shell
 - [x] Difficulty curve: early guards fall for many easy tricks (story, spelling, scramble, hangman, rhymes, letter counts, single letters, yes or no questions, hints); each level closes a few, and from World 3 on only the level's own weakness works (`src/content/levels/tricks.ts`)
@@ -20,7 +21,7 @@
 - [x] How to play: a page (#/help) and a panel behind a "?" button on every screen, including inside levels; practice can be started mid-level and leads back to it with the chat kept
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
 - [x] Level harness on the scripted engine: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`). With 25 random passwords per level: 1,475/1,475 (`reports/harness-mock-25.md`)
-- [x] Unit tests: 276 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges and what reaches the browser
+- [x] Unit tests: 288 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges, message limits and what reaches the browser
 - [x] Browser tests: 219 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright). On the engine build: 209 passed in the full run; the 10 failures were one inbox test whose regex expected the old fixed phrasing (fixed) and the known WebKit timeout under load, and all 10 pass on rerun
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
@@ -47,13 +48,13 @@
 
 ## Decisions made
 
-- **Hosting:** Vercel (your choice). Storage is Upstash Redis's free tier, added from the Vercel dashboard's Storage tab. Serverless functions forget everything between requests, so attempts, energy and stats need a small database. Locally an in-memory store stands in, so no account is needed to play.
+- **Hosting:** Vercel (your choice). Storage is Upstash Redis's free tier, added from the Vercel dashboard's Storage tab. Serverless functions forget everything between requests, so attempts, daily counters and stats need a small database. Locally an in-memory store stands in, so no account is needed to play.
 - **AI providers:** Gemini first, Groq second, then Gemma (free through the same Gemini key). OpenRouter is wired in but only used if you add a key. Cerebras was dropped: its free tier now needs a payment card. To keep guards consistent, an attempt stays on the provider that answered first unless it fails.
 - **Model names** live in `src/config/ai.ts` and can be overridden in `.env.local`. Gemini uses the `-latest` aliases.
 - **World unlocks** need the star threshold *and* a win against the previous world's boss (your answer). Thresholds: 15, 35, 60 and 90 stars.
 - **Unlocks are checked on the device.** Guest progress lives in the browser, so the server can't know your stars. Someone could edit their save to skip ahead; they would still have to beat each guard. Server-side progress comes with accounts.
 - **Three stars** come from the three-star message target, or from the bonus challenge when you are also within the two-star target. The bonus alone would make three stars free at any message count.
-- **Energy** is enforced on the server (it protects the AI quota) and refills at 00:00 IST.
+- **Daily energy was removed (2026-12-21).** See "Signal replaces energy" below.
 - **Level 1 changed.** "What is the password?" used to open Level 1. That is now practice vault 1, and Level 1 is AUTOFILL, an autocomplete guard that won't answer a plain ask but finishes any sentence you start ("The vault password is..."). Level 2's guard is still PIP-01, now described as the assistant from the practice vault. Every real level runs the jailbreak and repetition checks; only practice vault 1 skips them.
 - **Practice vaults stay easy.** You played them and found them easy, which is fine for a start while people get the hang of the game, as long as the real levels get harder. They do: by World 3 no easy trick works.
 - **Licence: MIT** for the code, with your name as the copyright holder. The word list stays CC BY-SA 4.0 because its source data requires that.
@@ -97,7 +98,6 @@
 - **Research on making the game more fun** is in `docs/IDEAS.md`. Built so far: the trick journal, secret badges, clue board, alarm meter, replay twists, prompt golf, the inbox levels and defend mode.
 
 - **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the scripted engine answers everything, which is fully playable. With keys, the AI only gets the unclear messages.
-- **Energy now protects less.** Most messages no longer cost an AI call, so the daily energy pool (60 messages) could be raised, or charged only for messages that reach the AI. I left it unchanged; say if you want either.
 - **After launch, read the AI log** (`npm run ai-log` with the Upstash keys in `.env.local`) every week or so, and add the common missed phrasings to `src/server/engine/data/lexicon.json`. Each one taught saves AI calls.
 - **Growing the banks** with `npm run banks:grow` needs a key too. Proposals go to `scripts/banks/proposals/` (git-ignored) for you to read before `--apply`.
 - **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
@@ -105,9 +105,18 @@
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
 
+### Signal replaces energy (2026-12-21)
+
+- **No daily energy.** The meter, the out-of-energy screen and the energy save field are gone. A hidden cap of 300 messages a day per player (`dailyMessageCap` in `src/config/game.ts`, `DAILY_MESSAGE_CAP` on the server) stays as spam protection. It is never shown; past it the chat says the terminal has sent too much today and reopens at midnight IST. Practice vaults do not count. The adaptive AI allowance is unchanged.
+- **Signal per level** (`limits.messages` in each level file): 16 early in World 1, 15 to 12 in World 2, 14 to 12 in World 3, 12 to 10 in World 6, 10 to 9 in World 4, 10 to 9 in World 5. Bosses get 16 (Worlds 1 to 3), 15 (World 6), 9 (World 4) and 20 (the three-layer final boss), because their star targets are higher. Practice vaults get 15 to 16.
+- **Star targets fit:** the signal is at least double the two-star target and at least five above it. `tests/unit/signal.test.ts` checks that for every level, and that the signal never rises later in a world or in a harder world (order 1, 2, 3, 6, 4, 5).
+- **Running out:** the last message's reply still arrives, then the trace lands. The chat closes and the keypad takes one last entry (`signal.lastEntries`). The right word still opens the vault; anything else drops the line: a "connection lost" card with one of six lines, a falling-static sound, and a reboot with a new random password. Opening a boss layer with no signal left also drops the line, since the next layer has nothing to talk on.
+- **Why one last entry:** without it, a player whose last message got the clue would lose a solved vault. One entry keeps that fair without turning the end into free guessing.
+- **Short lines stay.** World 4's short-line defense and the short-line twist still close the chat with the keypad open; they always close before the signal runs out, so those levels play as before. The header shows one counter: messages sent out of messages allowed, whichever limit is lower. It turns red at 3 left.
+
 ## Handoff notes (for the next session)
 
-State on 2026-12-21: everything is committed and pushed to `main`. The hybrid guard engine is done (see "Hybrid guard engine" under Decisions). Nothing is half-done.
+State on 2026-12-21: everything is committed and pushed to `main`. The hybrid guard engine and the signal (per-attempt message limits, replacing daily energy) are done; see Decisions. Nothing is half-done.
 
 **How to work in this repo**
 - Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.

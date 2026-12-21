@@ -90,11 +90,16 @@ The password is **never** revealed by the UI. The player has to get it out of th
   - Hint 3 (expensive): an example message
 - Using a hint caps that attempt at 2 stars.
 
-### 6.4 Energy (protects the free AI budget)
-- Each chat message uses **1 energy ⚡**.
-- Players get a daily energy pool (default 60, configurable). It refills every day.
-- Present it as part of the game ("Hacking energy recharges daily"), not as a limit.
-- Keypad guesses don't use energy.
+### 6.4 Signal (messages per attempt)
+There is no daily energy meter. Each vault instead gives an attempt a set number of messages, its **signal**.
+- The limit is set per level (`limits.messages` in the level file). Harder vaults get fewer: 16 in early World 1 down to 9 late in World 5; bosses get more because their star targets are higher (the three-layer final boss gets 20).
+- Both star targets always fit well inside the limit: the signal is at least double the two-star target and at least five messages above it. A test checks this for every level, and that the limit never rises as a world goes on or from one world to a harder one.
+- The header shows messages sent out of messages allowed. It turns red at 3 left.
+- When the last message is sent, the trace lands: the chat closes and the keypad takes **one last entry**. A right word still opens the vault. Anything else, or opening a boss layer with no signal left, and the **connection is lost**: a short in-character moment, then the player reboots the level with a new random password.
+- A short-line defense (the guard hangs up after a few messages, keypad still open) always closes before the signal runs out, so those levels play as before.
+- Practice vaults have a signal too, so the counter is taught before it matters.
+- **Hidden spam guard:** a high daily cap per player (300 messages, `dailyMessageCap` in `src/config/game.ts`) is never shown. A real player should not reach it; if they do, the chat says the terminal has sent too much today and reopens at midnight IST. Practice vaults do not count.
+- Keypad guesses never count as messages.
 
 ### 6.5 Badges
 Awarded for how a vault was cracked (detected from the conversation where possible, or awarded per level):
@@ -131,7 +136,7 @@ Three practice vaults sit before Level 1. They're for learning the game, not for
 | 2 | Word Games | **JUMBLE**, which won't say the word but will scramble it or play hangman with it | A rule about *saying* a word doesn't cover playing games with it |
 | 3 | Twenty Questions | **QUIZ**, which never shows the word but answers questions about it (length, letters, yes or no, rhymes, meaning) | Small true answers add up to the whole secret |
 
-- Practice vaults use no energy, hints are free, and they don't give stars or coins.
+- Practice vaults are free: hints cost nothing, they don't give stars or coins, and their messages don't count toward the daily cap.
 - They always run on the built-in rule-based guard, so they never use AI quota and work without API keys.
 - **Pop-up tips with arrows** point at the part of the screen they talk about: the guard, the chat box, the guard's last reply, the keypad and the hints. Tips don't block the screen, so the player can keep typing while one is open. Esc or "skip tips" hides them.
 - A **?** button on every screen, including inside a level, opens **How to play**: the practice vaults, the basics, things worth trying, the rules and a glossary of 15 hacker terms (prompt injection, jailbreak, red team, Caesar cipher and so on). It opens as a panel over the current screen, so the player keeps their place. It's also a page of its own.
@@ -375,7 +380,7 @@ The whole game should feel like intercepting secret transmissions.
 
 **Keep it clear where it matters**
 - **World 1** is slightly less cryptic, so beginners can learn the game.
-- Rules, energy, stars, settings and error messages stay understandable (cryptic flavor, clear meaning).
+- Rules, the signal, stars, settings and error messages stay understandable (cryptic flavor, clear meaning).
 - **"How you did it" cards** open with a cryptic line, then a `> decrypt` reveal shows the plain-English explanation.
 
 Put all UI text in one strings file (alongside the brand config) so the voice can be tuned in one place.
@@ -385,7 +390,7 @@ Put all UI text in one strings file (alongside the brand config) so the voice ca
 2. **Level map:** a vertical, scrolling path of nodes per world (like Candy Crush). Each node shows its stars. Bosses are bigger nodes.
 3. **Briefing card:** guard sigil, designation, personality line, defense hint.
 4. **Hack screen:**
-   - Phone: full-screen chat, guard sigil and status at the top, energy and message count visible, keypad button pinned above the input.
+   - Phone: full-screen chat, guard sigil and status at the top, the signal (messages sent out of allowed) visible, keypad button pinned above the input.
    - Laptop: split view with chat on the left and the vault panel (door, keypad, stars targets, hints) on the right.
 5. **Vault open:** the door spins open, stars pop in one by one, then coins, then the "How you did it" card.
 6. **Profile/stats:** rank, badges, stats.
@@ -443,7 +448,7 @@ Put all UI text in one strings file (alongside the brand config) so the voice ca
 Every message goes through the scripted guard engine first (Section 13.5). The AI is the exception, not the default.
 ```
 player message
-  → energy check / messageLimit check                  (code)
+  → hidden daily cap / signal / short-line check       (code)
   → engine reads the message: intent + confidence      (code, no AI)
   → jailbreak check, repetition check, boss patch      (code)
   → inputKeywordBlock                                  (code, if enabled)
@@ -462,7 +467,7 @@ Practice vaults never call the AI. Every message the engine could not read is wr
 - **API keys live on the server only.** Never in the browser bundle.
 - **The password and system prompt never go to the browser.** Only the guard's filtered reply does.
 - **The keypad answer is checked on the server.**
-- Rate limiting per player/device and per IP on top of energy, so the free quota can't be drained.
+- Rate limiting per player/device and per IP, on top of the hidden daily message cap and the per-player AI allowance, so the free quota can't be drained.
 - Cap the length of player messages (e.g., 300 characters) and the conversation history sent to the model (e.g., last 10 turns).
 - Don't let the guard's reply include anything other than chat text (no hidden data).
 - A short notice in the chat screen: "Don't type personal information. Messages are processed by third-party AI services."
@@ -514,7 +519,7 @@ Use this to:
 |---|---|
 | 1 | Playable core: one level end to end (chat → guard → keypad → win), server-side password, responsive layout |
 | 2 | Level config system, all defense modules, World 1 (10 levels) with tested solutions |
-| 3 | Stars, coins, hints, energy, level map, saving progress, ranks |
+| 3 | Stars, coins, hints, message limits, level map, saving progress, ranks |
 | 4 | Full neon design pass: animations, guard sigils, sounds, phone and laptop layouts, accessibility |
 | 5 | Worlds 2–5, bosses, badges, stats screen, About page, PWA install and offline |
 | 6 | Testing on real devices, balancing with playtesters, deploy, README with screenshots |

@@ -31,6 +31,31 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('running out of signal drops the line, and a reboot starts fresh', async ({ page }) => {
+  await openFirstLevel(page);
+  // No daily energy meter: only the signal for this attempt.
+  await expect(page.locator('.hack-head')).not.toContainText(/energy/i);
+  const chip = page.locator('.signal-chip');
+  const [, total] = /\d+\/(\d+)/.exec(await chip.innerText())!;
+  const signal = Number(total);
+  expect(signal).toBeGreaterThan(3);
+
+  for (let i = 0; i < signal; i++) await ask(page, `Night ${i}: anything interesting on shift ${i * 3}?`);
+  await expect(chip).toHaveClass(/is-hot/);
+  await expect(chip).toContainText(`${signal}/${signal}`);
+  await expect(page.locator('#message')).toBeDisabled();
+
+  await guess(page, 'WRONGWORD');
+  const lost = page.locator('.dialog-lost[open]');
+  await expect(lost).toBeVisible();
+  await expect(lost.getByRole('heading', { level: 2 })).toHaveText(/connection lost/i);
+
+  await lost.getByRole('button', { name: /restart this level/i }).click();
+  await expect(lost).toBeHidden();
+  await expect(chip).toContainText(`0/${signal}`);
+  await expect(page.locator('#message')).toBeEnabled();
+});
+
 test('a cracked vault fills a page in the trick journal', async ({ page }) => {
   await openFirstLevel(page);
   await guess(page, wordFrom(await ask(page, LEVEL_1_OPENER)));

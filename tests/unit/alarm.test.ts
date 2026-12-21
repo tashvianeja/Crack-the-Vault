@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 process.env.AI_FORCE_MOCK = 'true';
 process.env.DISABLE_RATE_LIMITS = 'true';
-process.env.ENERGY_PER_DAY = '100000';
+process.env.DAILY_MESSAGE_CAP = '100000';
 
 const { peekAttemptForTests, sendMessage, startAttempt } = await import('@/server/attempt');
 const { getLevel, alarmMax } = await import('@/content/levels');

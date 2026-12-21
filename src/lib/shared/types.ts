@@ -112,6 +112,8 @@ export interface PublicLevel {
   defenses: DefenseId[];
   keypadGuesses: number;
   messageLimit: number | null;
+  /** Signal: messages an attempt may send before the trace lands and the line drops. */
+  signal: number;
   stars: { two: number; three: number; bonus: string | null };
   phases: number;
   /** A practice vault: free to play, no stars or coins. */
@@ -131,18 +133,13 @@ export interface PublicLevel {
 export type TwistId = 'questions' | 'oneGuess' | 'mirror' | 'shortLine';
 export const TWIST_IDS: TwistId[] = ['questions', 'oneGuess', 'mirror', 'shortLine'];
 
-export interface EnergyState {
-  left: number;
-  max: number;
-  resetsAt: string;
-}
-
 export type ApiErrorCode =
   | 'bad_request'
   | 'not_found'
   | 'expired'
   | 'forbidden'
-  | 'no_energy'
+  | 'daily_cap'
+  | 'lost'
   | 'rate_limited'
   | 'budget'
   | 'providers_down'
@@ -159,16 +156,16 @@ export interface ApiError {
 }
 
 export interface SessionResponse {
-  energy: EnergyState;
   mode: 'mock' | 'live';
 }
 
 export interface StartResponse {
   attemptId: string;
   intro: string;
-  energy: EnergyState;
   keypadGuesses: number;
   messageLimit: number | null;
+  /** Signal: messages this attempt may send before the trace lands. */
+  signal: number;
   phase: number;
   phases: number;
   mode: 'mock' | 'live';
@@ -193,9 +190,13 @@ export interface MessageResponse {
   notices: string[];
   mood: Mood;
   messagesUsed: number;
-  messagesLeft: number | null;
-  energy: EnergyState;
+  /** Messages left before the chat closes, from every limit in play (signal, short line, twist). */
+  messagesLeft: number;
+  /** Signal left in this attempt. */
+  signalLeft: number;
   chatLocked: boolean;
+  /** The signal ran out with this message: one last keypad entry, then the line drops. */
+  traced: boolean;
   /** A secret badge this message just earned. */
   secret: SecretId | null;
   /** The alarm after this message; null where the level has none. */
@@ -244,6 +245,8 @@ export interface GuessResponse {
   correct: boolean;
   guessesLeft: number;
   sealed: boolean;
+  /** The trace landed: the connection dropped and this attempt is over. */
+  lost: boolean;
   phaseAdvanced: PhaseAdvance | null;
   result: WinResult | null;
 }

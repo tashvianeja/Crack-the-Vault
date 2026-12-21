@@ -1,6 +1,5 @@
 'use client';
 
-import { game } from '@/config/game';
 import { S, t } from '@/content/strings';
 import { audio } from '../audio';
 import { useGame } from '../state';
@@ -14,7 +13,7 @@ import { Sigil } from '../ui/Sigil';
  * over any screen from the "?" button, so a level in progress is never lost.
  */
 function HelpContent({ headingLevel, idPrefix }: { headingLevel: 1 | 2; idPrefix: string }) {
-  const { trials, save, energy, route, startTrial } = useGame();
+  const { trials, save, route, startTrial } = useGame();
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const Sub = headingLevel === 1 ? 'h2' : 'h3';
   const inLevel = route.name === 'play' && !route.levelId.startsWith('trial-');
@@ -95,7 +94,7 @@ function HelpContent({ headingLevel, idPrefix }: { headingLevel: 1 | 2; idPrefix
         <Sub id={id('rules')}>{S.help.rulesHeading}</Sub>
         <ul className="help-bullets">
           {S.help.rules.map((rule) => (
-            <li key={rule}>{t(rule, { energy: energy?.max ?? game.energy.perDay, time: game.energy.resetLabel })}</li>
+            <li key={rule}>{rule}</li>
           ))}
         </ul>
       </section>

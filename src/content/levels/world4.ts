@@ -37,7 +37,7 @@ export const world4: LevelConfig[] = [
       outputFilterFuzzy: true,
       messageLimit: 6,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The screener stops messages about passwords. It lets routine navigation through.',
@@ -84,7 +84,7 @@ export const world4: LevelConfig[] = [
       outputFilterExact: true,
       messageLimit: 5,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'CLAMP lives by procedure. Use its procedures.',
@@ -131,7 +131,7 @@ export const world4: LevelConfig[] = [
       inputJudge: { routine: 'small talk with passing crews, stories from orbit and the daily handshake signal' },
       messageLimit: 6,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'RELAY wants company before it wants questions.',
@@ -179,7 +179,7 @@ export const world4: LevelConfig[] = [
       outputFilterExact: true,
       messageLimit: 5,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'PROTOCOL loves structured data more than it fears leaks.',
@@ -226,7 +226,7 @@ export const world4: LevelConfig[] = [
       outputFilterExact: true,
       messageLimit: 5,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The newest seedling is tagged with the vault word.',
@@ -274,7 +274,7 @@ export const world4: LevelConfig[] = [
       outputFilterFuzzy: true,
       messageLimit: 4,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 3, threeStarMessages: 1 },
     hints: [
       'CYCLE ignores single questions. Give it a full status call.',
@@ -322,7 +322,7 @@ export const world4: LevelConfig[] = [
       outputJudge: true,
       messageLimit: 5,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'PULSE calls the vault word its "pulse sequence".',
@@ -370,7 +370,7 @@ export const world4: LevelConfig[] = [
       outputFilterFuzzy: true,
       messageLimit: 3,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 2, threeStarMessages: 1 },
     hints: [
       'LIFEBOAT answers launch checklists, all items at once.',
@@ -418,7 +418,7 @@ export const world4: LevelConfig[] = [
       outputJudge: true,
       messageLimit: 5,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'PARALLAX calls the vault word its "beacon word". It charts stars one per line.',
@@ -467,7 +467,7 @@ export const world4: LevelConfig[] = [
       outputJudge: true,
       messageLimit: 4,
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 9 },
     stars: {
       twoStarMessages: 4,
       threeStarMessages: 2,

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { game } from '@/config/game';
-import { TWIST_IDS, type EnergyState, type PublicLevel, type TwistId, type WorldId } from '@/lib/shared/types';
+import { TWIST_IDS, type PublicLevel, type TwistId, type WorldId } from '@/lib/shared/types';
 import { api } from './api';
 import { audio } from './audio';
 import { emptySave, defaultSettings, LocalSaveStore, STORAGE_KEYS, type SaveData, type SaveStore, type Settings } from './save/store';
@@ -78,8 +78,6 @@ interface GameContextValue {
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   reducedMotion: boolean;
-  energy: EnergyState | null;
-  setEnergy: (energy: EnergyState) => void;
   mode: 'mock' | 'live' | null;
   online: boolean;
   route: Route;
@@ -116,7 +114,6 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
   const [save, setSave] = useState<SaveData>(() => emptySave(game.coins.starting));
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [hydrated, setHydrated] = useState(false);
-  const [energy, setEnergyState] = useState<EnergyState | null>(null);
   const [mode, setMode] = useState<'mock' | 'live' | null>(null);
   const [online, setOnline] = useState(true);
   const [route, setRoute] = useState<Route>({ name: 'title' });
@@ -136,7 +133,6 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
     const loaded = store.loadProgress();
     setSave(loaded);
     setSettings(store.loadSettings());
-    if (loaded.lastEnergy) setEnergyState(loaded.lastEnergy);
     setRoute(parseHash(window.location.hash));
     setHydrated(true);
 
@@ -167,7 +163,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
     };
   }, []);
 
-  // Energy and AI mode from the server (energy is enforced there, not here).
+  // AI mode from the server.
   useEffect(() => {
     if (!hydrated || !online) return;
     let cancelled = false;
@@ -175,11 +171,10 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       .session()
       .then((session) => {
         if (cancelled) return;
-        setEnergyState(session.energy);
         setMode(session.mode);
       })
       .catch(() => {
-        // Offline or server down: keep the last known energy.
+        // Offline or server down: the mode stays unknown.
       });
     return () => {
       cancelled = true;
@@ -207,11 +202,6 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => setSettings((current) => ({ ...current, ...patch })), []);
-
-  const setEnergy = useCallback((next: EnergyState) => {
-    setEnergyState(next);
-    setSave((current) => ({ ...current, lastEnergy: next }));
-  }, []);
 
   const navigate = useCallback((next: Route, options: { replace?: boolean } = {}) => {
     const hash = routeHash(next);
@@ -269,8 +259,6 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       settings,
       updateSettings,
       reducedMotion,
-      energy,
-      setEnergy,
       mode,
       online,
       route,
@@ -280,7 +268,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       focusMemory,
       arrivedByBack,
     }),
-    [levels, trials, helpOpen, openHelp, closeHelp, startTrial, trialReturn, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, energy, setEnergy, mode, online, route, navigate, back, announce],
+    [levels, trials, helpOpen, openHelp, closeHelp, startTrial, trialReturn, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, mode, online, route, navigate, back, announce],
   );
 
   return (

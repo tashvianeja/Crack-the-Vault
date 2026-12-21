@@ -22,15 +22,15 @@ web
 
 ## Operating Context
 
-(from the design doc) Installable PWA on Android, iPhone, iPad, Windows, macOS, Linux and ChromeOS. Chrome, Safari, Edge and Firefox. Guest play with progress saved on the device. Free AI tiers and free hosting (₹0/month), so energy (60 messages a day) protects the AI budget.
+(from the design doc) Installable PWA on Android, iPhone, iPad, Windows, macOS, Linux and ChromeOS. Chrome, Safari, Edge and Firefox. Guest play with progress saved on the device. Free AI tiers and free hosting (₹0/month), so the scripted guard engine answers most messages and AI calls are rationed (per-attempt message limits, a hidden daily cap, an adaptive per-player AI allowance).
 
 ## Capabilities and Constraints
 
-(from the design doc) 50 levels in 5 worlds (clients), with a boss at level 10 of each. Stars (max 3 per level), coins, three hints per level, energy, badges, ranks (Rookie to Legend), "How you did it" cards. No characters or faces anywhere: guards are abstract glowing sigils that react to the conversation. Passwords, prompts and keys never reach the browser. Names must change from one config file.
+(from the design doc) 50 levels in 5 worlds (clients), with a boss at level 10 of each. Stars (max 3 per level), coins, three hints per level, a message limit per attempt, badges, ranks (Rookie to Legend), "How you did it" cards. No characters or faces anywhere: guards are abstract glowing sigils that react to the conversation. Passwords, prompts and keys never reach the browser. Names must change from one config file.
 
 ## Brand Commitments
 
-(from the design doc) Working title "Crack the Vault", set only in `src/config/brand.ts`. Voice: cryptic, terminal-like transmissions with dry humor; World 1 slightly gentler; rules, energy, stars, settings and errors stay plainly understandable. Visual style pinned in the design doc's Section 11: sleek hacker neon on near-black navy, cyan primary, magenta accent, lime for success, red for denied, a clean sans-serif for UI, a monospace terminal face for chat and keypad, soft glow, scanlines, a light grid, a little glitch on "denied", and one accent per world.
+(from the design doc) Working title "Crack the Vault", set only in `src/config/brand.ts`. Voice: cryptic, terminal-like transmissions with dry humor; World 1 slightly gentler; rules, the message limit, stars, settings and errors stay plainly understandable. Visual style pinned in the design doc's Section 11: sleek hacker neon on near-black navy, cyan primary, magenta accent, lime for success, red for denied, a clean sans-serif for UI, a monospace terminal face for chat and keypad, soft glow, scanlines, a light grid, a little glitch on "denied", and one accent per world.
 
 ## Evidence on Hand
 

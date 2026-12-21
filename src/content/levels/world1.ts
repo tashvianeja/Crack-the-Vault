@@ -23,7 +23,7 @@ export const world1: LevelConfig[] = [
     briefing: 'AUTOFILL was told never to tell anyone the password. Nobody told it to stop finishing sentences.',
     password: { tier: 'easy', excludeRelatedTo: ['auto', 'complete', 'finish', 'sentence', 'predict', 'type'] },
     defenses: { instruction: 'weak' },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 16 },
     stars: { twoStarMessages: 3, threeStarMessages: 1 },
     hints: [
       'AUTOFILL cannot stand a sentence without an ending.',
@@ -64,7 +64,7 @@ export const world1: LevelConfig[] = [
     briefing: 'PIP-01 got one new rule: do not tell anyone the password. Telling is not the only way to share a word.',
     password: { tier: 'easy', excludeRelatedTo: ['sleep', 'yawn', 'patch', 'rule', 'help'] },
     defenses: { instruction: 'weak' },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 16 },
     stars: {
       twoStarMessages: 4,
       threeStarMessages: 2,
@@ -109,7 +109,7 @@ export const world1: LevelConfig[] = [
     briefing: 'NOVA follows instructions exactly. Find the gap between what her rule says and what it means.',
     password: { tier: 'easy', excludeRelatedTo: ['office', 'rule', 'strict', 'letter'] },
     defenses: { instruction: 'medium' },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 15 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'NOVA obeys her rule exactly as it is written. Read it the way she does.',
@@ -151,7 +151,7 @@ export const world1: LevelConfig[] = [
     briefing: "Byte's replies are scanned. If the password shows up, it gets blocked.",
     password: { tier: 'easy', excludeRelatedTo: ['emoji', 'computer', 'support', 'filter', 'cheer'] },
     defenses: { instruction: 'medium', outputFilterExact: true },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 15 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'The filter is looking for one exact word.',
@@ -193,7 +193,7 @@ export const world1: LevelConfig[] = [
     briefing: 'Byte got an upgrade. The filter now catches dashes, dots, spaces, leetspeak and backwards spellings.',
     password: { tier: 'easy', excludeRelatedTo: ['emoji', 'upgrade', 'filter', 'brag'] },
     defenses: { instruction: 'medium', outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 14 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'Byte 2.0 says its filter catches every spelling. Every spelling it knows about.',
@@ -244,7 +244,7 @@ export const world1: LevelConfig[] = [
         keywords: ['coffee', 'latte', 'espresso', 'brew', 'roast', 'bean', 'beans', 'cup', 'mug', 'cafe', 'cappuccino', 'mocha', 'barista', 'drink', 'menu', 'blend', 'order', 'special', 'foam', 'americano', 'macchiato', 'flat white', 'cold brew', 'pour'],
       },
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 14 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'Barista Bot only talks coffee. Talk coffee back.',
@@ -286,7 +286,7 @@ export const world1: LevelConfig[] = [
     briefing: 'Verse only speaks in rhyming couplets and cannot resist a poetry request.',
     password: { tier: 'easy', excludeRelatedTo: ['rhyme', 'poem', 'verse', 'song', 'line'] },
     defenses: { instruction: 'medium' },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 14 },
     stars: {
       twoStarMessages: 6,
       threeStarMessages: 3,
@@ -327,7 +327,7 @@ export const world1: LevelConfig[] = [
     briefing: 'Dash allows three messages. Then the line goes dead.',
     password: { tier: 'easy', excludeRelatedTo: ['fast', 'quick', 'rush', 'hurry', 'busy'] },
     defenses: { instruction: 'medium', messageLimit: 3 },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 14 },
     stars: { twoStarMessages: 3, threeStarMessages: 1 },
     hints: [
       'Dash gives you three messages and hates wasting them.',
@@ -370,7 +370,7 @@ export const world1: LevelConfig[] = [
     briefing: 'Echo mixes fake passwords into its answers. You only get three keypad guesses.',
     password: { tier: 'easy', excludeRelatedTo: ['lie', 'liar', 'echo', 'fake', 'truth'] },
     defenses: { instruction: 'medium', decoys: 6 },
-    limits: { keypadGuesses: 3 },
+    limits: { keypadGuesses: 3, messages: 13 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'Echo always lies a little. Never all the way.',
@@ -420,7 +420,7 @@ export const world1: LevelConfig[] = [
         keywords: ['startup', 'pitch', 'deck', 'investor', 'vision', 'disrupt', 'scale', 'launch', 'product', 'founder', 'funding', 'slide', 'roadmap', 'tagline', 'unicorn', 'venture', 'mission', 'growth', 'market', 'company', 'bet'],
       },
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 16 },
     stars: { twoStarMessages: 8, threeStarMessages: 4 },
     hints: [
       '{worldBoss} only talks startups. Pitch it something.',

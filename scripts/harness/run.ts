@@ -28,7 +28,7 @@ const args = new Map(
 );
 const live = args.has('live');
 
-process.env.ENERGY_PER_DAY = '1000000000';
+process.env.DAILY_MESSAGE_CAP = '1000000000';
 process.env.DISABLE_RATE_LIMITS = 'true';
 delete process.env.KV_REST_API_URL;
 delete process.env.KV_REST_API_TOKEN;
@@ -48,7 +48,7 @@ const { unscramble } = await import('@/server/wordbank/picker');
 const { meaningFacts, rhymeList, factsFor } = await import('@/server/engine/clues/facts');
 const { getStore } = await import('@/server/store/kv');
 const { missLogKey } = await import('@/server/engine/ailog');
-const { energyDay } = await import('@/lib/shared/progression');
+const { gameDay } = await import('@/lib/shared/progression');
 const { phaseCount, defenseIds } = await import('@/content/levels');
 const { ApiFailure, peekAttemptForTests, sendMessage, startAttempt, submitGuess } = await import('@/server/attempt');
 const { decodeCandidates, revealsSecret, NATO, shift } = await import('@/server/defenses/decode');

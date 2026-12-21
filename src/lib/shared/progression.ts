@@ -44,10 +44,10 @@ export function coinsForNewStars(previousBest: number, stars: number): number {
   return Math.max(0, stars - previousBest) * game.coins.perNewStar;
 }
 
-/** Day key and next reset for the daily energy refill (midnight in the configured zone). */
-export function energyDay(now: Date = new Date()): { dayKey: string; resetsAt: Date } {
+/** Day key and next reset for the game day (midnight in the configured zone). Daily counters key on it. */
+export function gameDay(now: Date = new Date()): { dayKey: string; resetsAt: Date } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: game.energy.resetTimeZone,
+    timeZone: game.day.resetTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

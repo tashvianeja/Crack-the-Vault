@@ -161,7 +161,7 @@ Fit: the hack screen already counts messages; counting characters is a sum. Show
 
 From World 4 on, every blocked message raises an alarm bar. When it fills, the guard rotates the password and the bar resets, so any clues you collected are now useless. Careful players keep it low.
 
-Why: it gives the late game tension and a stealth feel, and makes getting blocked cost something without touching energy. Real systems watch for repeated probing too.
+Why: it gives the late game tension and a stealth feel, and makes getting blocked cost something beyond the message itself. Real systems watch for repeated probing too.
 
 Fit: password rotation already exists for bosses (`passwordRotation`), and the hack screen counts blocked messages. The trigger changes from "every N messages" to "after N blocks".
 
@@ -217,7 +217,7 @@ Watch out: each week's patch has to leave the vault winnable. The harness can ch
 
 ## What to avoid
 
-- Loot boxes, random rewards bought with anything, or paid energy refills.
+- Loot boxes, random rewards bought with anything, or paid refills of messages or attempts.
 - Login bonuses or streaks that punish a missed day. If there is a streak, count total days played, or allow missed days without losing it.
 - Open chat or direct messages between players.
 - Real names, ages, emails or school names from players under 18.

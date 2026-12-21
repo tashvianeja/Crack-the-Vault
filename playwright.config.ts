@@ -31,7 +31,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { AI_FORCE_MOCK: 'true', DISABLE_RATE_LIMITS: 'true', ENERGY_PER_DAY: '100000' },
+    env: { AI_FORCE_MOCK: 'true', DISABLE_RATE_LIMITS: 'true', DAILY_MESSAGE_CAP: '100000' },
   },
   projects: [
     { name: 'chromium-laptop', use: { ...devices['Desktop Chrome'], viewport: laptop } },

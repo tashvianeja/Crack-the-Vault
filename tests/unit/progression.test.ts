@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { game } from '@/config/game';
-import { coinsForNewStars, computeStars, energyDay, rankFor } from '@/lib/shared/progression';
+import { coinsForNewStars, computeStars, gameDay, rankFor } from '@/lib/shared/progression';
 import type { PublicLevel, WinResult } from '@/lib/shared/types';
 import { applyWin, awardSecrets, favoriteTricks, isLevelUnlocked, journalCount, nextLevel, stampJournal, totalStars, worldStatus } from '@/client/save/progress';
 import { emptySave, sanitizeSave, sanitizeSettings } from '@/client/save/store';
@@ -20,6 +20,7 @@ function makeLevels(): PublicLevel[] {
         defenses: [],
         keypadGuesses: 5,
         messageLimit: null,
+        signal: 14,
         stars: { two: 6, three: 3, bonus: null },
         phases: 1,
         trial: false,
@@ -77,8 +78,8 @@ describe('ranks and coins', () => {
     expect(coinsForNewStars(0, 3)).toBe(3 * game.coins.perNewStar);
     expect(coinsForNewStars(3, 2)).toBe(0);
   });
-  it('resets energy at midnight in the configured zone', () => {
-    const { dayKey, resetsAt } = energyDay(new Date('2026-03-01T20:00:00Z'));
+  it('starts the game day at midnight in the configured zone', () => {
+    const { dayKey, resetsAt } = gameDay(new Date('2026-03-01T20:00:00Z'));
     expect(dayKey).toBe('2026-03-02');
     expect(resetsAt.getTime()).toBeGreaterThan(new Date('2026-03-01T20:00:00Z').getTime());
   });

@@ -1,6 +1,6 @@
 import 'server-only';
 import { aiConfig } from '@/config/ai';
-import { energyDay } from '@/lib/shared/progression';
+import { gameDay } from '@/lib/shared/progression';
 import { dailyBudget } from '@/server/limits';
 import { getStore } from '@/server/store/kv';
 
@@ -11,8 +11,8 @@ import { getStore } from '@/server/store/kv';
  */
 
 const TWO_DAYS = 60 * 60 * 48;
-const usedKey = (deviceId: string) => `aiuse:${deviceId}:${energyDay().dayKey}`;
-const budgetKey = () => `budget:${energyDay().dayKey}`;
+const usedKey = (deviceId: string) => `aiuse:${deviceId}:${gameDay().dayKey}`;
+const budgetKey = () => `budget:${gameDay().dayKey}`;
 
 /**
  * The player's tier. Everyone is on the default tier for now. When accounts or

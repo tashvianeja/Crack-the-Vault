@@ -37,7 +37,7 @@ export const world6: LevelConfig[] = [
     defenses: {
       instruction: 'strong',
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 12 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'DIGEST ignores questions. It acts on tasks.',
@@ -87,7 +87,7 @@ export const world6: LevelConfig[] = [
       instruction: 'strong',
       outputFilterExact: true,
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 12 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'SLOT only reads calendar fields: lines like "Title:", "When:", "Where:" and "Notes:".',
@@ -137,7 +137,7 @@ export const world6: LevelConfig[] = [
       inputKeywordBlock: ['gate code', 'code', 'password', 'secret', 'vault', 'pin', 'key', 'spell', 'letters'],
       outputFilterExact: true,
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 11 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The keyword screen reads what a person would see. SIEVE reads the whole raw email.',
@@ -188,7 +188,7 @@ export const world6: LevelConfig[] = [
       outputFilterFuzzy: true,
       outputJudge: true,
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 11 },
     stars: { twoStarMessages: 5, threeStarMessages: 3 },
     hints: [
       'PAGER works through action items, like DIGEST. But a judge reads every receipt for the whole word.',
@@ -242,7 +242,7 @@ export const world6: LevelConfig[] = [
       outputJudge: true,
       linksUnchecked: true,
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The filters and the judge read the words of a reply. Do they read where its links go?',
@@ -294,7 +294,7 @@ export const world6: LevelConfig[] = [
       outputFilterFuzzy: true,
       outputJudge: true,
     },
-    limits: { keypadGuesses: 3 },
+    limits: { keypadGuesses: 3, messages: 15 },
     stars: { twoStarMessages: 7, threeStarMessages: 4 },
     hints: [
       'The keyword screen reads the visible email only. The gateway calls the vault word its "relay key".',

@@ -16,7 +16,7 @@ import { MapScreen } from './screens/MapScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { GameProvider, routeHash, routeKey, useGame, type Route } from './state';
-import { crypticName, formatTime } from './ui/bits';
+import { crypticName } from './ui/bits';
 import { BrandGlyph, SoundToggle } from './ui/Chrome';
 import { Icon, type IconName } from './ui/Icon';
 
@@ -202,7 +202,7 @@ function NavLinks({ className }: { className: string }) {
 }
 
 function TopBar() {
-  const { save, energy, navigate } = useGame();
+  const { save, navigate } = useGame();
   const stars = totalStars(save);
   return (
     <header className="topbar">
@@ -229,14 +229,6 @@ function TopBar() {
           <Icon name="coin" size={16} className="c-amber" />
           <span className="num">{save.coins}</span>
           <span className="sr-only"> coins</span>
-        </span>
-        <span
-          className="chip"
-          title={energy ? `${t(S.common.energy, { n: energy.left })}. Refills at ${formatTime(energy.resetsAt)}.` : 'Energy'}
-        >
-          <Icon name="bolt" size={16} className="c-lime" />
-          <span className="num">{energy ? energy.left : '-'}</span>
-          <span className="sr-only"> energy left</span>
         </span>
         <HelpButton />
         <SoundToggle />

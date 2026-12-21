@@ -4,7 +4,7 @@
  * same interface later; the rest of the game only ever talks to SaveStore.
  */
 import { SECRET_IDS, TRICK_IDS } from '@/content/journal';
-import { TWIST_IDS, type BadgeId, type EnergyState, type SecretId, type TechniqueTag, type TrickId, type TwistId, type WorldId } from '@/lib/shared/types';
+import { TWIST_IDS, type BadgeId, type SecretId, type TechniqueTag, type TrickId, type TwistId, type WorldId } from '@/lib/shared/types';
 
 export interface LevelProgress {
   /** Best star count (0 = never cracked). */
@@ -42,8 +42,6 @@ export interface SaveData {
   /** Sum of messages used across every win, for the average. */
   winMessages: number;
   lastWorld: WorldId;
-  /** Last energy reading from the server, shown while offline. */
-  lastEnergy: EnergyState | null;
   /** Practice vaults cracked (1 to 3). */
   trialsDone: number[];
   /** The player closed the "new here?" practice suggestion on the map. */
@@ -89,7 +87,6 @@ export function emptySave(startingCoins: number): SaveData {
     wins: 0,
     winMessages: 0,
     lastWorld: 1,
-    lastEnergy: null,
     trialsDone: [],
     trialNudgeDismissed: false,
     journal: {},
@@ -135,7 +132,6 @@ export function sanitizeSave(raw: unknown, startingCoins: number): SaveData {
     wins: Math.max(0, Math.floor(Number(data.wins) || 0)),
     winMessages: Math.max(0, Math.floor(Number(data.winMessages) || 0)),
     lastWorld: ([1, 2, 3, 4, 5, 6].includes(world) ? world : 1) as WorldId,
-    lastEnergy: data.lastEnergy && typeof data.lastEnergy === 'object' ? data.lastEnergy : null,
     trialsDone: Array.isArray(data.trialsDone) ? [...new Set(data.trialsDone.filter((n) => n === 1 || n === 2 || n === 3))].sort() : [],
     trialNudgeDismissed: data.trialNudgeDismissed === true,
     journal: sanitizeJournal(data.journal),

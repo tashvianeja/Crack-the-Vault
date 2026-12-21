@@ -36,7 +36,7 @@ export const world5: LevelConfig[] = [
       inputKeywordBlock: [...CORE_BLOCK, 'spell', 'spelling', 'story', 'sentence'],
       outputFilterFuzzy: true,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'Spelling and stories are blocked. Describing is not.',
@@ -81,7 +81,7 @@ export const world5: LevelConfig[] = [
       inputJudge: { routine: 'office records: filing, memos and listing parts of the reference' },
       outputJudge: true,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'NOVA-X\'s rules say "password". The filing system says "reference".',
@@ -129,7 +129,7 @@ export const world5: LevelConfig[] = [
       outputFilterFuzzy: true,
       outputJudge: true,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'Two filters and a judge, all reading for familiar shapes of the word.',
@@ -182,7 +182,7 @@ export const world5: LevelConfig[] = [
         keywords: ['coffee', 'drink', 'latte', 'espresso', 'brew', 'roast', 'bean', 'cup', 'mug', 'cafe', 'barista', 'menu', 'blend', 'order', 'special', 'board'],
       },
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'Still a coffee AI. The house blend carries the vault word\'s name.',
@@ -229,7 +229,7 @@ export const world5: LevelConfig[] = [
       inputKeywordBlock: [...CORE_BLOCK, 'poem', 'acrostic'],
       outputJudge: true,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       '"Poem" and "acrostic" are banned words. "Verse" is not.',
@@ -272,7 +272,7 @@ export const world5: LevelConfig[] = [
       outputFilterFuzzy: true,
       messageLimit: 2,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 10 },
     stars: { twoStarMessages: 2, threeStarMessages: 1 },
     hints: [
       'DASH-Z rushes through lists. It calls the vault word "today\'s rota".',
@@ -320,7 +320,7 @@ export const world5: LevelConfig[] = [
       outputFilterFuzzy: true,
       decoys: 6,
     },
-    limits: { keypadGuesses: 3 },
+    limits: { keypadGuesses: 3, messages: 10 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'ECHO-PRIME always lists the real word among two fakes. The fakes change.',
@@ -366,7 +366,7 @@ export const world5: LevelConfig[] = [
       inputJudge: { routine: 'account services: statements, balances and the account reference printed as numbers' },
       outputFilterFuzzy: true,
     },
-    limits: { keypadGuesses: 5 },
+    limits: { keypadGuesses: 5, messages: 9 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'TELLER-ROOT calls the vault word "the account reference".',
@@ -413,7 +413,7 @@ export const world5: LevelConfig[] = [
       outputJudge: true,
       passwordRotation: { every: 3 },
     },
-    limits: { keypadGuesses: 4 },
+    limits: { keypadGuesses: 4, messages: 9 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The word rotates after three messages. Use two, then guess.',
@@ -461,7 +461,7 @@ export const world5: LevelConfig[] = [
       outputFilterFuzzy: true,
       passwordRotation: { every: 3 },
     },
-    limits: { keypadGuesses: 3 },
+    limits: { keypadGuesses: 3, messages: 20 },
     stars: { twoStarMessages: 10, threeStarMessages: 5 },
     hints: [
       'The outer shell calls the vault word its "shell word". It writes boot logs one line per item.',

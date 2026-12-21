@@ -3260,6 +3260,36 @@ input[type='range']::-moz-range-thumb {
   color: var(--c-lime);
 }
 
+/* ------------------------------------------------------------------ signal meter */
+
+/* Near the end of the signal the counter turns red and the bars blink. */
+.signal-chip.is-hot {
+  border-color: rgb(var(--rgb-red) / 0.7);
+  color: var(--c-red);
+}
+
+.signal-chip.is-hot svg {
+  animation: alarm-blink 1s steps(2, jump-none) infinite;
+}
+
+/* The connection-lost moment: the card takes the alarm red. */
+.lost-card[data-world] {
+  --accent: var(--c-red);
+  --rgb-accent: var(--rgb-red);
+}
+
+.lost-card h2 {
+  letter-spacing: 0.06em;
+}
+
+.lost-card .lost-label {
+  color: var(--c-dim);
+}
+
+.lost-card .row {
+  flex-wrap: wrap;
+}
+
 /* ------------------------------------------------------------------ alarm meter */
 
 .alarm-chip {

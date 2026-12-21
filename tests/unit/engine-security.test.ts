@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 process.env.GROQ_API_KEY = 'gsk_testkeytestkeytestkey0000';
 delete process.env.AI_FORCE_MOCK;
 process.env.DISABLE_RATE_LIMITS = 'true';
-process.env.ENERGY_PER_DAY = '100000';
+process.env.DAILY_MESSAGE_CAP = '100000';
 process.env.AI_LOG_FILE = 'off';
 
 const fake = vi.hoisted(() => ({

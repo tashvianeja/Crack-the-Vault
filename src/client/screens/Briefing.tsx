@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { game } from '@/config/game';
 import { S, t } from '@/content/strings';
 import { TWIST_IDS, type PublicLevel, type TwistId } from '@/lib/shared/types';
 import type { LevelProgress } from '../save/store';
@@ -112,6 +111,9 @@ function BriefingBody({
           <span>
             <Icon name="keypad" size={16} /> {t(S.briefing.guesses, { n: level.keypadGuesses })}
           </span>
+          <span>
+            <Icon name="signal" size={16} /> {t(S.briefing.signal, { n: level.signal })}
+          </span>
           {level.messageLimit ? (
             <span>
               <Icon name="message" size={16} /> {t(S.briefing.messageLimit, { n: level.messageLimit })}
@@ -159,7 +161,7 @@ function BriefingBody({
 
       <footer className="briefing-foot">
         {hasBaseline ? <p className="fine">{S.briefing.baseline}</p> : null}
-        <p className="fine">{t(S.briefing.energyNote, { time: game.energy.resetLabel })}</p>
+        <p className="fine">{S.briefing.signalNote}</p>
         <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
       </footer>
     </article>

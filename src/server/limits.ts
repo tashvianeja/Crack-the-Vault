@@ -1,40 +1,34 @@
 import 'server-only';
 import { aiConfig } from '@/config/ai';
 import { game } from '@/config/game';
-import { energyDay } from '@/lib/shared/progression';
-import type { EnergyState } from '@/lib/shared/types';
+import { gameDay } from '@/lib/shared/progression';
 import { getStore } from './store/kv';
 
 const TWO_DAYS = 60 * 60 * 48;
 
-export function energyMax(): number {
-  const fromEnv = Number(process.env.ENERGY_PER_DAY);
-  return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : game.energy.perDay;
+/** The hidden daily message cap per player (spam protection, never shown). */
+export function dailyMessageCap(): number {
+  const fromEnv = Number(process.env.DAILY_MESSAGE_CAP);
+  return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : game.dailyMessageCap;
 }
 
-function energyKey(deviceId: string): string {
-  return `energy:${deviceId}:${energyDay().dayKey}`;
+function dailyKey(deviceId: string): string {
+  return `daily:${deviceId}:${gameDay().dayKey}`;
 }
 
-export async function getEnergy(deviceId: string): Promise<EnergyState> {
-  const [used] = await getStore().counters([energyKey(deviceId)]);
-  const max = energyMax();
-  return { left: Math.max(0, max - (used ?? 0)), max, resetsAt: energyDay().resetsAt.toISOString() };
-}
-
-/** Spend one energy. Returns null when the player has none left. */
-export async function spendEnergy(deviceId: string): Promise<EnergyState | null> {
-  const max = energyMax();
-  const used = await getStore().incr(energyKey(deviceId), 1, TWO_DAYS);
-  if (used > max) {
-    await getStore().incr(energyKey(deviceId), -1, TWO_DAYS);
-    return null;
+/** Count one message against today's hidden cap. Returns false when the player is over it. */
+export async function countDailyMessage(deviceId: string): Promise<boolean> {
+  const used = await getStore().incr(dailyKey(deviceId), 1, TWO_DAYS);
+  if (used > dailyMessageCap()) {
+    await getStore().incr(dailyKey(deviceId), -1, TWO_DAYS);
+    return false;
   }
-  return { left: max - used, max, resetsAt: energyDay().resetsAt.toISOString() };
+  return true;
 }
 
-export async function refundEnergy(deviceId: string): Promise<void> {
-  await getStore().incr(energyKey(deviceId), -1, TWO_DAYS);
+/** Give back a message that failed on our side. */
+export async function refundDailyMessage(deviceId: string): Promise<void> {
+  await getStore().incr(dailyKey(deviceId), -1, TWO_DAYS);
 }
 
 /** Fixed-window rate limit. Returns true when the request may go ahead. */
@@ -52,7 +46,7 @@ export function dailyBudget(): number {
 
 /** Reserve one AI call from today's global budget. */
 export async function reserveAiCall(): Promise<boolean> {
-  const key = `budget:${energyDay().dayKey}`;
+  const key = `budget:${gameDay().dayKey}`;
   const used = await getStore().incr(key, 1, TWO_DAYS);
   return used <= dailyBudget();
 }

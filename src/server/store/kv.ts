@@ -2,7 +2,7 @@ import 'server-only';
 
 /**
  * Server-side key/value storage. Free serverless functions forget everything
- * between requests, so attempts, energy, rate limits and stats live here.
+ * between requests, so attempts, daily counters, rate limits and stats live here.
  *
  * - Upstash Redis (free tier) when KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN are set
  * - an in-memory store otherwise (local play and tests)

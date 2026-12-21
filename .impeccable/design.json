@@ -190,7 +190,7 @@
       "name": "Readout Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Stars, coins and energy readouts.",
+      "description": "Stars, coins and signal readouts.",
       "html": "<span class=\"ds-chip\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"#FFCB52\"><path d=\"M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z\"/></svg>3</span>",
       "css": ".ds-chip{display:inline-flex;align-items:center;gap:.375rem;min-height:32px;padding:.2rem .6rem;border:1px solid #22324C;background:rgb(6 10 22 / .6);color:#E8F1FF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.875rem;font-variant-numeric:tabular-nums}"
     },
@@ -221,7 +221,7 @@
   ],
   "narrative": {
     "northStar": "The Intercepted Terminal",
-    "overview": "Every screen should feel like a session on a machine you are not supposed to be on. The page is a dark navy console with a faint grid and scanlines, the chat runs in a monospace terminal face, and a single world accent does the glowing. Light is information: an element glows because it is live (the current vault, the guard's sigil, an open door), never to decorate.\n\nThe game is played in short bursts on phones and longer sessions on laptops, so the console never gets in the way of reading. Cryptic voice lives in labels and system lines (`> initiate breach`, `[ VAULT SEALED ]`); rules, energy, stars, settings and errors are always written plainly. There are no characters or faces: guards are abstract glowing sigils that react to the conversation.\n\nRejected on purpose: rounded friendly cards, gradients used as decoration, emoji icons, side-stripe accents, and any flashing effect.",
+    "overview": "Every screen should feel like a session on a machine you are not supposed to be on. The page is a dark navy console with a faint grid and scanlines, the chat runs in a monospace terminal face, and a single world accent does the glowing. Light is information: an element glows because it is live (the current vault, the guard's sigil, an open door), never to decorate.\n\nThe game is played in short bursts on phones and longer sessions on laptops, so the console never gets in the way of reading. Cryptic voice lives in labels and system lines (`> initiate breach`, `[ VAULT SEALED ]`); rules, the signal, stars, settings and errors are always written plainly. There are no characters or faces: guards are abstract glowing sigils that react to the conversation.\n\nRejected on purpose: rounded friendly cards, gradients used as decoration, emoji icons, side-stripe accents, and any flashing effect.",
     "keyCharacteristics": [
       "Near-black navy surfaces with one accent per client (world).",
       "Cut corners instead of rounded corners on every framed element.",
@@ -256,7 +256,7 @@
       "Do set chat, keypad and typed text in JetBrains Mono, and everything else in Chakra Petch.",
       "Do keep every interactive target at 44px or more and keep the 2px Hull White focus outline.",
       "Do animate only `transform` and `opacity`, and check the result with reduced motion on (`data-rm=\"1\"`).",
-      "Do keep rules, energy, settings and error text plain, even where the label around it is cryptic."
+      "Do keep rules, the signal, settings and error text plain, even where the label around it is cryptic."
     ],
     "donts": [
       "Don't add rounded corners, drop shadows or decorative gradients.",

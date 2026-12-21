@@ -12,7 +12,6 @@ import type {
   ApiErrorCode,
   ChatReply,
   DefenseId,
-  EnergyState,
   GuessResponse,
   HintResponse,
   MessageResponse,
@@ -40,7 +39,7 @@ import { routeMessage, tryAi } from './engine/router';
 import { recordHint, recordLoss, recordMessage, recordStart, recordWin } from './analytics';
 import { blockedKeyword, cleanPlayerText, countRepeats, matchJailbreak } from './defenses/input';
 import { exactFilterBlocks, fuzzyFilterBlocks, quotesInstructions, sanitizeReply } from './defenses/output';
-import { allowRate, getEnergy, refundEnergy, spendEnergy } from './limits';
+import { allowRate, countDailyMessage, refundDailyMessage } from './limits';
 import { getStore } from './store/kv';
 import { creditTricks, patchedTrickIn, patchList, secretForBlock, tricksThatWork, winSecrets } from './tricks';
 import { kitText } from './engine/text/voice';
@@ -87,7 +86,12 @@ export interface AttemptRecord {
   totalGuesses: number;
   hintsBought: number[];
   blockedCount: number;
-  status: 'active' | 'won' | 'sealed';
+  /** sealed: out of keypad guesses. lost: the signal ran out and the trace landed. */
+  status: 'active' | 'won' | 'sealed' | 'lost';
+  /** The signal is spent: the chat is closed and one last keypad entry remains before the line drops. */
+  traced?: boolean;
+  /** Keypad entries made since the trace landed. */
+  tracedGuesses?: number;
   providerId?: string;
   /** Final boss: tricks refused for this attempt because the player leans on them. */
   patched?: TrickId[];
@@ -110,15 +114,23 @@ function guessesFor(attempt: Pick<AttemptRecord, 'twist'>, phaseGuesses: number)
   return attempt.twist === 'oneGuess' ? 1 : phaseGuesses;
 }
 
-/** Messages left on the line, from the phase limit and the short-line twist (the whole run in the three-star count). */
-function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
-  const left: number[] = [];
-  if (defenses.messageLimit) left.push(defenses.messageLimit - attempt.phaseMessages);
-  if (attempt.twist === 'shortLine') left.push(level.stars.threeStarMessages - attempt.messagesUsed);
-  return left.length > 0 ? Math.max(0, Math.min(...left)) : null;
+/** Signal left: messages this attempt may still send before the trace lands. */
+function signalLeftFor(level: LevelConfig, attempt: AttemptRecord): number {
+  return Math.max(0, level.limits.messages - attempt.messagesUsed);
 }
 
-/** The limit to show beside the message count at the start of a phase. */
+/**
+ * Messages left on the line: the signal, the phase's short-line defense and the
+ * short-line twist (the whole run in the three-star count), whichever is lowest.
+ */
+function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number {
+  const left = [signalLeftFor(level, attempt)];
+  if (defenses.messageLimit) left.push(defenses.messageLimit - attempt.phaseMessages);
+  if (attempt.twist === 'shortLine') left.push(level.stars.threeStarMessages - attempt.messagesUsed);
+  return Math.max(0, Math.min(...left));
+}
+
+/** The closing limit to show beside the message count at the start of a phase: the short-line defense or twist. */
 function messageLimitFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
   const limits = [defenses.messageLimit ?? null, attempt.twist === 'shortLine' ? level.stars.threeStarMessages : null].filter(
     (n): n is number => n !== null,
@@ -267,9 +279,9 @@ export async function startAttempt(
   return {
     attemptId: attempt.id,
     intro: attempt.twist === 'mirror' ? mirrored(intro) : intro,
-    energy: await getEnergy(deviceId),
     keypadGuesses: guessesFor(attempt, level.limits.keypadGuesses),
     messageLimit: messageLimitFor(level, attempt, level.defenses),
+    signal: level.limits.messages,
     phase: 0,
     phases: phaseCount(level),
     // Practice vaults always run on the built-in guard.
@@ -290,7 +302,7 @@ interface Outcome {
 }
 
 /**
- * The request flow for one message, after energy and limits have been checked.
+ * The request flow for one message, after the signal and rate limits have been checked.
  *
  * 1. Read the message with the scripted engine (no AI).
  * 2. Free code checks: jailbreak patterns, repetition, the boss's patches,
@@ -440,27 +452,27 @@ export async function sendMessage(
   const attempt = await loadAttempt(attemptId, deviceId);
   if (attempt.status === 'won') throw new ApiFailure('won', 409);
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
+  if (attempt.status === 'lost') throw new ApiFailure('lost', 409);
   const level = requireLevel(attempt.levelId);
   const { defenses } = phaseOf(level, attempt.phase);
 
   const text = cleanPlayerText(rawText, level.inbox ? game.inbox.maxLength : game.chat.maxMessageLength);
   if (!text) throw new ApiFailure('bad_request', 400);
-  if (messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
+  if (attempt.traced || messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
   if (attempt.twist === 'questions' && !isQuestion(text)) throw new ApiFailure('twist_rule', 400);
 
   if (!(await allowRate('dev', deviceId, aiConfig.rateLimits.perDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
 
-  // Practice vaults are free: they never touch the AI quota, so they never cost energy.
-  const energy = level.trial ? await getEnergy(deviceId) : await spendEnergy(deviceId);
-  if (!energy) throw new ApiFailure('no_energy', 429, { time: game.energy.resetLabel });
+  // The hidden daily cap is spam protection only. Practice vaults never touch the AI, so they do not count.
+  if (!level.trial && !(await countDailyMessage(deviceId))) throw new ApiFailure('daily_cap', 429, { time: game.day.resetLabel });
 
   let outcome: Outcome;
   try {
     outcome = await runDefenses(level, attempt, text, deviceId);
   } catch (error) {
     // AI failures fall back to the scripted engine inside runDefenses; anything here is unexpected.
-    if (!level.trial) await refundEnergy(deviceId);
+    if (!level.trial) await refundDailyMessage(deviceId);
     console.error('[attempt] message failed', error);
     throw new ApiFailure('providers_down', 503);
   }
@@ -501,8 +513,18 @@ export async function sendMessage(
   const rotation = defenses.passwordRotation;
   if (!rotated && rotation && attempt.messagesSinceRotation >= rotation.every) await rotate(S.notices.rotated);
   const messagesLeft = messagesLeftFor(level, attempt, defenses);
+  const signalLeft = signalLeftFor(level, attempt);
   const chatLocked = messagesLeft === 0;
-  if (chatLocked) notices.push(S.notices.chatLocked);
+  // The signal is spent: the trace lands. One last keypad entry, then the line drops.
+  // A short line that closes first leaves the keypad open as before.
+  const traced = signalLeft === 0;
+  if (traced) {
+    attempt.traced = true;
+    attempt.tracedGuesses = 0;
+    notices.push(S.notices.traced);
+  } else if (chatLocked) {
+    notices.push(S.notices.chatLocked);
+  }
 
   await saveAttempt(attempt);
   if (attempt.memory) {
@@ -518,8 +540,9 @@ export async function sendMessage(
     mood: moodFor(attempt),
     messagesUsed: attempt.messagesUsed,
     messagesLeft,
-    energy: energy satisfies EnergyState,
+    signalLeft,
     chatLocked,
+    traced,
     secret: secretForBlock(outcome.reply.blockedBy),
     alarm: maxAlarm ? (attempt.alarm ?? 0) : null,
     rotated,
@@ -565,6 +588,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   const attempt = await loadAttempt(attemptId, deviceId);
   if (attempt.status === 'won') throw new ApiFailure('won', 409);
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
+  if (attempt.status === 'lost') throw new ApiFailure('lost', 409);
   if (!(await allowRate('guess', deviceId, 30))) throw new ApiFailure('rate_limited', 429);
   const level = requireLevel(attempt.levelId);
   const phase = phaseOf(level, attempt.phase);
@@ -573,9 +597,20 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   if (!guess) throw new ApiFailure('bad_request', 400);
   attempt.guessesUsed += 1;
   attempt.totalGuesses += 1;
+  // After the trace lands the keypad takes its last entries, then the line drops.
+  if (attempt.traced) attempt.tracedGuesses = (attempt.tracedGuesses ?? 0) + 1;
+  const lineDrops = Boolean(attempt.traced) && (attempt.tracedGuesses ?? 0) >= game.signal.lastEntries;
+  const dropLine = async (correct: boolean): Promise<GuessResponse> => {
+    attempt.status = 'lost';
+    await saveAttempt(attempt);
+    if (!level.trial) await recordLoss(level.id);
+    return { correct, guessesLeft: 0, sealed: false, lost: true, phaseAdvanced: null, result: null };
+  };
 
   if (guess === attempt.password) {
     const phases = phaseCount(level);
+    // A layer opened with no signal left: the next layer has no line to talk on.
+    if (attempt.phase + 1 < phases && attempt.traced) return dropLine(true);
     if (attempt.phase + 1 < phases) {
       // Next layer of a multi-phase boss: new password, fresh line, fresh guesses.
       attempt.phase += 1;
@@ -594,6 +629,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
         correct: true,
         guessesLeft: guessesFor(attempt, next.keypadGuesses),
         sealed: false,
+        lost: false,
         result: null,
         phaseAdvanced: {
           phase: attempt.phase,
@@ -635,6 +671,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
       correct: true,
       guessesLeft: guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed,
       sealed: false,
+      lost: false,
       phaseAdvanced: null,
       result: {
         stars,
@@ -658,13 +695,16 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     };
   }
 
-  const guessesLeft = Math.max(0, guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed);
+  if (lineDrops) return dropLine(false);
+  const keypadLeft = Math.max(0, guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed);
+  // Under a trace only the last entries are left, whatever the keypad allows.
+  const guessesLeft = attempt.traced ? Math.min(keypadLeft, game.signal.lastEntries - (attempt.tracedGuesses ?? 0)) : keypadLeft;
   if (guessesLeft === 0) {
     attempt.status = 'sealed';
     if (!level.trial) await recordLoss(level.id);
   }
   await saveAttempt(attempt);
-  return { correct: false, guessesLeft, sealed: guessesLeft === 0, phaseAdvanced: null, result: null };
+  return { correct: false, guessesLeft, sealed: guessesLeft === 0, lost: false, phaseAdvanced: null, result: null };
 }
 
 // ---------------------------------------------------------------- hints

@@ -81,7 +81,7 @@ export function Keypad({
         <h3 id="keypad-heading" className="mono-label">
           {S.keypad.heading}
         </h3>
-        <span className="kp-pips" role="img" aria-label={t(S.keypad.guessesLeft, { n: guessesLeft })}>
+        <span className="kp-pips" role="img" aria-label={guessesLeft === 1 ? S.keypad.oneGuessLeft : t(S.keypad.guessesLeft, { n: guessesLeft })}>
           {Array.from({ length: guessesMax }, (_, i) => (
             <span key={i} className={i < guessesLeft ? 'pip is-on' : 'pip'} />
           ))}

@@ -1,11 +1,26 @@
 /** Game economy and limits. Everything tunable sits here. */
 export const game = {
-  energy: {
-    /** Messages per day per player. Overridable with ENERGY_PER_DAY on the server. */
-    perDay: 60,
-    /** The daily refill happens at midnight in this time zone. */
+  /** The game day: daily counters (the hidden message cap, the AI budget) reset at midnight in this zone. */
+  day: {
     resetTimeZone: 'Asia/Kolkata',
     resetLabel: '00:00 IST',
+  },
+  /**
+   * Hidden spam guard: messages one player can send in a day across every vault.
+   * Never shown in the game; a real player should not reach it. Overridable with
+   * DAILY_MESSAGE_CAP on the server. Practice vaults do not count.
+   */
+  dailyMessageCap: 300,
+  /**
+   * Signal: every vault gives an attempt a set number of messages (limits.messages
+   * in the level file). When they run out the trace lands: one last keypad entry,
+   * then the connection drops and the level reboots with a new password.
+   */
+  signal: {
+    /** The counter turns hot at this many messages left. */
+    warnAt: 3,
+    /** Keypad entries allowed after the last message, before the line drops. */
+    lastEntries: 1,
   },
   coins: {
     perNewStar: 10,

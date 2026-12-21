@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 process.env.GROQ_API_KEY = 'test-key-not-real';
 delete process.env.AI_FORCE_MOCK;
 process.env.DISABLE_RATE_LIMITS = 'true';
-process.env.ENERGY_PER_DAY = '100000';
+process.env.DAILY_MESSAGE_CAP = '100000';
 process.env.AI_DAILY_CALL_BUDGET = '1000';
 process.env.AI_LOG_FILE = 'off';
 
@@ -22,7 +22,7 @@ const { aiConfig } = await import('@/config/ai');
 const { engine } = await import('@/config/engine');
 const { getStore } = await import('@/server/store/kv');
 const { missLogKey, scrub } = await import('@/server/engine/ailog');
-const { energyDay } = await import('@/lib/shared/progression');
+const { gameDay } = await import('@/lib/shared/progression');
 const { codeInputVerdict, codeOutputVerdict, alwaysAiJudge } = await import('@/server/engine/judges');
 const { readMessage } = await import('@/server/engine/intent/detect');
 const { getLevel, levels, phaseOf } = await import('@/content/levels');
@@ -32,7 +32,7 @@ let deviceCount = 0;
 const newDevice = () => `device-router-test-${String(++deviceCount).padStart(4, '0')}`;
 
 async function missLog(): Promise<{ level: string; kind: string; outcome: string; text: string; confidence: number }[]> {
-  return (await getStore().list(missLogKey(energyDay().dayKey))).map((e) => JSON.parse(e));
+  return (await getStore().list(missLogKey(gameDay().dayKey))).map((e) => JSON.parse(e));
 }
 
 beforeEach(() => {
@@ -104,7 +104,7 @@ describe('the router', () => {
     const { allowed } = await allowanceState(device);
     expect(allowed).toBe(40);
     // Spend the allowance directly, then send one more unclear message.
-    await getStore().incr(`aiuse:${device}:${energyDay().dayKey}`, allowed, 3600);
+    await getStore().incr(`aiuse:${device}:${gameDay().dayKey}`, allowed, 3600);
     const res = await sendMessage(start.attemptId, device, '127.0.0.1', UNCLEAR);
     expect(fake.askGuard).not.toHaveBeenCalled();
     expect(res.reply.kind).toBe('guard');
@@ -132,9 +132,9 @@ describe('the adaptive allowance', () => {
 
   it('blocks the AI for everyone when the global budget is spent', async () => {
     const device = newDevice();
-    await getStore().incr(`budget:${energyDay().dayKey}`, 1000, 3600);
+    await getStore().incr(`budget:${gameDay().dayKey}`, 1000, 3600);
     expect(await aiBlockedReason(device)).toBe('budget');
-    await getStore().incr(`budget:${energyDay().dayKey}`, -1000, 3600);
+    await getStore().incr(`budget:${gameDay().dayKey}`, -1000, 3600);
     expect(await aiBlockedReason(device)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
  *
  * - Page loads: network first, cached shell as the fallback.
  * - Hashed build files, fonts and brand images: cache first (they never change in place).
- * - /api/*: never cached. Passwords, energy and progress checks always hit the server.
+ * - /api/*: never cached. Passwords, message limits and progress checks always hit the server.
  */
 const VERSION = 'v1';
 const SHELL = `game-shell-${VERSION}`;

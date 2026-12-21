@@ -27,7 +27,7 @@ const onlyLevel = args.level;
 
 const { getStore } = await import('@/server/store/kv');
 const { missLogKey } = await import('@/server/engine/ailog');
-const { energyDay } = await import('@/lib/shared/progression');
+const { gameDay } = await import('@/lib/shared/progression');
 const { engine } = await import('@/config/engine');
 
 interface Entry {
@@ -55,7 +55,7 @@ const add = (raw: string) => {
 const store = getStore();
 if (store.kind === 'upstash') {
   for (let d = 0; d < days; d++) {
-    const key = missLogKey(energyDay(new Date(Date.now() - d * 86_400_000)).dayKey);
+    const key = missLogKey(gameDay(new Date(Date.now() - d * 86_400_000)).dayKey);
     for (const raw of await store.list(key)) add(raw);
   }
 }

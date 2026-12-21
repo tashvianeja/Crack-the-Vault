@@ -114,6 +114,7 @@ export function toPublicLevel(level: LevelConfig): PublicLevel {
     defenses: defenseIds(level.defenses),
     keypadGuesses: level.limits.keypadGuesses,
     messageLimit: level.defenses.messageLimit ?? null,
+    signal: level.limits.messages,
     stars: {
       two: level.stars.twoStarMessages,
       three: level.stars.threeStarMessages,

@@ -2,7 +2,7 @@ import 'server-only';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { engine } from '@/config/engine';
-import { energyDay } from '@/lib/shared/progression';
+import { gameDay } from '@/lib/shared/progression';
 import { getStore } from '@/server/store/kv';
 import type { Reading } from './intent/detect';
 
@@ -50,7 +50,7 @@ export async function logMiss(input: { levelId: string; reading: Reading; outcom
   };
   try {
     const store = getStore();
-    await store.pushCapped(missLogKey(energyDay().dayKey), JSON.stringify(entry), engine.aiLog.perDay, engine.aiLog.days * 24 * 60 * 60);
+    await store.pushCapped(missLogKey(gameDay().dayKey), JSON.stringify(entry), engine.aiLog.perDay, engine.aiLog.days * 24 * 60 * 60);
     // The in-memory store dies with the dev server, so local runs also keep a file the script can read.
     if (store.kind === 'memory' && process.env.NODE_ENV !== 'production' && process.env.AI_LOG_FILE !== 'off') {
       const dir = join(process.cwd(), '.data');

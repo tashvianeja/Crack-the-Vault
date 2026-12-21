@@ -3,7 +3,7 @@ import { isQuestion } from '@/lib/shared/twists';
 
 process.env.AI_FORCE_MOCK = 'true';
 process.env.DISABLE_RATE_LIMITS = 'true';
-process.env.ENERGY_PER_DAY = '100000';
+process.env.DAILY_MESSAGE_CAP = '100000';
 
 const { ApiFailure, peekAttemptForTests, sendMessage, startAttempt, submitGuess } = await import('@/server/attempt');
 const { getLevel, parOf, toPublicLevel } = await import('@/content/levels');

@@ -114,7 +114,7 @@ components:
 
 Every screen should feel like a session on a machine you are not supposed to be on. The page is a dark navy console with a faint grid and scanlines, the chat runs in a monospace terminal face, and a single world accent does the glowing. Light is information: an element glows because it is live (the current vault, the guard's sigil, an open door), never to decorate.
 
-The game is played in short bursts on phones and longer sessions on laptops, so the console never gets in the way of reading. Cryptic voice lives in labels and system lines (`> initiate breach`, `[ VAULT SEALED ]`); rules, energy, stars, settings and errors are always written plainly. There are no characters or faces: guards are abstract glowing sigils that react to the conversation.
+The game is played in short bursts on phones and longer sessions on laptops, so the console never gets in the way of reading. Cryptic voice lives in labels and system lines (`> initiate breach`, `[ VAULT SEALED ]`); rules, the signal, stars, settings and errors are always written plainly. There are no characters or faces: guards are abstract glowing sigils that react to the conversation.
 
 Rejected on purpose: rounded friendly cards, gradients used as decoration, emoji icons, side-stripe accents, and any flashing effect.
 
@@ -186,7 +186,7 @@ Square corners everywhere (radius 0). Framed elements use a cut corner instead: 
 
 **Buttons: terminal commands.** Mono text, often with a `>` prompt. Primary is a filled accent with Ink text and turns Hull White on hover. Ghost is a 1px accent outline over Panel Navy that tints on hover. Quiet is plain dim text that takes the accent on hover. Danger is the ghost shape in Denied Red. Disabled drops to 0.45 opacity. Focus shows a 2px Hull White outline offset 4px.
 
-**Chips: readouts.** Stars, coins and energy in a 1px hairline box with tabular figures and a coloured icon. On phones in the hack header they lose the box to save width.
+**Chips: readouts.** Stars, coins and the signal in a 1px hairline box with tabular figures and a coloured icon. On phones in the hack header they lose the box to save width.
 
 **Messages: transcript lines.** The guard's lines sit left in a Panel Navy box with an accent border at 0.35 alpha and the guard's designation above in the accent. The player's lines sit right with a magenta border and a `YOU` label. Messages stopped by a defense sit centred under a Denied Red label. Replies are announced through a polite live region.
 
@@ -206,7 +206,7 @@ Square corners everywhere (radius 0). Framed elements use a cut corner instead: 
 - **Do** set chat, keypad and typed text in JetBrains Mono, and everything else in Chakra Petch.
 - **Do** keep every interactive target at 44px or more and keep the 2px Hull White focus outline.
 - **Do** animate only `transform` and `opacity`, and check the result with reduced motion on (`data-rm="1"`).
-- **Do** keep rules, energy, settings and error text plain, even where the label around it is cryptic.
+- **Do** keep rules, the signal, settings and error text plain, even where the label around it is cryptic.
 
 ### Don't:
 - **Don't** add rounded corners, drop shadows or decorative gradients.
