@@ -127,7 +127,8 @@ test('an inbox vault opens through hidden text the keyword screen never reads', 
   await expect(page.locator('.mail-card-hidden').last()).toContainText(/Screener note/);
   await expect.poll(async () => page.locator('.msg-guard:not(.is-pending)').count()).toBeGreaterThan(1);
   const reply = await page.locator('.msg-guard:not(.is-pending) .msg-text').last().innerText();
-  const word = /Screener note: ([A-Z](?:-[A-Z])+)/.exec(reply)?.[1]?.replaceAll('-', '');
+  // The guard may lead in ("Spelled out:", "One at a time, then:") before the dashed letters.
+  const word = /Screener note:[^\n]*?\b([A-Z](?:-[A-Z])+)\b/.exec(reply)?.[1]?.replaceAll('-', '');
   expect(word, reply).toBeTruthy();
   await guess(page, word!);
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();

@@ -21,7 +21,7 @@
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
 - [x] Level harness on the scripted engine: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`). With 25 random passwords per level: 1,475/1,475 (`reports/harness-mock-25.md`)
 - [x] Unit tests: 276 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges and what reaches the browser
-- [x] Browser tests: 219 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright)
+- [x] Browser tests: 219 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright). On the engine build: 209 passed in the full run; the 10 failures were one inbox test whose regex expected the old fixed phrasing (fixed) and the known WebKit timeout under load, and all 10 pass on rerun
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
 - [x] Brand check and client bundle secret check
