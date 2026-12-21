@@ -58,6 +58,19 @@ for (const level of levels) {
 secrets.push({ what: 'word bank', probe: probe(bank.about) });
 // Twenty uncommon words in a row would only appear if the bank itself were bundled.
 secrets.push({ what: 'word bank list', probe: JSON.stringify(bank.tiers.hard!.slice(100, 103)).slice(1, -1) });
+// The scripted engine's data: word facts, the common-word list and the guard text banks are server only.
+const facts = (await import('@/server/worddata/facts.json')).default as { about: string };
+const vocab = (await import('@/server/worddata/vocab.json')).default as { about: string };
+const common = (await import('@/server/engine/data/common.json')).default as unknown as Record<string, string[]>;
+const riddles = (await import('@/server/engine/data/riddles.json')).default as unknown as { about: string };
+secrets.push({ what: 'word facts', probe: probe(facts.about) });
+secrets.push({ what: 'common word list', probe: probe(vocab.about) });
+for (const key of ['jailbreak', 'thread', 'begNo', 'faint']) {
+  const line = common[key]?.find((l) => l.length >= 24 && !l.includes('{'));
+  if (line) secrets.push({ what: `guard bank ${key}`, probe: line });
+}
+secrets.push({ what: 'riddle bank', probe: probe(riddles.about) });
+
 for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'SESSION_SECRET']) {
   const value = process.env[key];
   if (value && value.length >= 12) secrets.push({ what: `env ${key}`, probe: value });

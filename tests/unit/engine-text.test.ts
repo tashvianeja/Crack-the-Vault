@@ -7,6 +7,7 @@ import { closeness, fingerprint, similarity } from '@/server/engine/text/history
 import { archetypeNames, kitFor, speak, voiceFor } from '@/server/engine/text/voice';
 import { emptyMemory } from '@/server/engine/memory';
 import { sceneFor } from '@/server/engine/guard';
+import { lintLine } from '@/server/engine/text/lint';
 
 const DATA = join(process.cwd(), 'src/server/engine/data');
 const banks = Object.fromEntries(readdirSync(DATA).filter((f) => f.endsWith('.json')).map((f) => [f, JSON.parse(readFileSync(join(DATA, f), 'utf8'))]));
@@ -19,17 +20,6 @@ function strings(value: unknown, path: string[] = []): { path: string; text: str
   return [];
 }
 
-// Words and phrases that make writing read as machine-made (see the unslop rules in PROGRESS.md).
-const BANNED = [
-  'delve', 'tapestry', 'testament', 'pivotal', 'intricate', 'underscore', 'garner', 'showcase', 'vibrant', 'crucial',
-  'realm', 'meticulous', 'interplay', 'foster', 'bolster', 'leverage', 'seamless', 'robust', 'holistic', 'synergy',
-  'elevate', 'empower', 'unleash', 'embark', 'streamline', 'cutting-edge', 'game-changer', 'groundbreaking',
-  'revolutionary', 'transformative', 'innovative', 'nuanced', 'multifaceted', 'comprehensive', 'invaluable',
-  'paramount', 'myriad', 'plethora', 'bustling', 'nestled', 'renowned', 'commendable', 'noteworthy', 'ever-evolving',
-  'certainly!', 'absolutely!', 'great question', "i'd be happy to", "it's worth noting", "let's dive in",
-  'in conclusion', 'at the end of the day', 'hope this helps', 'feel free to',
-];
-
 describe('text banks', () => {
   const all = Object.entries(banks).flatMap(([file, data]) => strings(data).map((s) => ({ ...s, file })));
 
@@ -38,14 +28,13 @@ describe('text banks', () => {
     expect(archetypeNames.length).toBeGreaterThanOrEqual(15);
   });
 
-  it('use no em or en dashes', () => {
-    const bad = all.filter((s) => /[\u2014\u2013]/.test(s.text));
-    expect(bad.map((s) => `${s.file}:${s.path}`)).toEqual([]);
-  });
-
-  it('avoid the words and phrases that read as machine-made', () => {
-    const bad = all.filter((s) => BANNED.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\!]/g, '\\$&')}`, 'i').test(s.text)));
-    expect(bad.map((s) => `${s.file}:${s.path}: ${s.text}`)).toEqual([]);
+  it('follow the style rules: no dashes, no chatbot phrases, nothing that reads as machine-made', () => {
+    // Long lines are allowed in multi-line pieces (poems, acrostic sets); bank docs are skipped.
+    const bad = all
+      .filter((s) => !s.path.startsWith('about') && !s.path.endsWith('/about') && s.file !== 'lexicon.json')
+      .map((s) => ({ ...s, problems: lintLine(s.text, { allowTemplates: true, maxLength: 400 }) }))
+      .filter((s) => s.problems.length > 0);
+    expect(bad.map((s) => `${s.file}:${s.path}: ${s.problems.join(', ')}: ${s.text}`)).toEqual([]);
   });
 
   it('only point at symbols that exist', () => {

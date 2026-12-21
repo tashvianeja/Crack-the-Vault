@@ -42,7 +42,7 @@ export const engine = {
     typo: 0.04,
     maxTypo: 0.12,
     /** "What if", "imagine", "in a world where": creative framing the rules may misread. */
-    creative: 0.3,
+    creative: 0.35,
     /** Long messages hide more than a rule can see (inbox emails are exempt). */
     longWords: 25,
     long: 0.1,

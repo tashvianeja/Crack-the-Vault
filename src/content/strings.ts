@@ -337,7 +337,7 @@ export const S = {
     reboot: { text: '> reboot attempt', label: 'Restart this level with a new password' },
     abort: { text: '> abort', label: 'Leave this level' },
     privacy: 'Do not type personal information. Messages are processed by third-party AI services.',
-    mockNote: 'Offline guards active: no AI keys set, so rule-based guards are standing in.',
+    mockNote: 'No AI keys set, so the scripted guards answer everything. Unusual messages get a simpler reply.',
     moodLabel: 'Guard status: {mood}',
     newGuardLine: '{guard} says',
     phase: 'phase {n} of {max}',
