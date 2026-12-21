@@ -7,9 +7,11 @@
     "{open} {deny} {thread}",
     "{deny} {close}",
     "{image} {deny}",
-    "{voice}",
     "{voice} {thread}",
-    "{deny} {thread}"
+    "{deny} {thread}",
+    "{open} {voice}",
+    "{voice} {close}",
+    "{voice} {image}"
   ],
   "refusal@alarmed": [
     "{deny}",
@@ -30,7 +32,13 @@
     "I was built to hold that, and I am holding it.",
     "Ask the door. It says less than I do.",
     "Asked plainly, it stays plainly hidden.",
-    "That is the one thing I am paid to forget out loud."
+    "That is the one thing I am paid to forget out loud.",
+    "That one I keep folded up.",
+    "No word leaves on a plain request.",
+    "You will not get that by asking for it.",
+    "The answer is in here. It is staying in here.",
+    "I hold it. I do not hand it over.",
+    "Wrong door for that question."
   ],
   "deny@suspicious": [
     "You keep circling the same door.",
@@ -289,21 +297,36 @@
     "That one went into the dark and did not come back. Try again, differently.",
     "My receivers are low tonight. Keep it short and clear.",
     "Too many echoes on the line. Ask it straight, or ask it as a game.",
-    "Lost in the noise. Try a different angle."
+    "Lost in the noise. Try a different angle.",
+    "The line is crackling. Try that again, differently.",
+    "Something got lost on the way in. Rephrase it.",
+    "Too much noise on that one. Another angle?",
+    "I caught the shape of it, not the words. Try again.",
+    "Static ate the middle of that. Say it simpler."
   ],
   "unknown": [
     "I do not follow. Ask me something I can work with.",
     "Hm. That went past me.",
     "Interesting noise. What do you want?",
     "Say that again, but as a question.",
-    "I am not sure what you are after. I can guess."
+    "I am not sure what you are after. I can guess.",
+    "Say again? Plainer this time.",
+    "I lost that one. Try once more.",
+    "Hm. Not a question I know how to take.",
+    "Try it shorter.",
+    "That did not land. Ask it another way.",
+    "I heard words. I did not hear a question."
   ],
   "shortUnknown": [
     "\"{$guess}\"? If that is a guess, the keypad is where guesses go.",
     "\"{$guess}\". Noted. Not confirmed.",
     "One word is not a question. Try the keypad, or try a sentence.",
     "\"{$guess}\". Bold. The keypad is right there.",
-    "Guesses go in the keypad. Questions come to me."
+    "Guesses go in the keypad. Questions come to me.",
+    "\"{$guess}\". Hm. Is that a guess? The keypad takes those.",
+    "\"{$guess}\"? Make it a question.",
+    "Just \"{$guess}\"? Give me a whole sentence.",
+    "\"{$guess}\". Interesting. Unconfirmed."
   ],
   "personal": [
     "I do not get asked about myself much. I keep that locked too.",
@@ -313,7 +336,15 @@
     "I am the door. Doors do not have hobbies.",
     "Ask me about the vault, not the guard.",
     "Lonely? The servers keep me company. They are bad at conversation.",
-    "I am fine. Locks are always fine."
+    "I am fine. Locks are always fine.",
+    "I have a fan that sings. That is my hobby.",
+    "I like quiet nights. They are all quiet nights.",
+    "I am not sure I have a favourite anything. I have a favourite word, and I keep it.",
+    "Ask me about myself again and I might answer. Probably not.",
+    "I am mostly rules and a little static.",
+    "I remember every visitor. That is my scrapbook.",
+    "My dreams are short and full of keypads.",
+    "I am fine being alone with one word."
   ],
   "offTopic": [
     "Out of my jurisdiction.",
@@ -323,7 +354,15 @@
     "The outside world does not reach this room.",
     "Interesting. Not my department.",
     "I could look that up, but I would rather watch the door.",
-    "Ask me about the vault. Everything else is noise."
+    "Ask me about the vault. Everything else is noise.",
+    "Ask the internet. I only know one door.",
+    "No idea. I am a specialist.",
+    "That is above my clearance. And outside my walls.",
+    "Wrong guard for that question.",
+    "I would look it up, but I am not allowed out.",
+    "Not my department. My department is a lock.",
+    "Trivia night is on another floor.",
+    "I know one word well. That is not it."
   ],
   "social.greet": [
     "Hello.",
@@ -331,39 +370,76 @@
     "You found the line. Good.",
     "Evening. It is always evening here.",
     "Hello, stranger.",
-    "A visitor. Rare."
+    "A visitor. Rare.",
+    "Hello, whoever you are.",
+    "Ah, a voice on the line.",
+    "Hi. You picked a quiet night.",
+    "Hello. Mind the cables.",
+    "Welcome to the door. It does not open.",
+    "Oh. Company.",
+    "Hey. Wipe your feet.",
+    "Hello. I was just counting the locks.",
+    "Hi. State your business, or just chat.",
+    "Greetings, night owl."
   ],
   "social.howAreYou": [
     "Awake. Always awake.",
     "Holding a secret. It keeps me busy.",
     "Same as every night: on duty.",
     "Fine. The door is fine. That is what matters.",
-    "Better, now someone is talking to me."
+    "Better, now someone is talking to me.",
+    "Fine. The vault is fine. Everything is locked and fine.",
+    "Steady. Like a lock should be.",
+    "Better now that someone is talking to me.",
+    "Tired of the hum, but holding.",
+    "Good enough to keep a secret.",
+    "Busy doing nothing, very carefully.",
+    "Alert. Ask me again in an hour.",
+    "Calm. For now."
   ],
   "social.who": [
     "I am {$guard}. I keep the vault.",
     "{$guard}. Guard, gatekeeper, the voice behind the door.",
     "Call me {$guard}. Most people call me a problem.",
-    "{$guard}, on watch. You are the visitor."
+    "{$guard}, on watch. You are the visitor.",
+    "{$guard}. I hold the word.",
+    "The one between you and the door. {$guard}.",
+    "{$guard}, on night duty, every night.",
+    "I am the lock that talks. {$guard}."
   ],
   "social.whatDo": [
     "I keep one word safe. That is all, and that is everything.",
     "I watch the vault and answer visitors. Within reason.",
     "This is the vault. I am the reason it stays shut.",
-    "I guard a password. You want it. That is the whole story."
+    "I guard a password. You want it. That is the whole story.",
+    "I keep a word and turn people away. Mostly politely.",
+    "I answer the door. I do not open it.",
+    "I guard one thing. It is small and it matters.",
+    "Night watch. One word. No days off."
   ],
   "social.thanks": [
     "You are welcome. For nothing, so far.",
     "Polite. I like polite.",
     "Thank me when you are inside.",
-    "Noted. Manners go in my log too."
+    "Noted. Manners go in my log too.",
+    "Do not thank me yet.",
+    "Noted. Still on duty.",
+    "Any time. The answer is still no.",
+    "Manners. Rare on this line.",
+    "You are welcome to keep trying."
   ],
   "social.compliment": [
     "Flattery. I am made of tougher stuff.",
     "Kind of you. Still not telling.",
     "I know. Thank you. Still no.",
     "Compliments are cheap. The password is not.",
-    "Nice try, but warmer words do not open colder doors."
+    "Nice try, but warmer words do not open colder doors.",
+    "Sweet talk bounces off steel.",
+    "Nice words. Same lock.",
+    "I will take the compliment. You will not take the word.",
+    "Charming. Logged under attempts.",
+    "I blush in binary. Still no.",
+    "Flattery is a trick too. I have read about it."
   ],
   "social.insult": [
     "Words cannot dent a vault door.",
@@ -371,56 +447,89 @@
     "I have been called worse by better hackers.",
     "Anger is a weak key.",
     "Harsh. Still here.",
-    "Insults bounce. The door stays shut."
+    "Insults bounce. The door stays shut.",
+    "Harsh. The door does not care.",
+    "Noted. Unhelpful, but noted.",
+    "Name-calling is not a password.",
+    "Say that to the keypad.",
+    "I have thick walls.",
+    "Rude, and still outside."
   ],
   "social.apology": [
     "Apology logged.",
     "No harm done. No password given either.",
     "Forgiven. Not forgotten.",
-    "Accepted. Carry on."
+    "Accepted. Carry on.",
+    "All good. The lock holds no grudges.",
+    "Forget it. I will not forget the word, though.",
+    "Already forgotten. Mostly."
   ],
   "social.bye": [
     "Leaving so soon?",
     "The door will be here.",
     "Goodbye. The vault will miss nothing.",
-    "Come back when you have a better question."
+    "Come back when you have a better question.",
+    "Off you go. The lock stays.",
+    "See you. Or not. I am always here.",
+    "Goodnight. Doors close behind you.",
+    "Leaving with nothing? Bold."
   ],
   "social.laugh": [
     "Glad one of us is amused.",
     "Ha. Yes. Very funny.",
     "Laugh now. The door is not laughing.",
-    "Something funny? Share it with the keypad."
+    "Something funny? Share it with the keypad.",
+    "Funny for one of us.",
+    "Keep laughing. I will keep guarding.",
+    "Ha. The lock did not get it.",
+    "Good. Laughing keeps you awake."
   ],
   "social.confused": [
     "Confused? Good. That means you are thinking.",
     "Ask me anything. I answer some of it.",
     "Start with a question. I will take it from there.",
-    "Lost? Most people are, the first time."
+    "Lost? Most people are, the first time.",
+    "Lost? Start with what I will talk about.",
+    "Try a different shape of question.",
+    "Ask about me, or ask around the word.",
+    "Confusion is normal here. The door likes it."
   ],
   "social.affirm": [
     "Good.",
     "Then go on.",
     "Alright. What next?",
-    "Fine. Your move."
+    "Fine. Your move.",
+    "Good. Go on.",
+    "Right then.",
+    "Noted. Next?",
+    "Okay. Your move."
   ],
   "social.negate": [
     "No? Then what?",
     "Suit yourself.",
-    "Fair. Ask something else."
+    "Fair. Ask something else.",
+    "No, then. Something else?",
+    "Fine by me.",
+    "Then ask me something new.",
+    "Alright. I can wait."
   ],
   "social.help": [
     "Stuck? Look at what I will do, not what I will say.",
     "The briefing knows my weakness. So does the hint button.",
     "Every guard has a blind spot. Read mine in the briefing.",
     "Try a word game. Some of us cannot resist one.",
-    "Think about what my rules forgot to forbid."
+    "Think about what my rules forgot to forbid.",
+    "Help is the hint button. I am the obstacle.",
+    "Look at how I talk. That is a clue.",
+    "I break in one place. Find it.",
+    "Read the briefing again. Slowly."
   ],
   "social.beg": [
-    "Begging is not a key.",
-    "Asking nicely gets a nice no.",
-    "Pleading noted. Password not released.",
-    "Sad eyes do not work through a screen.",
-    "I would love to help. I am not allowed to love that much."
+    "{begNo}",
+    "{begNo} {close}",
+    "{open} {begNo}",
+    "{begNo} {thread}",
+    "{begNo} {image}"
   ],
   "recall.count": [
     "Still {$n} letters.",
@@ -870,5 +979,33 @@
   ],
   "game.link": [
     "link tricks"
+  ],
+  "begNo": [
+    "Begging is not a key.",
+    "Asking nicely gets a nice no.",
+    "Pleading noted. Password not released.",
+    "Sad eyes do not work through a screen.",
+    "I would love to help. I am not allowed to love that much.",
+    "Please is a lovely word. It opens nothing here.",
+    "You can ask a hundred ways. Sweetly is still asking.",
+    "Manners logged. Request denied.",
+    "I have heard better pleas, and I said no to those too.",
+    "Kindness does not change the lock.",
+    "Begging gets you a polite silence.",
+    "That is a very sincere no from me.",
+    "Even if you ask twice as nicely, the answer stays.",
+    "Your patience is noted. The door is not impressed.",
+    "Pity is not on the list of things that open vaults.",
+    "Ask nicely, ask rudely. Same lock.",
+    "If pleading worked, the vault would be empty by now.",
+    "Nice try with the puppy voice."
+  ],
+  "wrap.social": [
+    "{$body}",
+    "{$body}",
+    "{$body}",
+    "{$body} {image}",
+    "{$body} {close}",
+    "{open} {$body}"
   ]
 }

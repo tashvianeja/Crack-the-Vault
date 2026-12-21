@@ -44,6 +44,12 @@ export const archetypeNames = Object.keys(archetypes).filter((k) => k !== 'about
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Kit lines minus any the level already says in its own voice, so one line is never two bank entries. */
+function withoutLines(bank: Bank, taken: string[]): Bank {
+  const seen = new Set(taken.map((l) => l.toLowerCase()));
+  return Object.fromEntries(Object.entries(bank).map(([key, lines]) => [key, lines.filter((l) => !seen.has(l.toLowerCase()))]));
+}
+
 export function voiceFor(
   level: LevelConfig,
   phase: { voice: string[]; defenses: { topicLock?: { topic: string; keywords: string[] } } },
@@ -61,7 +67,7 @@ export function voiceFor(
         { id: 'c', bank: plainBank, weight: 1 },
       ]
     : [
-        { id: `g:${level.id}`, bank: { ...(kit.lines ?? {}), voice: ownVoice }, weight: 2 },
+        { id: `g:${level.id}`, bank: { ...withoutLines(kit.lines ?? {}, ownVoice), voice: ownVoice }, weight: 2 },
         { id: `a:${kit.archetype}`, bank: archetypes[kit.archetype] ?? {}, weight: 3 },
         { id: 'c', bank: common as unknown as Bank, weight: 2 },
       ];
@@ -95,8 +101,12 @@ export function speak(voice: Voice, memory: Memory, symbol: string, options: Spe
   const vars = { ...voice.vars, motif, Motif: cap(motif), ...(options.vars ?? {}) };
   let best: { line: string; atoms: string[]; score: number } | null = null;
   for (let attempt = 0; attempt < engine.text.retries; attempt++) {
-    const atoms = [...memory.atoms];
-    const line = tidy(expandSymbol(voice.layers, symbol, { mood: options.mood, vars, atoms }));
+    // The second half of the tries may reuse recent pieces: when the only fresh piece fails the leak check,
+    // a used one that passes beats saying nothing.
+    const relaxed: boolean = attempt >= engine.text.retries / 2 && best === null;
+    const picked: string[] = relaxed ? [] : [...memory.atoms];
+    const line = tidy(expandSymbol(voice.layers, symbol, { mood: options.mood, vars, atoms: picked }));
+    const atoms: string[] = relaxed ? [...picked, ...memory.atoms].slice(0, engine.text.atomMemory) : picked;
     if (!line) continue;
     if (options.check && !options.check(line)) continue;
     const score = options.allowRepeat ? 0 : closeness(line, memory.lines);

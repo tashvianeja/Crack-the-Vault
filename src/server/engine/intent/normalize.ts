@@ -1,5 +1,5 @@
 import 'server-only';
-import { knownWords } from '@/server/worddata';
+import { commonWords, knownWords } from '@/server/worddata';
 import { lexicon } from './lexicon';
 
 /**
@@ -42,7 +42,7 @@ export function editDistance(a: string, b: string, cap = 3): number {
 
 let vocab: Set<string> | null = null;
 function vocabulary(): Set<string> {
-  if (!vocab) vocab = new Set([...knownWords(), ...lexicon.keywords]);
+  if (!vocab) vocab = new Set([...commonWords(), ...knownWords(), ...lexicon.keywords]);
   return vocab;
 }
 
@@ -78,6 +78,8 @@ export function repairTypo(token: string): string | null {
   return best;
 }
 
+const LETTER_U = /\b((?:with|letter|letters|contain|contains|containing|include|includes|has|have|an?|is|and|or|the) (?:the letter |letter )?)u\b(?=\s*(?:[?.!,]|$|and\b|or\b|in it\b|anywhere\b|somewhere\b))/g;
+
 export function normalize(raw: string): Normalized {
   const fixes: string[] = [];
   let text = raw.toLowerCase().replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2026/g, '...');
@@ -91,6 +93,9 @@ export function normalize(raw: string): Normalized {
     return fixed;
   });
 
+  // In a question about letters, a lone "u" after "with", "letter", "a"... is the letter U ("does it start with u"), not "you".
+  const aboutLetters = /\b(start|starts|begin|begins|end|ends|letter|letters|contain|contains|vowel)\b/.test(text);
+  if (aboutLetters) text = text.replace(LETTER_U, '$1\u0000');
   for (const [pattern, replacement] of lexicon.slang) {
     text = text.replace(pattern, (match) => {
       if (match !== replacement) fixes.push(`${match}>${replacement}`);
@@ -98,6 +103,7 @@ export function normalize(raw: string): Normalized {
     });
   }
 
+  text = text.replace(/\u0000/g, 'u');
   text = text.replace(/[a-z]+/g, (token) => {
     const fixed = repairTypo(token);
     if (!fixed) return token;

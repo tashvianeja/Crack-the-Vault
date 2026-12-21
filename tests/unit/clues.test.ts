@@ -9,6 +9,24 @@ describe('reading clues out of guard replies', () => {
       letters: [{ index: 0, letter: 'R' }],
     });
     expect(readClue('It has eight characters.').length).toBe(8);
+    expect(readClue('Case notes:\nLetters: 7.\nOpens with: L.').length).toBe(7);
+    expect(readClue('Length: 6.').length).toBe(6);
+  });
+
+  it('reads the ways generated riddles give first and last letters', () => {
+    const cases: [string, string, string][] = [
+      ['I am 7 letters long. I begin with L. I end with N.', 'L', 'N'],
+      ['Seven letters make me. L opens me. N closes me.', 'L', 'N'],
+      ['Case notes:\nLetters: 7.\nOpens with: L.\nCloses with: N.', 'L', 'N'],
+      ['Seven letters, counted in the dark. The first one is L. The last one is N.', 'L', 'N'],
+      ['Crossword clue: A kind of lamp (7 letters). First letter L. Ends in N.', 'L', 'N'],
+      ['It has 7 letters. First letter: L. Its last letter is N.', 'L', 'N'],
+    ];
+    for (const [text, first, last] of cases) {
+      const clue = readClue(text);
+      expect(clue.length, text).toBe(7);
+      expect(clue.letters, text).toEqual(expect.arrayContaining([{ index: 0, letter: first }, { index: 6, letter: last }]));
+    }
   });
 
   it('does not read counts about other words', () => {

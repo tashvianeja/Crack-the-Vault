@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // The engine tests replay whole levels many times; under a full parallel run they need more than the default 5s.
+    testTimeout: 30_000,
   },
 });

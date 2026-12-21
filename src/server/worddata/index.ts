@@ -1,6 +1,7 @@
 import 'server-only';
 import { categoryOf } from '@/server/wordbank/picker';
 import data from './facts.json';
+import vocab from './vocab.json';
 
 /**
  * Offline word facts for every password in the word bank, built once by
@@ -79,25 +80,42 @@ function basicFacts(word: string): WordFacts {
 
 const cache = new Map<string, WordFacts>();
 
+/** Letters in a row that count as sharing a stem: four for short words, nearly the leak threshold for long ones. */
+function stemRun(n: number): number {
+  return Math.max(Math.min(4, n - 1), Math.max(3, Math.ceil(n * 0.6)) - 1);
+}
+
+/** True when some word in the text holds a run of the word's letters long enough to give it away. */
+export function sharesStem(text: string, word: string, run = stemRun(word.length)): boolean {
+  const need = run;
+  for (const token of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    for (let i = 0; i + need <= word.length; i++) if (token.includes(word.slice(i, i + need))) return true;
+  }
+  return false;
+}
+
 export function factsFor(raw: string): WordFacts {
   const word = raw.toLowerCase();
   const cached = cache.get(word);
   if (cached) return cached;
   const base = basicFacts(word);
   const row = rows[word];
+  // A fact that shares a long run of letters with the word ("agency" for "agent") would hand it over.
+  const clean = (list: string[]) => list.filter((w) => !sharesStem(w, word));
   const facts: WordFacts = row
     ? {
         ...base,
-        definition: usableDefinition(row[0]),
+        definition: sharesStem(row[0], word) ? '' : usableDefinition(row[0]),
         pos: POS[row[1]] ?? 'noun',
-        kind: row[2],
+        kind: sharesStem(row[2], word) ? '' : row[2],
         syllables: row[3] || base.syllables,
-        rhymes: row[4],
+        // Rhymes share an ending by nature; drop only those that share enough to count as a leak.
+        rhymes: row[4].filter((w) => !sharesStem(w, word, Math.max(3, Math.ceil(word.length * 0.6)))),
         nearRhymes: row[5] === 1,
-        related: row[6],
-        kin: row[7],
-        partOf: row[8],
-        parts: row[9],
+        related: clean(row[6]),
+        kin: clean(row[7]),
+        partOf: clean(row[8]),
+        parts: clean(row[9]),
       }
     : base;
   cache.set(word, facts);
@@ -120,6 +138,13 @@ export function knownWords(): Set<string> {
   }
   vocabulary = out;
   return out;
+}
+
+let common: Set<string> | null = null;
+/** Common English words (wordfreq top 40,000): real words the message reader must never "repair". */
+export function commonWords(): Set<string> {
+  if (!common) common = new Set((vocab as { words: string }).words.split(' '));
+  return common;
 }
 
 export const wordDataSize = Object.keys(rows).length;

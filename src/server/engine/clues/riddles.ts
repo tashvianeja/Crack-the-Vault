@@ -1,4 +1,5 @@
 import 'server-only';
+import { leakThreshold, longestRevealedRun } from '@/server/defenses/decode';
 import { randomInt } from 'node:crypto';
 import { engine } from '@/config/engine';
 import riddleBank from '../data/riddles.json';
@@ -42,6 +43,19 @@ export interface Riddle {
  * @param recentStyles styles used lately, avoided where there is a choice
  */
 export function makeRiddle(facts: WordFacts, say: Say, recentFacts: string[] = [], recentStyles: string[] = []): Riddle {
+  // Lines are checked one by one; the whole riddle must also stay under the leak threshold, or it is rolled again.
+  let best: Riddle | null = null;
+  let bestRun = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const riddle = composeRiddle(facts, say, recentFacts, recentStyles);
+    const run = longestRevealedRun(riddle.text, facts.word, { shifts: true });
+    if (run < leakThreshold(facts.word.length)) return riddle;
+    if (run < bestRun) [best, bestRun] = [riddle, run];
+  }
+  return best!;
+}
+
+function composeRiddle(facts: WordFacts, say: Say, recentFacts: string[], recentStyles: string[]): Riddle {
   const freshStyles = RIDDLE_STYLES.filter((s) => !recentStyles.includes(s));
   const styles = freshStyles.length > 0 ? freshStyles : RIDDLE_STYLES;
   const style = styles[randomInt(styles.length)]!;
@@ -69,12 +83,41 @@ export function makeRiddle(facts: WordFacts, say: Say, recentFacts: string[] = [
     if (!chosen.includes(f) && f !== clueSource) chosen.push(f);
   }
 
-  const lines = shuffle(chosen).map((f) => say(symbolFor(style, f, facts), vars)).filter(Boolean);
-  const length = say(`${style}.length`, vars);
+  // A fact whose line cannot be said safely is swapped for another of the same type (letters for letters, meaning for meaning).
+  const used: FactKind[] = [];
+  const lines: string[] = [];
+  for (const f of shuffle(chosen)) {
+    const group = LETTER_FACTS.includes(f) ? LETTER_FACTS : SEMANTIC;
+    const tries = [f, ...fresh(supported.filter((g) => group.includes(g) && !chosen.includes(g) && g !== clueSource))];
+    for (const g of tries) {
+      const line = say(symbolFor(style, g, facts), vars);
+      if (line) {
+        lines.push(line);
+        used.push(g);
+        break;
+      }
+    }
+  }
+  // Too few facts could be said safely: take any other sayable fact, so a riddle always gives at least two.
+  for (const g of fresh(supported.filter((f) => !used.includes(f) && f !== clueSource))) {
+    if (used.length >= engine.riddles.minFacts) break;
+    const line = say(symbolFor(style, g, facts), vars);
+    if (line) {
+      lines.push(line);
+      used.push(g);
+    }
+  }
+  const length = say(`${style}.length`, vars) || plainLength(facts);
   const body = style === 'crossword' ? [length, ...lines] : shuffle([length, ...lines]);
   const parts = [say(`${style}.intro`, vars), ...body, say(`${style}.outro`, vars)].filter(Boolean);
   const multiline = style === 'dossier' || (style === 'iam' && randomInt(2) === 0);
-  return { text: parts.join(multiline ? '\n' : ' '), style, facts: clueSource ? [...chosen, clueSource] : chosen };
+  return { text: parts.join(multiline ? '\n' : ' '), style, facts: clueSource ? [...used, clueSource] : used };
+}
+
+/** The length, said without the word "letters" when that word shares letters with the answer ("matter" holds "tter"). */
+function plainLength(facts: WordFacts): string {
+  const said = `${facts.length} letters.`;
+  return longestRevealedRun(said, facts.word, { shifts: true }) <= 2 ? said : `Length: ${facts.length}.`;
 }
 
 /** The riddle bank as a grammar layer. */

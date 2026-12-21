@@ -50,15 +50,27 @@ export interface Memory {
   lines: string[];
 }
 
-export function emptyMemory(carriedAtoms: string[] = []): Memory {
+/** What a device carries from one attempt to the next, so a replay does not echo the last run. */
+export interface CarriedText {
+  atoms: string[];
+  lines: string[];
+}
+
+export function emptyMemory(carried: CarriedText | string[] = []): Memory {
+  const from = Array.isArray(carried) ? { atoms: carried, lines: [] } : carried;
   return {
     turns: 0,
     asked: [],
     revealed: { length: false, letters: [], whole: false, facts: [] },
     suspicion: 0,
-    atoms: carriedAtoms.slice(0, engine.text.atomMemory),
-    lines: [],
+    atoms: from.atoms.slice(0, engine.text.atomMemory),
+    lines: from.lines.slice(0, engine.text.lineMemory),
   };
+}
+
+/** The part of a memory worth carrying to the device's next attempt. */
+export function carriedText(memory: Memory): CarriedText {
+  return { atoms: memory.atoms.slice(0, engine.text.deviceMemory), lines: memory.lines.slice(0, engine.text.lineMemory) };
 }
 
 /** Older attempt records have no memory: start one. */

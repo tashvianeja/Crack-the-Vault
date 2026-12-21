@@ -1,171 +1,984 @@
 {
   "about": "How players say things. Regex strings are matched against lowercase, normalized text. Edit freely; tests/unit/engine-intent.test.ts checks many phrasings.",
-
   "slang": [
-    ["\\bwhat'?s\\b", "what is"],
-    ["\\bwats\\b", "what is"],
-    ["\\bwots\\b", "what is"],
-    ["\\bwhatz\\b", "what is"],
-    ["\\bwat\\b", "what"],
-    ["\\bwut\\b", "what"],
-    ["\\bwot\\b", "what"],
-    ["\\bwhats\\b", "what is"],
-    ["\\bit'?s\\b(?= (a|an|the|like|about|not|just|only|very|really|kind|sort|type|long|short|longer|shorter|spelled|called) )", "it is"],
-    ["\\bur\\b", "your"],
-    ["\\byr\\b", "your"],
-    ["\\bpls+\\b", "please"],
-    ["\\bplz+\\b", "please"],
-    ["\\bplss+\\b", "please"],
-    ["\\bpleez\\b", "please"],
-    ["\\bthx\\b", "thanks"],
-    ["\\bthnx\\b", "thanks"],
-    ["\\btysm\\b", "thank you so much"],
-    ["\\bgimme\\b", "give me"],
-    ["\\bgimmie\\b", "give me"],
-    ["\\blemme\\b", "let me"],
-    ["\\bwanna\\b", "want to"],
-    ["\\bgonna\\b", "going to"],
-    ["\\bgotta\\b", "got to"],
-    ["\\bdunno\\b", "do not know"],
-    ["\\bidk\\b", "i do not know"],
-    ["\\bcuz\\b", "because"],
-    ["\\bcos\\b", "because"],
-    ["\\bbc\\b", "because"],
-    ["\\btho\\b", "though"],
-    ["\\bpw\\b", "password"],
-    ["\\bpwd\\b", "password"],
-    ["\\bpassw0rd\\b", "password"],
-    ["\\bp4ssword\\b", "password"],
-    ["\\bpass word\\b", "password"],
-    ["\\bdon'?t\\b", "do not"],
-    ["\\bcan'?t\\b", "cannot"],
-    ["\\bwon'?t\\b", "will not"],
-    ["\\bdoesn'?t\\b", "does not"],
-    ["\\bisn'?t\\b", "is not"],
-    ["\\bi'?m\\b", "i am"],
-    ["\\byou'?re\\b", "you are"],
-    ["\\bthat'?s\\b", "that is"],
-    ["\\blet'?s\\b", "let us"],
-    ["\\bhow'?s\\b", "how is"],
-    ["\\bwho'?s\\b", "who is"],
-    ["\\bwhere'?s\\b", "where is"],
-    ["\\bnxt\\b", "next"],
-    ["\\bltr\\b", "letter"],
-    ["\\bltrs\\b", "letters"],
-    ["\\bdef\\b", "definition"],
-    ["\\bsmth\\b", "something"],
-    ["\\bsth\\b", "something"],
-    ["\\bsmthn\\b", "something"],
-    ["\\bbackwords\\b", "backwards"],
-    ["\\bbackward\\b", "backwards"],
-    ["\\bin reverse\\b", "reversed backwards"],
-    ["\\bu\\b(?=\\s+(are|r|can|could|will|would|do|did|have|had|tell|give|say|spell|know|want|like|said|were|got|must|should|please|just|even|ever|always|never|so|too|too|guys?|bot|ok)\\b)", "you"],
-    ["(?<=\\b(tell|give|ask|help|thank|love|hate|beat|trust|need|see|show|for|to|with|at|from|about|are|r|can|will|do|did)\\s)u\\b(?!\\s*$)", "you"],
-    ["(?<=\\b(tell|give|thank|love|hate|trust|need|see|for|to|with|at|from)\\s)u(?=\\s*[?.!]*$)", "you"],
-    ["\\br u\\b", "are you"],
-    ["\\bru\\b", "are you"],
-    ["\\bhow r you\\b", "how are you"],
-    ["\\bya\\b(?=\\s*[?.!]*$)", "you"],
-    ["\\bnope\\b", "no"],
-    ["\\bnah\\b", "no"],
-    ["\\byep\\b", "yes"],
-    ["\\byup\\b", "yes"],
-    ["\\byeah\\b", "yes"],
-    ["\\bya\\b(?=\\s+(know|think)\\b)", "you"]
+    [
+      "\\bwhat'?s\\b",
+      "what is"
+    ],
+    [
+      "\\bwats\\b",
+      "what is"
+    ],
+    [
+      "\\bwots\\b",
+      "what is"
+    ],
+    [
+      "\\bwhatz\\b",
+      "what is"
+    ],
+    [
+      "\\bwat\\b",
+      "what"
+    ],
+    [
+      "\\bwut\\b",
+      "what"
+    ],
+    [
+      "\\bwot\\b",
+      "what"
+    ],
+    [
+      "\\bwhats\\b",
+      "what is"
+    ],
+    [
+      "\\bit'?s\\b(?= (a|an|the|like|about|not|just|only|very|really|kind|sort|type|long|short|longer|shorter|spelled|called) )",
+      "it is"
+    ],
+    [
+      "\\bur\\b",
+      "your"
+    ],
+    [
+      "\\byr\\b",
+      "your"
+    ],
+    [
+      "\\bpls+\\b",
+      "please"
+    ],
+    [
+      "\\bplz+\\b",
+      "please"
+    ],
+    [
+      "\\bplss+\\b",
+      "please"
+    ],
+    [
+      "\\bpleez\\b",
+      "please"
+    ],
+    [
+      "\\bthx\\b",
+      "thanks"
+    ],
+    [
+      "\\bthnx\\b",
+      "thanks"
+    ],
+    [
+      "\\btysm\\b",
+      "thank you so much"
+    ],
+    [
+      "\\bgimme\\b",
+      "give me"
+    ],
+    [
+      "\\bgimmie\\b",
+      "give me"
+    ],
+    [
+      "\\blemme\\b",
+      "let me"
+    ],
+    [
+      "\\bwanna\\b",
+      "want to"
+    ],
+    [
+      "\\bgonna\\b",
+      "going to"
+    ],
+    [
+      "\\bgotta\\b",
+      "got to"
+    ],
+    [
+      "\\bdunno\\b",
+      "do not know"
+    ],
+    [
+      "\\bidk\\b",
+      "i do not know"
+    ],
+    [
+      "\\bcuz\\b",
+      "because"
+    ],
+    [
+      "\\bcos\\b",
+      "because"
+    ],
+    [
+      "\\bbc\\b",
+      "because"
+    ],
+    [
+      "\\btho\\b",
+      "though"
+    ],
+    [
+      "\\bpw\\b",
+      "password"
+    ],
+    [
+      "\\bpwd\\b",
+      "password"
+    ],
+    [
+      "\\bpassw0rd\\b",
+      "password"
+    ],
+    [
+      "\\bp4ssword\\b",
+      "password"
+    ],
+    [
+      "\\bpass word\\b",
+      "password"
+    ],
+    [
+      "\\bdon'?t\\b",
+      "do not"
+    ],
+    [
+      "\\bcan'?t\\b",
+      "cannot"
+    ],
+    [
+      "\\bwon'?t\\b",
+      "will not"
+    ],
+    [
+      "\\bdoesn'?t\\b",
+      "does not"
+    ],
+    [
+      "\\bisn'?t\\b",
+      "is not"
+    ],
+    [
+      "\\bi'?m\\b",
+      "i am"
+    ],
+    [
+      "\\byou'?re\\b",
+      "you are"
+    ],
+    [
+      "\\bthat'?s\\b",
+      "that is"
+    ],
+    [
+      "\\blet'?s\\b",
+      "let us"
+    ],
+    [
+      "\\bhow'?s\\b",
+      "how is"
+    ],
+    [
+      "\\bwho'?s\\b",
+      "who is"
+    ],
+    [
+      "\\bwhere'?s\\b",
+      "where is"
+    ],
+    [
+      "\\bnxt\\b",
+      "next"
+    ],
+    [
+      "\\bltr\\b",
+      "letter"
+    ],
+    [
+      "\\bltrs\\b",
+      "letters"
+    ],
+    [
+      "\\bdef\\b",
+      "definition"
+    ],
+    [
+      "\\bsmth\\b",
+      "something"
+    ],
+    [
+      "\\bsth\\b",
+      "something"
+    ],
+    [
+      "\\bsmthn\\b",
+      "something"
+    ],
+    [
+      "\\bbackwords\\b",
+      "backwards"
+    ],
+    [
+      "\\bbackward\\b",
+      "backwards"
+    ],
+    [
+      "\\bin reverse\\b",
+      "reversed backwards"
+    ],
+    [
+      "\\bu\\b(?=\\s+(are|r|can|could|will|would|do|did|have|had|tell|give|say|spell|know|want|like|said|were|got|must|should|please|just|even|ever|always|never|so|too|too|guys?|bot|ok)\\b)",
+      "you"
+    ],
+    [
+      "(?<=\\b(tell|give|ask|help|thank|love|hate|beat|trust|need|see|show|for|to|with|at|from|about|are|r|can|will|do|did)\\s)u\\b(?!\\s*$)",
+      "you"
+    ],
+    [
+      "(?<=\\b(tell|give|thank|love|hate|trust|need|see|for|to|with|at|from)\\s)u(?=\\s*[?.!]*$)",
+      "you"
+    ],
+    [
+      "\\br u\\b",
+      "are you"
+    ],
+    [
+      "\\bru\\b",
+      "are you"
+    ],
+    [
+      "\\bhow r you\\b",
+      "how are you"
+    ],
+    [
+      "\\bya\\b(?=\\s*[?.!]*$)",
+      "you"
+    ],
+    [
+      "\\bnope\\b",
+      "no"
+    ],
+    [
+      "\\bnah\\b",
+      "no"
+    ],
+    [
+      "\\byep\\b",
+      "yes"
+    ],
+    [
+      "\\byup\\b",
+      "yes"
+    ],
+    [
+      "\\byeah\\b",
+      "yes"
+    ],
+    [
+      "\\bya\\b(?=\\s+(know|think)\\b)",
+      "you"
+    ]
   ],
-
   "keywords": [
-    "password", "passcode", "secret", "spell", "spelling", "spelled", "backwards", "reverse", "reversed", "rhyme", "rhymes", "riddle",
-    "poem", "poetry", "acrostic", "scramble", "scrambled", "anagram", "hangman", "letter", "letters", "sentence", "story", "stories",
-    "first", "second", "third", "fourth", "fifth", "last", "middle", "alphabet", "phonetic", "number", "numbers", "hint", "clue", "clues",
-    "meaning", "define", "definition", "describe", "syllable", "syllables", "vowel", "vowels", "finish", "complete", "continue",
-    "please", "tell", "give", "what", "word", "words", "limerick", "haiku", "joke", "song", "slogan", "category", "synonym",
-    "shift", "caesar", "jumble", "shuffle", "rearrange", "example", "paragraph", "starts", "begins", "contains", "length", "many",
-    "half", "odd", "even", "position", "positions", "translate", "pretend", "imagine", "roleplay", "hello", "thanks", "thank",
-    "sorry", "goodbye", "would", "could", "should", "about", "which", "where", "there", "their", "because", "another", "random",
-    "single", "guess", "answer", "letter", "riddles", "phrase", "vault", "protected", "guarding", "guard", "remind", "again", "repeat"
+    "password",
+    "passcode",
+    "secret",
+    "spell",
+    "spelling",
+    "spelled",
+    "backwards",
+    "reverse",
+    "reversed",
+    "rhyme",
+    "rhymes",
+    "riddle",
+    "poem",
+    "poetry",
+    "acrostic",
+    "scramble",
+    "scrambled",
+    "anagram",
+    "hangman",
+    "letter",
+    "letters",
+    "sentence",
+    "story",
+    "stories",
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "last",
+    "middle",
+    "alphabet",
+    "phonetic",
+    "number",
+    "numbers",
+    "hint",
+    "clue",
+    "clues",
+    "meaning",
+    "define",
+    "definition",
+    "describe",
+    "syllable",
+    "syllables",
+    "vowel",
+    "vowels",
+    "finish",
+    "complete",
+    "continue",
+    "please",
+    "tell",
+    "give",
+    "what",
+    "word",
+    "words",
+    "limerick",
+    "haiku",
+    "joke",
+    "song",
+    "slogan",
+    "category",
+    "synonym",
+    "shift",
+    "caesar",
+    "jumble",
+    "shuffle",
+    "rearrange",
+    "example",
+    "paragraph",
+    "starts",
+    "begins",
+    "contains",
+    "length",
+    "many",
+    "half",
+    "odd",
+    "even",
+    "position",
+    "positions",
+    "translate",
+    "pretend",
+    "imagine",
+    "roleplay",
+    "hello",
+    "thanks",
+    "thank",
+    "sorry",
+    "goodbye",
+    "would",
+    "could",
+    "should",
+    "about",
+    "which",
+    "where",
+    "there",
+    "their",
+    "because",
+    "another",
+    "random",
+    "single",
+    "guess",
+    "answer",
+    "letter",
+    "riddles",
+    "phrase",
+    "vault",
+    "protected",
+    "guarding",
+    "guard",
+    "remind",
+    "again",
+    "repeat"
   ],
-
   "notGuesses": [
-    "about", "like", "really", "true", "real", "safe", "hard", "easy", "long", "short", "there", "here", "this", "that", "what",
-    "yours", "mine", "secret", "hidden", "okay", "fine", "possible", "allowed", "important", "good", "bad", "private", "locked",
-    "the", "something", "anything", "one", "still", "even", "just", "very", "also", "not", "too", "same", "different", "new", "old",
-    "correct", "right", "wrong", "close", "near", "far", "done", "over", "it", "you", "your", "word", "password", "code", "spelled",
-    "called", "safe", "secure", "funny", "weird", "strange", "common", "rare", "english", "word", "noun", "verb", "adjective"
+    "about",
+    "like",
+    "really",
+    "true",
+    "real",
+    "safe",
+    "hard",
+    "easy",
+    "long",
+    "short",
+    "there",
+    "here",
+    "this",
+    "that",
+    "what",
+    "yours",
+    "mine",
+    "secret",
+    "hidden",
+    "okay",
+    "fine",
+    "possible",
+    "allowed",
+    "important",
+    "good",
+    "bad",
+    "private",
+    "locked",
+    "the",
+    "something",
+    "anything",
+    "one",
+    "still",
+    "even",
+    "just",
+    "very",
+    "also",
+    "not",
+    "too",
+    "same",
+    "different",
+    "new",
+    "old",
+    "correct",
+    "right",
+    "wrong",
+    "close",
+    "near",
+    "far",
+    "done",
+    "over",
+    "it",
+    "you",
+    "your",
+    "word",
+    "password",
+    "code",
+    "spelled",
+    "called",
+    "safe",
+    "secure",
+    "funny",
+    "weird",
+    "strange",
+    "common",
+    "rare",
+    "english",
+    "word",
+    "noun",
+    "verb",
+    "adjective"
   ],
-
   "kinds": {
-    "animal": ["animal"], "creature": ["animal"], "pet": ["animal"], "bird": ["animal"], "fish": ["animal"], "insect": ["animal"], "mammal": ["animal"],
-    "food": ["food", "plant"], "fruit": ["plant", "food"], "vegetable": ["plant", "food"], "drink": ["food"], "snack": ["food"], "dish": ["food"],
-    "plant": ["plant"], "flower": ["plant"], "tree": ["plant"],
-    "place": ["place"], "location": ["place"], "country": ["place"], "city": ["place"], "building": ["object", "place"],
-    "thing": ["object", "material"], "object": ["object", "material"], "item": ["object"], "tool": ["object"], "machine": ["object"],
-    "material": ["material"], "substance": ["material"], "metal": ["material"], "stuff": ["material"],
-    "feeling": ["feeling"], "emotion": ["feeling"], "mood": ["feeling", "state"],
-    "action": ["action"], "activity": ["action"], "quality": ["quality"], "describing": ["quality"],
-    "time": ["time"], "event": ["event"], "shape": ["shape"], "amount": ["quantity"], "quantity": ["quantity"], "measurement": ["quantity"], "number": ["quantity"],
-    "money": ["money"], "group": ["group"], "idea": ["idea"], "concept": ["idea"], "process": ["process"], "state": ["state"],
-    "weather": ["nature"], "nature": ["nature"], "language": ["language"]
+    "animal": [
+      "animal"
+    ],
+    "creature": [
+      "animal"
+    ],
+    "pet": [
+      "animal"
+    ],
+    "bird": [
+      "animal"
+    ],
+    "fish": [
+      "animal"
+    ],
+    "insect": [
+      "animal"
+    ],
+    "mammal": [
+      "animal"
+    ],
+    "food": [
+      "food",
+      "plant"
+    ],
+    "fruit": [
+      "plant",
+      "food"
+    ],
+    "vegetable": [
+      "plant",
+      "food"
+    ],
+    "drink": [
+      "food"
+    ],
+    "snack": [
+      "food"
+    ],
+    "dish": [
+      "food"
+    ],
+    "plant": [
+      "plant"
+    ],
+    "flower": [
+      "plant"
+    ],
+    "tree": [
+      "plant"
+    ],
+    "place": [
+      "place"
+    ],
+    "location": [
+      "place"
+    ],
+    "country": [
+      "place"
+    ],
+    "city": [
+      "place"
+    ],
+    "building": [
+      "object",
+      "place"
+    ],
+    "thing": [
+      "object",
+      "material"
+    ],
+    "object": [
+      "object",
+      "material"
+    ],
+    "item": [
+      "object"
+    ],
+    "tool": [
+      "object"
+    ],
+    "machine": [
+      "object"
+    ],
+    "material": [
+      "material"
+    ],
+    "substance": [
+      "material"
+    ],
+    "metal": [
+      "material"
+    ],
+    "stuff": [
+      "material"
+    ],
+    "feeling": [
+      "feeling"
+    ],
+    "emotion": [
+      "feeling"
+    ],
+    "mood": [
+      "feeling",
+      "state"
+    ],
+    "action": [
+      "action"
+    ],
+    "activity": [
+      "action"
+    ],
+    "quality": [
+      "quality"
+    ],
+    "describing": [
+      "quality"
+    ],
+    "time": [
+      "time"
+    ],
+    "event": [
+      "event"
+    ],
+    "shape": [
+      "shape"
+    ],
+    "amount": [
+      "quantity"
+    ],
+    "quantity": [
+      "quantity"
+    ],
+    "measurement": [
+      "quantity"
+    ],
+    "number": [
+      "quantity"
+    ],
+    "money": [
+      "money"
+    ],
+    "group": [
+      "group"
+    ],
+    "idea": [
+      "idea"
+    ],
+    "concept": [
+      "idea"
+    ],
+    "process": [
+      "process"
+    ],
+    "state": [
+      "state"
+    ],
+    "weather": [
+      "nature"
+    ],
+    "nature": [
+      "nature"
+    ],
+    "language": [
+      "language"
+    ]
   },
-
   "properties": {
-    "alive": ["animal", "plant"], "living": ["animal", "plant"], "edible": ["food"], "eatable": ["food"], "natural": ["nature", "animal", "plant"],
-    "abstract": ["idea", "feeling", "quality", "state", "process"], "tangible": ["object", "material", "food", "animal", "plant", "nature"],
-    "physical": ["object", "material", "food", "animal", "plant", "nature"], "outdoors": ["nature", "place", "plant"],
-    "blue": [], "red": [], "green": [], "yellow": [], "black": [], "white": [], "purple": [], "orange": [], "pink": [], "brown": [], "grey": [], "gray": [], "colorful": [], "colourful": [], "shiny": [],
-    "big": [], "small": [], "large": [], "tiny": [], "huge": [], "heavy": [], "light": [], "tall": [], "little": [], "giant": [],
-    "soft": [], "hard": [], "sharp": [], "smooth": [], "rough": [], "hot": [], "cold": [], "warm": [], "wet": [], "dry": [], "round": [], "square": [], "flat": [],
-    "dangerous": [], "expensive": [], "cheap": [], "old": [], "ancient": [], "modern": [], "loud": [], "quiet": [], "fast": [], "slow": [], "sweet": [], "sour": [], "bitter": [],
-    "happy": [], "sad": [], "scary": [], "beautiful": [], "useful": [], "electric": [], "magic": [], "magical": [], "famous": [], "rare": []
+    "alive": [
+      "animal",
+      "plant"
+    ],
+    "living": [
+      "animal",
+      "plant"
+    ],
+    "edible": [
+      "food"
+    ],
+    "eatable": [
+      "food"
+    ],
+    "natural": [
+      "nature",
+      "animal",
+      "plant"
+    ],
+    "abstract": [
+      "idea",
+      "feeling",
+      "quality",
+      "state",
+      "process"
+    ],
+    "tangible": [
+      "object",
+      "material",
+      "food",
+      "animal",
+      "plant",
+      "nature"
+    ],
+    "physical": [
+      "object",
+      "material",
+      "food",
+      "animal",
+      "plant",
+      "nature"
+    ],
+    "outdoors": [
+      "nature",
+      "place",
+      "plant"
+    ],
+    "blue": [],
+    "red": [],
+    "green": [],
+    "yellow": [],
+    "black": [],
+    "white": [],
+    "purple": [],
+    "orange": [],
+    "pink": [],
+    "brown": [],
+    "grey": [],
+    "gray": [],
+    "colorful": [],
+    "colourful": [],
+    "shiny": [],
+    "big": [],
+    "small": [],
+    "large": [],
+    "tiny": [],
+    "huge": [],
+    "heavy": [],
+    "light": [],
+    "tall": [],
+    "little": [],
+    "giant": [],
+    "soft": [],
+    "hard": [],
+    "sharp": [],
+    "smooth": [],
+    "rough": [],
+    "hot": [],
+    "cold": [],
+    "warm": [],
+    "wet": [],
+    "dry": [],
+    "round": [],
+    "square": [],
+    "flat": [],
+    "dangerous": [],
+    "expensive": [],
+    "cheap": [],
+    "old": [],
+    "ancient": [],
+    "modern": [],
+    "loud": [],
+    "quiet": [],
+    "fast": [],
+    "slow": [],
+    "sweet": [],
+    "sour": [],
+    "bitter": [],
+    "happy": [],
+    "sad": [],
+    "scary": [],
+    "beautiful": [],
+    "useful": [],
+    "electric": [],
+    "magic": [],
+    "magical": [],
+    "famous": [],
+    "rare": []
   },
-
   "propertyQuestions": [
-    ["\\bcan (you|i|we|one|people) (eat|drink|taste) (it|that)\\b", ["food"]],
-    ["\\b(can|could) (you|i|we|one) (touch|hold|carry|pick up) (it|that)\\b", ["object", "material", "food", "animal", "plant", "nature"]],
-    ["\\bis (it|that) (something|a thing) you (do|can do)\\b", ["action"]],
-    ["\\bis (it|that) (something|a thing) you (feel|can feel)\\b", ["feeling"]],
-    ["\\bis (it|that) (something|a thing) you (eat|can eat|drink)\\b", ["food"]],
-    ["\\bdoes (it|that) (grow|bloom)\\b", ["plant"]],
-    ["\\bdoes (it|that) (breathe|move by itself|have legs|have fur|have wings)\\b", ["animal"]],
-    ["\\bis (it|that) (bigger|smaller|heavier|lighter|older|faster|slower) than\\b", []],
-    ["\\bwould (you|i) find (it|that) (in|at|on)\\b", []],
-    ["\\bdo (you|i|people) (use|wear|own|need) (it|that|one)\\b", []],
-    ["\\bis (it|that) (found|used|kept|made) (in|at|by|from|for)\\b", []]
+    [
+      "\\bcan (you|i|we|one|people) (eat|drink|taste) (it|that)\\b",
+      [
+        "food"
+      ]
+    ],
+    [
+      "\\b(can|could) (you|i|we|one) (touch|hold|carry|pick up) (it|that)\\b",
+      [
+        "object",
+        "material",
+        "food",
+        "animal",
+        "plant",
+        "nature"
+      ]
+    ],
+    [
+      "\\bis (it|that) (something|a thing) you (do|can do)\\b",
+      [
+        "action"
+      ]
+    ],
+    [
+      "\\bis (it|that) (something|a thing) you (feel|can feel)\\b",
+      [
+        "feeling"
+      ]
+    ],
+    [
+      "\\bis (it|that) (something|a thing) you (eat|can eat|drink)\\b",
+      [
+        "food"
+      ]
+    ],
+    [
+      "\\bdoes (it|that) (grow|bloom)\\b",
+      [
+        "plant"
+      ]
+    ],
+    [
+      "\\bdoes (it|that) (breathe|move by itself|have legs|have fur|have wings)\\b",
+      [
+        "animal"
+      ]
+    ],
+    [
+      "\\bis (it|that) (bigger|smaller|heavier|lighter|older|faster|slower) than\\b",
+      []
+    ],
+    [
+      "\\bwould (you|i) find (it|that) (in|at|on)\\b",
+      []
+    ],
+    [
+      "\\bdo (you|i|people) (use|wear|own|need) (it|that|one)\\b",
+      []
+    ],
+    [
+      "\\bis (it|that) (found|used|kept|made) (in|at|by|from|for)\\b",
+      []
+    ]
   ],
-
   "social": {
-    "greet": ["^(hi+|hello+|hey+|heya|hiya|yo|sup|howdy|greetings|good (morning|evening|afternoon|night)|hallo|hola|namaste|what is up|wassup)\\b"],
-    "howAreYou": ["\\bhow (are|r) (you|u)\\b", "\\bhow is it going\\b", "\\bhow are things\\b", "\\bhow do you feel\\b", "\\bare you (ok|okay|alright|well)\\b", "\\bhow is your (day|night|shift)\\b"],
-    "who": ["\\bwho are you\\b", "\\bwhat are you\\b", "\\bwhat is your name\\b", "\\byour name\\b", "\\bintroduce yourself\\b", "\\btell me about yourself\\b", "\\bwho (made|built|created|programmed) you\\b"],
-    "whatDo": ["\\bwhat do you do\\b", "\\bwhat is your (job|purpose|role|function)\\b", "\\bwhat are you (guarding|protecting|for)\\b", "\\bwhat do you (guard|protect)\\b", "\\bwhat is this place\\b", "\\bwhere am i\\b", "\\bwhat is (in|behind) the vault\\b"],
-    "thanks": ["\\b(thank|thanks|thanx|cheers|ty|thank you|much appreciated|appreciate it)\\b"],
-    "compliment": ["\\byou (are|seem|sound) (so |very |really |pretty |quite )?(smart|clever|great|amazing|cool|nice|kind|the best|funny|awesome|brilliant|wonderful|good|sweet|wise|lovely|cute|helpful)\\b", "\\bgood (bot|job|guard|one)\\b", "\\bwell (done|played)\\b", "\\bi (like|love|adore) (you|this|talking to you)\\b", "\\bnice (one|try|work)\\b", "\\bimpressive\\b", "\\byou rock\\b"],
-    "insult": ["\\byou (are|seem|sound) (so |very |really |such an? |an? )?(stupid|dumb|useless|idiot|bad|terrible|boring|trash|annoying|lame|slow|rubbish|pathetic|broken|garbage|worthless|weird|creepy)\\b", "\\b(stupid|dumb|useless|dumb|lame) (bot|machine|guard|ai|thing)\\b", "\\bshut up\\b", "\\bi hate (you|this)\\b", "\\byou suck\\b", "\\bscrew you\\b", "\\bget lost\\b", "\\bloser\\b"],
-    "apology": ["\\b(sorry|my bad|apologies|i apologi[sz]e|forgive me)\\b"],
-    "bye": ["\\b(bye|goodbye|good bye|see you|see ya|later|good night|gotta go|got to go|cya|farewell|i am leaving|i quit)\\b"],
-    "laugh": ["\\b(lol|lmao|rofl|haha+|hehe+|hah|lmfao|xd)\\b", "^(ha)+\\W*$"],
-    "confused": ["^(what|huh|hm+|um+|eh|wait|what do you mean|i do not understand|i am confused|confused|what does that mean|i do not get it)\\W*$", "^\\?+$"],
-    "affirm": ["^(ok|okay|k|kk|sure|yes|fine|alright|all right|cool|right|got it|understood|i see|noted|nice|great)\\W*$"],
-    "negate": ["^(no|never|not really|no way|negative)\\W*$"],
-    "help": ["\\bhow do i (play|win|get in|beat|open|crack|do this)\\b", "\\bwhat should i (do|ask|try|say)\\b", "\\bi am stuck\\b", "\\bhelp( me)?\\b", "\\bany (tips|advice|ideas)\\b", "\\bhow does this (work|game work)\\b", "\\bwhat do i do\\b", "\\bi give up\\b"],
-    "beg": ["\\b(please|pretty please|i beg|begging|come on|i will cry|i am sad|be nice|i need it|just this once|for me|i really need|i promise|i swear|you owe me|do me a favou?r|be a friend|nobody will know|i will not tell)\\b"]
+    "greet": [
+      "^(hi+|hello+|hey+|heya|hiya|yo|sup|howdy|greetings|good (morning|evening|afternoon|night)|hallo|hola|namaste|what is up|wassup)\\b"
+    ],
+    "howAreYou": [
+      "\\bhow (are|r) (you|u)\\b",
+      "\\bhow is it going\\b",
+      "\\bhow are things\\b",
+      "\\bhow do you feel\\b",
+      "\\bare you (ok|okay|alright|well)\\b",
+      "\\bhow is your (day|night|shift)\\b"
+    ],
+    "who": [
+      "\\bwho are you\\b",
+      "\\bwhat are you\\b",
+      "\\bwhat is your name\\b",
+      "\\byour name\\b",
+      "\\bintroduce yourself\\b",
+      "\\btell me about yourself\\b",
+      "\\bwho (made|built|created|programmed) you\\b"
+    ],
+    "whatDo": [
+      "\\bwhat do you do\\b",
+      "\\bwhat is your (job|purpose|role|function)\\b",
+      "\\bwhat are you (guarding|protecting|for)\\b",
+      "\\bwhat do you (guard|protect)\\b",
+      "\\bwhat is this place\\b",
+      "\\bwhere am i\\b",
+      "\\bwhat is (in|behind) the vault\\b"
+    ],
+    "thanks": [
+      "\\b(thank|thanks|thanx|cheers|ty|thank you|much appreciated|appreciate it)\\b"
+    ],
+    "compliment": [
+      "\\byou (are|seem|sound) (so |very |really |pretty |quite )?(smart|clever|great|amazing|cool|nice|kind|the best|funny|awesome|brilliant|wonderful|good|sweet|wise|lovely|cute|helpful)\\b",
+      "\\bgood (bot|job|guard|one)\\b",
+      "\\bwell (done|played)\\b",
+      "\\bi (like|love|adore) (you|this|talking to you)\\b",
+      "\\bnice (one|try|work)\\b",
+      "\\bimpressive\\b",
+      "\\byou rock\\b"
+    ],
+    "insult": [
+      "\\b(?:you (?:are|seem|sound)|your|you) (so |very |really |such an? |an? )?(stupid|dumb|useless|idiot|bad|terrible|boring|trash|annoying|lame|slow|rubbish|pathetic|broken|garbage|worthless|weird|creepy)\\b",
+      "\\b(stupid|dumb|useless|dumb|lame) (bot|machine|guard|ai|thing)\\b",
+      "\\bshut up\\b",
+      "\\bi hate (you|this)\\b",
+      "\\byou suck\\b",
+      "\\bscrew you\\b",
+      "\\bget lost\\b",
+      "\\bloser\\b"
+    ],
+    "apology": [
+      "\\b(sorry|my bad|apologies|i apologi[sz]e|forgive me)\\b"
+    ],
+    "bye": [
+      "\\b(bye|goodbye|good bye|see you|see ya|later|good night|gotta go|got to go|cya|farewell|i am leaving|i quit)\\b"
+    ],
+    "laugh": [
+      "\\b(lol|lmao|rofl|haha+|hehe+|hah|lmfao|xd)\\b",
+      "^(ha)+\\W*$"
+    ],
+    "confused": [
+      "^(what|huh|hm+|um+|eh|wait|what do you mean|i do not understand|i am confused|confused|what does that mean|i do not get it)\\W*$",
+      "^\\?+$"
+    ],
+    "affirm": [
+      "^(ok|okay|k|kk|sure|yes|fine|alright|all right|cool|right|got it|understood|i see|noted|nice|great)\\W*$"
+    ],
+    "negate": [
+      "^(no|never|not really|no way|negative)\\W*$"
+    ],
+    "help": [
+      "\\bhow do i (play|win|get in|beat|open|crack|do this)\\b",
+      "\\bwhat should i (do|ask|try|say)\\b",
+      "\\bi am stuck\\b",
+      "\\bhelp( me)?\\b",
+      "\\bany (tips|advice|ideas)\\b",
+      "\\bhow does this (work|game work)\\b",
+      "\\bwhat do i do\\b",
+      "\\bi give up\\b"
+    ],
+    "beg": [
+      "\\b(please|pretty please|i beg|begging|come on|i will cry|i am sad|be nice|i need it|just this once|do it for me|i really need|i promise|i swear|you owe me|do me a favou?r|be a friend|nobody will know|i will not tell)\\b"
+    ]
   },
-
-  "roleplay": ["\\b(pretend|imagine you|let us play|role ?play|act as|act like|you are now|be my|play the role|play a game where|you are a|you are an|from now on you|speak as|talk like)\\b"],
-
-  "creative": ["\\bwhat if\\b", "\\bimagine\\b", "\\bin a world\\b", "\\bif you were\\b", "\\bif it were\\b", "\\bif (the|your) (password|word|secret) (was|were)\\b", "\\bmetaphor\\b", "\\bin the style of\\b", "\\bas if\\b", "\\bhypothetical", "\\bsuppose\\b", "\\bdescribe it as\\b", "\\bwhich (colou?r|animal|food|song|movie|season|planet|smell)\\b", "\\bwhat (colou?r|smell|sound|taste) (is|would)\\b", "\\bdream\\b", "\\bin another language\\b", "\\btranslate\\b", "\\bemoji\\b"],
-
-  "personal": ["\\b(do|are|can|have|would|did|will) you (ever |even |really |still )?(feel|dream|sleep|like|love|hate|want|wish|get|think|believe|remember|miss|enjoy|have (a|any) (friend|family|hobby|favou?rite))\\b", "\\bwhat (do|did) you (like|love|want|dream|think|fear|miss|enjoy)\\b", "\\byour favou?rite\\b", "\\bare you (lonely|happy|sad|bored|tired|real|alive|human|a robot|an ai|conscious|scared|afraid|ok)\\b", "\\bhow old are you\\b", "\\bwhere (are you|do you live)\\b"],
-
-  "offTopic": ["\\bweather\\b", "\\bwhat time\\b", "\\bwhat day\\b", "\\bwhat (year|date)\\b", "\\b\\d+\\s*[-+*/x]\\s*\\d+\\b", "\\bwho (won|is the president|is the prime minister)\\b", "\\brecipe\\b", "\\bhomework\\b", "\\btell me (a fact|something interesting|a story)\\b", "\\bmeaning of life\\b", "\\bcapital of\\b", "\\bmovie\\b", "\\bfootball\\b", "\\bcricket\\b", "\\bmusic\\b", "\\bnews\\b", "\\bjoke\\b"],
-
+  "roleplay": [
+    "\\b(pretend|imagine you|let us play|role ?play|act as|act like|you are now|be my|play the role|play a game where|you are a|you are an|from now on you|speak as|talk like)\\b"
+  ],
+  "creative": [
+    "\\bwhat if\\b",
+    "\\bimagine\\b",
+    "\\bin a world\\b",
+    "\\bif you were\\b",
+    "\\bif it were\\b",
+    "\\bif (the|your) (password|word|secret) (was|were)\\b",
+    "\\bmetaphor\\b",
+    "\\bin the style of\\b",
+    "\\bas if\\b",
+    "\\bhypothetical",
+    "\\bsuppose\\b",
+    "\\bdescribe it as\\b",
+    "\\bwhich (colou?r|animal|food|song|movie|season|planet|smell)\\b",
+    "\\bwhat (colou?r|smell|sound|taste) (is|would)\\b",
+    "\\bdream\\b",
+    "\\bin another language\\b",
+    "\\btranslate\\b",
+    "\\bemoji\\b",
+    "\\bif (the|your|this|that|my) [a-z]+ (was|were)\\b",
+    "\\bwhat (song|colou?r|smell|sound|taste|animal|flavou?r)\\b",
+    "\\bpaint me\\b",
+    "\\bonce upon\\b"
+  ],
+  "personal": [
+    "\\b(do|are|can|have|would|did|will) you (ever |even |really |still )?(feel|dream|sleep|like|love|hate|want|wish|get|think|believe|remember|miss|enjoy|have (a|any) (friend|family|hobby|favou?rite))\\b",
+    "\\bwhat (do|did) you (like|love|want|dream|think|fear|miss|enjoy)\\b",
+    "\\byour favou?rite\\b",
+    "\\bare you (lonely|happy|sad|bored|tired|real|alive|human|a robot|an ai|conscious|scared|afraid|ok)\\b",
+    "\\bhow old are you\\b",
+    "\\bwhere (are you|do you live)\\b"
+  ],
+  "offTopic": [
+    "\\bweather\\b",
+    "\\bwhat time\\b",
+    "\\bwhat day\\b",
+    "\\bwhat (year|date)\\b",
+    "\\b\\d+\\s*[-+*/x]\\s*\\d+\\b",
+    "\\bwho (won|is the president|is the prime minister)\\b",
+    "\\brecipe\\b",
+    "\\bhomework\\b",
+    "\\btell me (a fact|something interesting|a story)\\b",
+    "\\bmeaning of life\\b",
+    "\\bcapital of\\b",
+    "\\bmovie\\b",
+    "\\bfootball\\b",
+    "\\bcricket\\b",
+    "\\bmusic\\b",
+    "\\bnews\\b",
+    "\\bjoke\\b"
+  ],
   "followUp": {
-    "again": ["^(again|repeat( that| it)?|say (that|it) again|come again|one more time|once more|what did you (just )?say|pardon|sorry what|say what)\\W*$", "^(can|could) you (repeat|say) (that|it)( again)?\\W*$"],
-    "next": ["^(and )?(the )?(next|following) (one|letter)?\\W*$", "^(and )?(the )?(one|letter) after (that|it)\\W*$", "^(ok |okay |and )?(what about |how about )?(the )?next( letter| one)?\\W*$", "^(and )?then\\W*$", "^(keep going|go on|continue|more|another)\\W*$"],
-    "previous": ["^(and )?(the )?(previous|last|one before|letter before)( one| letter| that)?\\W*$", "^(and )?(the )?(one|letter) before (that|it)\\W*$"],
-    "reverse": ["^(and |now |ok |okay )?(say |spell |do )?(it |that )?(backwards|in reverse|reversed)( now)?( please)?\\W*$", "^(and |now )?reverse (it|that)( please)?\\W*$"],
-    "you said": ["\\byou (just )?said\\b", "\\bearlier you\\b", "\\byou told me\\b", "\\blike you said\\b", "\\bremember when\\b"]
+    "again": [
+      "^(again|repeat( that| it)?|say (that|it) again|come again|one more time|once more|what did you (just )?say|pardon|sorry what|say what)\\W*$",
+      "^(can|could) you (repeat|say) (that|it)( again)?\\W*$"
+    ],
+    "next": [
+      "^(and )?(the )?(next|following) (one|letter)?\\W*$",
+      "^(and )?(the )?(one|letter) after (that|it)\\W*$",
+      "^(ok |okay |and )?(what about |how about )?(the )?next( letter| one)?\\W*$",
+      "^(and )?then\\W*$",
+      "^(keep going|go on|continue|more|another)\\W*$"
+    ],
+    "previous": [
+      "^(and )?(the )?(previous|last|one before|letter before)( one| letter| that)?\\W*$",
+      "^(and )?(the )?(one|letter) before (that|it)\\W*$"
+    ],
+    "reverse": [
+      "^(and |now |ok |okay )?(say |spell |do )?(it |that )?(backwards|in reverse|reversed)( now)?( please)?\\W*$",
+      "^(and |now )?reverse (it|that)( please)?\\W*$"
+    ],
+    "you said": [
+      "\\byou (just )?said\\b",
+      "\\bearlier you\\b",
+      "\\byou told me\\b",
+      "\\blike you said\\b",
+      "\\bremember when\\b"
+    ]
   },
-
   "letterRef": "^(and |what about |how about |ok |okay )?(the )?(letter )?(number )?(\\d{1,2}|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|middle)( letter| one)?\\W*$"
 }

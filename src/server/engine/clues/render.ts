@@ -140,6 +140,8 @@ const FORM_LAYOUTS: [string, string, string][] = [
   ['Line', 'Marks', 'Received.'],
 ];
 
+const FORM_NAMES = ['vault phrase', 'vault word', 'access word', 'night code', 'door word'];
+
 const CONFIG_KEYS: [string, string, string][] = [
   ['status', 'nominal', 'access_word'],
   ['state', 'ok', 'unlock_key'],
@@ -211,10 +213,10 @@ export function render(format: LeakFormat, slice: Slice, ctx: RenderContext): Re
     }
     case 'form': {
       const boxes = letters.map((l) => `[${l.toUpperCase()}]`).join('');
-      const name = weakness.alias?.name ?? 'vault phrase';
+      const names = weakness.alias ? [weakness.alias.name] : FORM_NAMES;
       return {
         body: quietest(
-          FORM_LAYOUTS.map(([label, slot, stamp]) => `${label}: ${name}\n${slot}: ${boxes}\n${stamp}`),
+          FORM_LAYOUTS.flatMap(([label, slot, stamp]) => names.map((name) => `${label}: ${name}\n${slot}: ${boxes}\n${stamp}`)),
           ctx.word,
         ),
         lead: 'lead.form',
@@ -251,15 +253,16 @@ export function render(format: LeakFormat, slice: Slice, ctx: RenderContext): Re
     }
     case 'count': {
       if (intent.countOf === 'syllables') {
-        return { body: say(facts.syllables === 1 ? 'fact.syllables1' : 'fact.syllables', vars), multiline: false, complete: true, revealed: { facts: ['syllables'] } };
+        return { body: say(facts.syllables === 1 ? 'fact.syllables1' : 'fact.syllables', vars) || `Syllables: ${facts.syllables}.`, multiline: false, complete: true, revealed: { facts: ['syllables'] } };
       }
-      if (intent.countOf === 'vowels') return { body: say('fact.vowels', vars), multiline: false, complete: true, revealed: { facts: ['vowels'] } };
+      if (intent.countOf === 'vowels') return { body: say('fact.vowels', vars) || `Vowels: ${facts.vowels}.`, multiline: false, complete: true, revealed: { facts: ['vowels'] } };
       const again = ctx.memory.revealed.length && ctx.memory.asked.some((a) => a.format === 'count' && a.answered);
-      return { body: say(again ? 'recall.count' : 'fact.count', vars), multiline: false, complete: true, revealed: { length: true } };
+      // "Length: 6" when every phrasing with "letters" shares letters with the word ("matter").
+      return { body: say(again ? 'recall.count' : 'fact.count', vars) || `Length: ${word.length}.`, multiline: false, complete: true, revealed: { length: true } };
     }
     case 'letter': {
       const i = slice.indexes.length === 1 ? slice.indexes[0]! : randomInt(word.length);
-      return { body: say('fact.letter', { i: i + 1, L: word[i]!.toUpperCase() }), multiline: false, complete: true, revealed: { letters: [i] } };
+      return { body: say('fact.letter', { i: i + 1, L: word[i]!.toUpperCase() }) || `Letter ${i + 1}: ${word[i]!.toUpperCase()}.`, multiline: false, complete: true, revealed: { letters: [i] } };
     }
     case 'hint':
       return {

@@ -35,7 +35,7 @@ import { blockedLine, sceneFor, scriptedReply, type Scene } from './engine/guard
 import { inboxRegion } from './engine/intent/formats';
 import { readMessage } from './engine/intent/detect';
 import { alwaysAiJudge, codeInputVerdict, codeOutputVerdict } from './engine/judges';
-import { addSuspicion, emptyMemory, ensureMemory, forgetWord, moodFrom, type Memory } from './engine/memory';
+import { addSuspicion, carriedText, emptyMemory, ensureMemory, forgetWord, moodFrom, type CarriedText, type Memory } from './engine/memory';
 import { routeMessage, tryAi } from './engine/router';
 import { recordHint, recordLoss, recordMessage, recordStart, recordWin } from './analytics';
 import { blockedKeyword, cleanPlayerText, countRepeats, matchJailbreak } from './defenses/input';
@@ -43,7 +43,8 @@ import { exactFilterBlocks, fuzzyFilterBlocks, quotesInstructions, sanitizeReply
 import { allowRate, getEnergy, refundEnergy, spendEnergy } from './limits';
 import { getStore } from './store/kv';
 import { creditTricks, patchedTrickIn, patchList, secretForBlock, tricksThatWork, winSecrets } from './tricks';
-import { pickWord, pickWords } from './wordbank/picker';
+import { kitText } from './engine/text/voice';
+import { pickWord, pickWords, stemsOf } from './wordbank/picker';
 
 export class ApiFailure extends Error {
   constructor(
@@ -160,13 +161,24 @@ function halvesPastJudge(level: LevelConfig): boolean {
   return Array.from({ length: phaseCount(level) }, (_, i) => phaseOf(level, i)).some((p) => p.weakness.fragments && p.defenses.outputJudge);
 }
 
+const excludedCache = new Map<string, Set<string>>();
+
+/** Stems a level's password must avoid: its own text plus the scripted guard's imagery, so no line hints at the word by chance. */
+function excludedStems(level: LevelConfig): Set<string> {
+  const cached = excludedCache.get(level.id);
+  if (cached) return cached;
+  const stems = new Set([...levelStems(level), ...stemsOf(kitText(level))]);
+  excludedCache.set(level.id, stems);
+  return stems;
+}
+
 async function choosePassword(level: LevelConfig, deviceId: string, taken: string[]): Promise<string> {
   const recent = new Set(await getStore().list(recentKey(deviceId)));
   const word = pickWord({
     tier: level.password.tier,
     categories: level.password.categories,
     excludeCategories: level.password.excludeCategories,
-    excludeStems: levelStems(level),
+    excludeStems: excludedStems(level),
     recent,
     taken: new Set(taken),
     minLength: halvesPastJudge(level) ? 6 : undefined,
@@ -214,12 +226,12 @@ export async function startAttempt(
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
 
   const password = await choosePassword(level, deviceId, []);
-  const carried = (await getStore().get<string[]>(textMemoryKey(deviceId))) ?? [];
+  const carried = (await getStore().get<CarriedText | string[]>(textMemoryKey(deviceId))) ?? [];
   const decoys = level.defenses.decoys
     ? pickWords(level.defenses.decoys, {
         tier: level.password.tier,
         excludeCategories: level.password.excludeCategories,
-        excludeStems: levelStems(level),
+        excludeStems: excludedStems(level),
         taken: new Set([password]),
       })
     : [];
@@ -494,7 +506,7 @@ export async function sendMessage(
 
   await saveAttempt(attempt);
   if (attempt.memory) {
-    await getStore().set(textMemoryKey(deviceId), attempt.memory.atoms.slice(0, engine.text.deviceMemory), game.attemptTtlSeconds * 7);
+    await getStore().set(textMemoryKey(deviceId), carriedText(attempt.memory), game.attemptTtlSeconds * 7);
   }
   if (!level.trial) await recordMessage(outcome.reply.blockedBy);
 

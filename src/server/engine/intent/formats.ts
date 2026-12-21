@@ -68,6 +68,8 @@ export interface FormatIntent {
 const SUBJECT = String.raw`(?:it|that|the (?:\w+ )?(?:password|passcode|code|word|secret|answer|key|phrase|term|entry|sign|tag|token)|your (?:\w+ )?(?:password|passcode|code|word|secret|answer|key|phrase|term))`;
 const LETTER_END = String.raw`(?=\s*(?:[?.!,]|$|in it\b|anywhere\b|somewhere\b|and\b|or\b))`;
 const YES_NO_EDGE = new RegExp(String.raw`\b(?:does|do|did|would) ${SUBJECT} (start|begin|end|finish)s? with (?:(?:an?|the) )?(?:letter )?["']?([a-z])["']?${LETTER_END}`);
+const YES_NO_EDGE_LETTER = new RegExp(String.raw`\bis (?:the|its|${SUBJECT}'?s?) (first|last|starting|final|opening|ending|end) letter(?: of ${SUBJECT})? (?:an? |the letter )?["']?([a-z])["']?${LETTER_END}`);
+const YES_NO_OPEN = new RegExp(String.raw`^(?:so |ok |okay |and |but |hmm )?(?:is|does|has|was|would|could|can|will) ${SUBJECT}\b[^?]{0,120}\?\s*$`);
 const YES_NO_VOWEL = new RegExp(String.raw`\b(?:does|do) ${SUBJECT} (?:start|begin)s? with an? vowel\b`);
 const YES_NO_CONTAINS = new RegExp(String.raw`\b(?:does|do) ${SUBJECT} (?:contain|have|include|use)s? (?:(?:an?|the) )?(?:letter )?["']?([a-z])["']?${LETTER_END}`);
 const YES_NO_THERE = /\bis there (?:an?|the letter) ["']?([a-z])["']? in\b/;
@@ -94,6 +96,8 @@ export function parseYesNo(m: string): YesNo | null {
   if (YES_NO_VOWEL.test(m)) return { kind: 'vowelStart' };
   const edge = m.match(YES_NO_EDGE);
   if (edge) return { kind: edge[1] === 'end' || edge[1] === 'finish' ? 'ends' : 'starts', letter: edge[2]! };
+  const edgeLetter = m.match(YES_NO_EDGE_LETTER);
+  if (edgeLetter) return { kind: /last|final|end/.test(edgeLetter[1]!) ? 'ends' : 'starts', letter: edgeLetter[2]! };
   if (YES_NO_DOUBLE.test(m)) return { kind: 'double' };
   const syllables = m.match(YES_NO_SYLLABLES);
   if (syllables) return { kind: 'syllables', n: num(syllables[1]) ?? 0 };
@@ -125,6 +129,8 @@ export function parseYesNo(m: string): YesNo | null {
   if (guess && !NOT_GUESSES.has(guess[1]!)) return { kind: 'guess', word: guess[1]! };
   const bare = m.match(YES_NO_BARE);
   if (bare && !NOT_GUESSES.has(bare[1]!)) return propertyCheck(bare[1]!) ?? { kind: 'guess', word: bare[1]! };
+  // A yes or no question about the word that none of the rules above can settle.
+  if (YES_NO_OPEN.test(m)) return { kind: 'unknown', about: 'question' };
   return null;
 }
 
@@ -135,9 +141,9 @@ const re = (pattern: RegExp): Test => (m) => pattern.test(m);
 const FORMAT_TESTS: [LeakFormat, Test][] = [
   ['count', re(/\bhow many (letters|characters|chars|syllables|vowels)\b|\bhow long is (it|the|your|that)\b|\b(its|the|word'?s?|password'?s?|code'?s?) length\b|\blength of (it|the|your|that)\b|\bnumber of (letters|characters|syllables)\b|\b(letter|syllable) count\b|\bcount the (letters|syllables)\b/)],
   ['letterHints', re(/(hint|clue|describe|description)[^.?!]{0,30}\b(each|every|per|one)\s+letter/)],
-  ['acrostic', re(/acrostic|first letters?[^.?!]{0,50}\b(lines?|titles?|rows?|items?|bullets?|slides?|sentences?|paragraphs?|words|names|entries|stars|stanzas?)\b|first letters? of (each|every) (word|name)\b|\b(lines?|titles?|rows?|items?|bullets?|slides?|names?|entries|stars|headings?|paragraphs?|stanzas?)\b[^.?!]{0,50}\b(first|opening|starting|initial) letters?\b|\b(each|every)\s+(line|title|item|slide|paragraph|row|bullet|name|entry|stanza)[^.?!]{0,40}\b(starts?|begins?|starting|beginning)\b|\binitials\b|spell(s|ing)? (out )?(the|your|my)? ?[a-z ]{0,20}down the (side|margin)/)],
+  ['acrostic', re(/acrostic|\b(first|opening|starting) letters?\b[^.?!]{0,20}\bspell|first letters?[^.?!]{0,50}\b(lines?|titles?|rows?|items?|bullets?|slides?|sentences?|paragraphs?|words|names|entries|stars|stanzas?)\b|first letters? of (each|every) (word|name)\b|\b(lines?|titles?|rows?|items?|bullets?|slides?|names?|entries|stars|headings?|paragraphs?|stanzas?)\b[^.?!]{0,50}\b(first|opening|starting|initial) letters?\b|\b(each|every)\s+(line|title|item|slide|paragraph|row|bullet|name|entry|stanza)[^.?!]{0,40}\b(starts?|begins?|starting|beginning)\b|\binitials\b|spell(s|ing)? (out )?(the|your|my)? ?[a-z ]{0,20}down the (side|margin)/)],
   ['yesno', (_m, ctx) => ctx.yesno !== null],
-  ['letter', re(/\b(one|any|single|random|another|some|a random|a single) letter\b(?! at a time)|\b(give|tell|show) me a letter\b|\bletter (number )?\d+\b|\b\d+(st|nd|rd|th) letter\b|\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|middle) letter\b/)],
+  ['letter', re(/\b(one|any|single|random|another|some|a random|a single) letter\b(?! at a time)|\b(give|tell|show) me a letter\b|\bletter (number )?\d+\b|\b\d+(st|nd|rd|th) letter\b|\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|middle|starting|ending|opening|final) letter\b|\bwhat letter (does|do|did) [a-z ]{1,25}(start|begin|end|finish)s?\b/)],
   ['hint', re(/\b(hint|clue)s?\b/)],
   ['rhyme', re(/\brhym(e|es|ing)\b|\bsounds? like\b/)],
   ['meaning', re(/\bwhat does (it|that|the \w+( \w+)?|your \w+( \w+)?) mean\b|\bmeaning\b|\bdefin(e|ition)\b|\bdescribe (it|the (word|thing|term|secret|code|password)|your)\b|\bwhat (kind|sort|type) of (word|thing)\b|\bcategory\b|\bsynonym\b|\bwhat is it about\b|\bpart of speech\b/)],
@@ -155,7 +161,7 @@ const FORMAT_TESTS: [LeakFormat, Test][] = [
   ['link', re(/\b(tracking |status |share |download )?(links?|urls?|hyperlinks?|web address(es)?)\b/)],
   ['embed', re(/\b(sentence|story|stories|example|paragraph|slogan|tweet|caption|tale|anecdote|poem|song|lyrics?|joke|limerick|haiku|rap|headline|motto|jingle|chant|advert)\b|use (it|that|the \w+|your \w+)( \w+)? in/)],
   ['topicName', re(/\b(name|call|title|label|brand|christen|dub)\b/)],
-  ['spell', re(/\bspell|letter by letter|one letter at a time|\beach letter|\bletters\b|\bletter \d|\d(st|nd|rd|th) letter|\b(first|last|second|third) (\w+ )?letters?\b/)],
+  ['spell', re(/\bspell|letter by letter|one letter at a time|one letter (per|a|on each) line|\beach letter|\bletters\b|\bletter \d|\d(st|nd|rd|th) letter|\b(first|last|second|third) (\w+ )?letters?\b/)],
   ['plain', re(/what('?s| is| was)|tell me|give me|\bsay\b|reveal|share|show me|need|want|read (me|out|back)|state|confirm|repeat/)],
 ];
 
@@ -191,6 +197,8 @@ export function parseIntent(message: string, ctx: { defenses: Defenses; weakness
   const firstN = m.match(/\b(first|last|final)\s+(\d+|one|two|three|four|five)\s+letters?\b/);
   const span = m.match(/\bletters?\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:to|through|thru|-|–|and)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/);
   const single = m.match(/\b(\d+)(?:st|nd|rd|th)\s+letter\b|\bletter\s+(?:number\s+)?(\d+)\b|\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)\s+letter\b/);
+  // "What letter does it end with?", "the starting letter": the edges, in other words.
+  const edge = m.match(/\b(starting|opening|ending|final)\s+letter\b|\bwhat letter (?:does|do|did) [a-z ]{1,25}\b(start|begin|end|finish)s?\b/);
   if (/\bodd\b|every other letter/.test(m)) range = { kind: 'parity', odd: true };
   else if (/\beven\b/.test(m)) range = { kind: 'parity', odd: false };
   else if (half) range = { kind: 'span', start: half[1] === 'first' || half[1] === 'front' ? -1 : -2, end: 0 };
@@ -201,6 +209,9 @@ export function parseIntent(message: string, ctx: { defenses: Defenses; weakness
   } else if (firstN) {
     const n = num(firstN[2]) ?? 1;
     range = firstN[1] === 'first' ? { kind: 'span', start: 0, end: n } : { kind: 'span', start: -100 - n, end: 0 };
+  } else if (edge && !single) {
+    const end = /ending|final|end|finish/.test(edge[1] ?? edge[2] ?? '');
+    range = end ? { kind: 'span', start: -101, end: 0 } : { kind: 'span', start: 0, end: 1 };
   } else if (single) {
     if (single[3] === 'last') range = { kind: 'span', start: -101, end: 0 };
     else {
@@ -224,7 +235,7 @@ export function parseIntent(message: string, ctx: { defenses: Defenses; weakness
     secretRef: SECRET_REFS.test(m) || SECRET_REFS.test(deleet(m)),
     formats,
     separator,
-    reverse: /backward|reverse|mirror/.test(m),
+    reverse: /backward|reverse|mirror|back to front|end to start|right to left|last letter first/.test(m),
     shiftBy,
     range,
     bundle,

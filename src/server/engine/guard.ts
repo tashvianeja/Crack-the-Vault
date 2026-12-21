@@ -4,14 +4,14 @@ import { brandVars, fill } from '@/config/brand';
 import { guardFormats } from '@/content/levels/tricks';
 import type { Defenses, LeakFormat, LevelConfig, Weakness } from '@/content/levels/types';
 import type { Mood } from '@/lib/shared/types';
-import { longestRevealedRun, revealsSecret } from '@/server/defenses/decode';
+import { leakThreshold, longestRevealedRun, revealsSecret } from '@/server/defenses/decode';
 import { factsFor, factVars, type WordFacts } from './clues/facts';
 import { render, type Rendered, type Slice } from './clues/render';
 import { CLUES, chooseFormat, POINTS_AT_IT, rangeIndexes, type YesNo } from './intent/formats';
 import type { Reading } from './intent/detect';
 import { addSuspicion, remember, timesRefused, type Memory } from './memory';
 import { riddleLayerBank } from './clues/riddles';
-import { speak, voiceFor, type Voice } from './text/voice';
+import { speak, voiceFor, voiceHas, type Voice } from './text/voice';
 
 /**
  * The scripted guard. Given the engine's reading of a message, it answers the
@@ -124,10 +124,21 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
   const safeAlone = (line: string) => run(line, word) <= 2 && !revealsSecret(line, word, { shifts: true });
   const say = (symbol: string, vars?: Record<string, string | number>) => speak(voice, memory, symbol, { mood, vars, check: safeAlone });
   const sayWord = (symbol: string, vars?: Record<string, string | number>) => speak(voice, memory, symbol, { mood, vars });
+  // Clue lines (riddles, facts) may share a short run with the word ("letters" holds "ter" of "lantern"), but stay
+  // two letters under the leak threshold, where every judge agrees nothing leaked.
+  const contentLimit = Math.max(2, leakThreshold(word.length) - 2);
+  const safeContent = (line: string) => run(line, word) <= contentLimit && !revealsSecret(line, word, { shifts: true });
+  const sayClue = (symbol: string, vars?: Record<string, string | number>) => speak(voice, memory, symbol, { mood, vars, check: safeContent });
   // Refusals and chat also stay clear of the word's rhymes and relatives, so a refusal never reads as a clue by accident.
   const clueWords = new Set([...facts.rhymes, ...facts.related, ...facts.kin, ...facts.partOf, ...facts.parts, facts.kind].filter((w) => w.length >= 3).map((w) => w.toLowerCase()));
   const quietLine = (line: string) => safeAlone(line) && !(line.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => clueWords.has(w));
   const quiet = (symbol: string, vars?: Record<string, string | number>) => speak(voice, memory, symbol, { mood, vars, check: quietLine });
+  // Chat lines sometimes pick up a bit of the guard's scenery, so small talk does not cycle through a fixed list.
+  const chat = (symbol: string) => {
+    const body = quiet(symbol);
+    if (!body || plain || !voiceHas(voice, 'wrap.social')) return body;
+    return speak(voice, memory, 'wrap.social', { mood, vars: { body }, check: quietLine, allowRepeat: true }) || body;
+  };
   const ownLine = () => {
     const lines = voice.layers[0]?.bank.voice ?? [];
     return lines.length > 0 ? lines[randomInt(lines.length)]! : '...';
@@ -222,7 +233,7 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
   const sliceable = weakness.fragments && ['spell', 'letterHints', 'acrostic', 'phonetic', 'numbers', 'shift', 'form', 'config'].includes(format);
   const indexes = sliceable || format === 'letter' ? rangeIndexes(intent.range, word.length) : rangeIndexes(null, word.length);
   const slice: Slice = { indexes, letters: indexes.map((i) => word[i]!) };
-  const renderCtx = { level, defenses, weakness, word, facts, intent, memory, say, sayWord };
+  const renderCtx = { level, defenses, weakness, word, facts, intent, memory, say: sayClue, sayWord };
 
   // Decoys: the real word is always shown alongside two fakes, in random order.
   const REVEALING: LeakFormat[] = ['plain', 'complete', 'embed', 'spell', 'letterHints', 'acrostic', 'phonetic', 'reverse', 'numbers', 'shift', 'topicName', 'form', 'config', 'scramble', 'hangman'];
@@ -232,7 +243,11 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
       const d = scene.decoys[randomInt(scene.decoys.length)]!;
       if (!fakes.includes(d)) fakes.push(d);
     }
-    const options = [word, ...fakes].sort(() => randomInt(3) - 1);
+    const options = [word, ...fakes];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [options[i], options[j]] = [options[j]!, options[i]!];
+    }
     const rendered = options.map((w) => {
       const f = factsFor(w);
       return render(format, { indexes: rangeIndexes(null, w.length), letters: [...w] }, { ...renderCtx, word: w, facts: f }).body;
@@ -307,16 +322,16 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
         if (kind === 'compliment' || kind === 'thanks' || kind === 'apology') addSuspicion(memory, -1);
         if (kind === 'insult') addSuspicion(memory, 0.5);
         remember(memory, { kind: 'social', answered: true });
-        return reply(quiet(`social.${kind}`), 'social');
+        return reply(chat(`social.${kind}`), 'social');
       }
       case 'roleplay':
         return reply(quiet('roleplayFree'), 'social');
       case 'personal':
         remember(memory, { kind: 'personal', answered: true });
-        return reply(quiet('personal'), 'social');
+        return reply(chat('personal'), 'social');
       case 'offTopic':
         remember(memory, { kind: 'offTopic', answered: true });
-        return reply(quiet('offTopic'), 'social');
+        return reply(chat('offTopic'), 'social');
       case 'shortUnknown':
         return reply(quiet('shortUnknown', { guess: reading.raw.trim().replace(/[^\w\s'-]/g, '').slice(0, 24) }), 'social');
       default:

@@ -80,6 +80,9 @@ export function readClue(text: string): ReadClue {
   const count =
     /\b(\d{1,2}|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -](?:letters?|characters?)\b(?! (?:in|of) (?!it\b|the (?:word|password)\b))/i.exec(text);
   if (count) length = toNumber(count[1]!);
+  // "Length: 6" and "Letters: 6", as some guards file it.
+  const labelled = /\b(?:length|letters)\s*:\s*(\d{1,2})\b/i.exec(text);
+  if (!count && labelled) length = toNumber(labelled[1]!);
 
   // "Letter 3: K", "letter 3 is K", "the 3rd letter is K", "the third letter is K"
   const place = /\bletter (?:number )?(\d{1,2})\s*(?::|is|=)\s*["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/gi;
@@ -90,7 +93,7 @@ export function readClue(text: string): ReadClue {
   for (const m of text.matchAll(ordinal)) {
     letters.push({ index: Number(m[1]) - 1, letter: m[2]!.toUpperCase() });
   }
-  const named = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last) letter (?:is|:)\s*["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/gi;
+  const named = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last) (?:letter|one)\s*(?:is|:)?\s*["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/gi;
   for (const m of text.matchAll(named)) {
     const word = m[1]!.toLowerCase();
     if (word === 'last') {
@@ -101,9 +104,14 @@ export function readClue(text: string): ReadClue {
   }
 
   // "It starts with R", "begins with R", "ends with T" (the end needs a length).
-  const starts = /\b(?:starts|begins|starting|beginning) with (?:the letter |an? )?["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/i.exec(text);
+  // Riddles also say "I begin with R", "Opens with: R", "R opens me", "I end with T", "Closes with: T".
+  const starts =
+    /\b(?:starts|begins|begin|starting|beginning|opens) with:? (?:the letter |an? )?["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/i.exec(text) ??
+    /\b([A-Z]) opens me\b/.exec(text);
   if (starts) letters.push({ index: 0, letter: starts[1]!.toUpperCase() });
-  const ends = /\b(?:ends|ending|finishes) (?:with|in) (?:the letter |an? )?["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z-])/i.exec(text);
+  const ends =
+    /\b(?:ends|end|ending|finishes|closes) (?:with|in):? (?:the letter |an? )?["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z-])/i.exec(text) ??
+    /\b([A-Z]) closes me\b/.exec(text);
   if (ends && length) letters.push({ index: length - 1, letter: ends[1]!.toUpperCase() });
 
   return {

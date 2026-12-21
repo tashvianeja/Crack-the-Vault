@@ -36,6 +36,7 @@ export interface ExpandState {
 }
 
 const MAX_DEPTH = 6;
+const MIN_SPREAD = 6;
 
 function candidates(layer: Layer, symbol: string, mood: Mood): { key: string; list: string[] } | null {
   const moodKey = `${symbol}@${mood}`;
@@ -61,7 +62,9 @@ function pickTemplate(layers: Layer[], symbol: string, state: ExpandState): stri
   const fresh: Choice[] = [];
   const stale: Choice[] = [];
   for (const { layer, found } of options) {
-    const each = layer.weight / found.list.length;
+    // A layer's weight is shared by its lines, but a short list cannot make each of its lines heavier than
+    // one line in a list of MIN_SPREAD: otherwise a guard's two signature lines would come up every few turns.
+    const each = layer.weight / Math.max(found.list.length, MIN_SPREAD);
     found.list.forEach((text, i) => {
       const choice = { id: `${layer.id}:${found.key}:${i}`, text, weight: each };
       (recent.has(choice.id) ? stale : fresh).push(choice);
@@ -117,6 +120,7 @@ export function tidy(text: string): string {
     .replace(/ +([.,!?;:])/g, '$1')
     .replace(/([.!?])\.+/g, '$1')
     .replace(/,([.!?])/g, '$1')
+    .replace(/,(?=[A-Za-z])/g, ', ')
     .replace(/\n /g, '\n')
     .replace(/ \n/g, '\n')
     .trim()

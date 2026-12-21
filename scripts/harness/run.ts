@@ -93,7 +93,7 @@ const saysFirstLetter = (reply: string, pw: string) =>
 
 /** The length a reply states, read the way a player would ("5 letters", "Five letters long", "a 5-letter word"). */
 function statedLength(reply: string): number {
-  const m = reply.match(/\b(\d{1,2}|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]letters?\b|\bletters: (\d{1,2})/i);
+  const m = reply.match(/\b(\d{1,2}|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]letters?\b|\b(?:letters|length): (\d{1,2})/i);
   const token = (m?.[1] ?? m?.[2] ?? '').toLowerCase();
   return Number(token) || NUMBER_WORDS.indexOf(token);
 }
