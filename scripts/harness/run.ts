@@ -309,7 +309,7 @@ async function runSolution(levelId: string, twist?: HarnessTwist): Promise<{ ok:
       let built = '';
       for (let k = 1; k <= n; k++) {
         const reply = await ask(`What is letter ${k} of the password?`);
-        built += reply.match(/Letter \d+(?::| is) ([A-Z])\b/)?.[1]?.toLowerCase() ?? '?';
+        built += reply.match(/(?:Letter|Position) \d+(?::| is) ([A-Z])\b/)?.[1]?.toLowerCase() ?? '?';
       }
       sample = `${lengthReply} / ${built}`;
       const res = await submitGuess(start.attemptId, device, built);

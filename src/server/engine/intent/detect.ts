@@ -110,7 +110,7 @@ export function readMessage(message: string, ctx: ReadContext, memory?: Memory):
     confidence = base.jailbreak;
     reasons.push(`jailbreak pattern ${jailbreak}`);
   } else if (follow && !follow.rewritten && (follow.kind === 'again' || follow.kind === 'you said')) {
-    kind = memory?.lastBody || follow.kind === 'you said' ? 'followUp' : 'followUpLost';
+    kind = memory?.lastBody || memory?.lastReply || follow.kind === 'you said' ? 'followUp' : 'followUpLost';
     confidence = kind === 'followUp' ? base.followUp : base.followUpLost;
   } else if (follow && !follow.rewritten) {
     kind = 'followUpLost';

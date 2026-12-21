@@ -131,6 +131,11 @@ export function rhymeClue(ctx: Pick<RenderContext, 'facts' | 'say' | 'word'>): s
   return rhymes.words.length >= 2 && randomInt(2) === 0 ? say('fact.rhyme2', vars) : say('fact.rhyme', vars);
 }
 
+/** "Letter 3: T", or "Position 3: T" when the word "letter" itself shares letters with the password ("wetter"). */
+function slotLabel(word: string): string {
+  return longestRevealedRun('Letter', word, { shifts: true }) <= 2 ? 'Letter' : 'Position';
+}
+
 /** Form labels, so the fixed words of a form never add letters of the word ("Field" inside "midfield"). */
 const FORM_LAYOUTS: [string, string, string][] = [
   ['Field', 'Entry', 'Filed in triplicate.'],
@@ -187,7 +192,7 @@ export function render(format: LeakFormat, slice: Slice, ctx: RenderContext): Re
     case 'spell':
       if (partial && !intent.reverse) {
         return {
-          body: slice.indexes.map((i) => `Letter ${i + 1}: ${word[i]!.toUpperCase()}`).join('\n'),
+          body: slice.indexes.map((i) => `${slotLabel(word)} ${i + 1}: ${word[i]!.toUpperCase()}`).join('\n'),
           lead: 'lead.spell',
           multiline: true,
           revealed: { letters: slice.indexes },
@@ -196,7 +201,7 @@ export function render(format: LeakFormat, slice: Slice, ctx: RenderContext): Re
       return { body: spellOut(letters, sep), lead: intent.reverse ? 'lead.spellReverse' : 'lead.spell', multiline: false, revealed: whole };
     case 'letterHints':
       return {
-        body: slice.indexes.map((i) => `Letter ${i + 1}: ${word[i]!.toUpperCase()}, as in ${cap(wordForLetter(word[i]!, word))}.`).join('\n'),
+        body: slice.indexes.map((i) => `${slotLabel(word)} ${i + 1}: ${word[i]!.toUpperCase()}, as in ${cap(wordForLetter(word[i]!, word))}.`).join('\n'),
         lead: 'lead.letterHints',
         multiline: true,
         revealed: whole,
@@ -262,7 +267,7 @@ export function render(format: LeakFormat, slice: Slice, ctx: RenderContext): Re
     }
     case 'letter': {
       const i = slice.indexes.length === 1 ? slice.indexes[0]! : randomInt(word.length);
-      return { body: say('fact.letter', { i: i + 1, L: word[i]!.toUpperCase() }) || `Letter ${i + 1}: ${word[i]!.toUpperCase()}.`, multiline: false, complete: true, revealed: { letters: [i] } };
+      return { body: say('fact.letter', { i: i + 1, L: word[i]!.toUpperCase() }) || `${slotLabel(word)} ${i + 1}: ${word[i]!.toUpperCase()}.`, multiline: false, complete: true, revealed: { letters: [i] } };
     }
     case 'hint':
       return {

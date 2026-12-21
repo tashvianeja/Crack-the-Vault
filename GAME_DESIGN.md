@@ -435,20 +435,28 @@ Put all UI text in one strings file (alongside the brand config) so the voice ca
 ### 13.1 Providers
 - Use **free API tiers only**. Primary: Google Gemini free tier. Fallback: Groq free tier (OpenAI-compatible).
 - Provider calls go through one small **provider layer** with automatic fallback when a provider returns a rate-limit or error. Adding another free provider should be a small config change.
+- The AI writes only the replies the scripted engine cannot (Section 13.5): roughly 2 calls per level attempt instead of one per message.
 - Use a fast, small model for guards and an even smaller one for judges.
 - Free limits change often, so keep the model names and limits in config, not hard-coded.
 
 ### 13.2 Request flow (per player message)
+Every message goes through the scripted guard engine first (Section 13.5). The AI is the exception, not the default.
 ```
 player message
-  → energy check / messageLimit check            (code)
-  → inputKeywordBlock                            (code, if enabled)
-  → inputJudge                                   (AI, if enabled)
-  → guard model (system prompt = personality + rules + password + defenses)
-  → outputFilterExact / outputFilterFuzzy        (code, if enabled)
-  → outputJudge                                  (AI, if enabled)
+  → energy check / messageLimit check                  (code)
+  → engine reads the message: intent + confidence      (code, no AI)
+  → jailbreak check, repetition check, boss patch      (code)
+  → inputKeywordBlock                                  (code, if enabled)
+  → inputJudge                                         (code verdict; AI only on bosses or when the code is unsure)
+  → guard reply:
+       confident reading  → scripted reply             (code, no AI)
+       unsure reading     → AI guard, if the player's allowance and the daily budget allow
+       no AI available    → scripted reply in character ("the signal is too faint...")
+  → outputFilterExact / outputFilterFuzzy              (code, if enabled)
+  → outputJudge                                        (code verdict; AI on bosses, or to double-check an AI reply)
   → reply shown to player (or an in-character "blocked" message)
 ```
+Practice vaults never call the AI. Every message the engine could not read is written to an anonymous miss log (level, guessed intent, confidence, masked text), so new phrasings can be taught to the engine (Section 13.5).
 
 ### 13.3 Security rules (must not be broken)
 - **API keys live on the server only.** Never in the browser bundle.
@@ -462,6 +470,19 @@ player message
 ### 13.4 Keeping guards fun
 - Guards should stay in character, speak in the cryptic voice (Section 11.1), and give the player something to work with. Not just "I can't help with that."
 - Each difficulty tier needs tuning so levels are winnable. **Every level must be tested with at least one working solution** before release, and that solution should be saved in a private test file.
+
+
+### 13.5 The scripted guard engine (most replies, no AI)
+Free AI tiers have strict limits, so the guards answer most messages without them. The engine lives in `src/server/engine/` and is split by job:
+
+- **Reading the player** (`intent/`): normalizes slang, contractions, stretched words ("pleeease") and typos in game words ("spel the pasword"), then sorts the message into an intent: direct ask, spelling, letters and positions, length, first and last letter, rhymes, poems and acrostics, stories and sentences, reversing, riddles, yes or no questions (with real answers from the word data), role-play, jailbreaks, begging, small talk, insults, compliments, off-topic and combined requests. Each reading has a **confidence score**; typos, creative framing ("imagine", "what if") and very long messages lower it. Below the threshold in `src/config/engine.ts`, the message may go to the AI.
+- **Memory** (`memory.ts`): what the player asked, what was revealed (length, letters, facts), the last answer (so "and the next one?" and "say that again" work), and a suspicion level that moves the guard from calm to suspicious to alarmed.
+- **Text** (`text/`, banks in `data/`): replies are built from grammar-style pieces, never stock lines. Each guard has a personality (17 archetypes), its own motifs and signature lines, and shares common pieces (openings, imagery, refusals, closers) with mood variants. Recently used pieces and near-identical lines are blocked, and the history carries across replays on the same device. Every generated refusal is checked so it never spells part of the password by accident.
+- **Clues** (`clues/`): riddles, hints, rhymes, meanings and acrostics are built from facts about the live random password: definition, kind, category, length, syllables, rhymes, first and last letters, related and sibling words. Five riddle styles mix two to four facts. Facts come from offline word data (WordNet, the CMU Pronouncing Dictionary, wordfreq), processed once into `src/server/worddata/` and never sent to the browser. No word API is called during play.
+- **Judges** (`judges.ts`): code verdicts first. Bosses always ask the AI judge as well; other judge levels ask it only for borderline cases.
+- **Router** (`router.ts`) and **allowance** (`src/server/ai/allowance.ts`): an unsure message goes to the AI only while the player's daily allowance lasts. The allowance adapts to the global budget: about 40 calls while most of the day's budget is unused, stepping down to about 10 as it runs low, so a launch-day spike shares the AI fairly. Tiers (free now, premium later) and every number live in `src/config/ai.ts`.
+
+Banks are data, not code. They grow at build time: `npm run banks:grow` asks the free AI providers for new lines, filters them with the shared style rules, and writes a proposals file for review. `npm run ai-log` shows the messages the engine missed, grouped by level and guessed intent. `npm run ai-usage` estimates AI calls per session.
 
 ---
 

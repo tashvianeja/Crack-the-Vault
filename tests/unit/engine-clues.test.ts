@@ -98,6 +98,13 @@ describe('riddles', () => {
 });
 
 describe('acrostics and layouts', () => {
+  it('keep filler words from carrying runs of the word', () => {
+    for (const w of ['quotation', 'station', 'mention', 'pattern', 'thesis']) {
+      const poem = acrosticLines([...w], w).join(' ').toLowerCase();
+      for (let i = 0; i + 3 <= w.length; i++) expect(poem, w).not.toContain(w.slice(i, i + 3));
+    }
+  });
+
   it('build one line per letter that starts with that letter', () => {
     for (const w of ['lantern', 'quixotic', 'jazz', 'xylophone']) {
       const lines = acrosticLines([...w], w);

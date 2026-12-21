@@ -26,6 +26,10 @@ describe('decoders: every common way a word hides in text', () => {
     expect(revealsSecret(shifted, word, { shifts: true })).toBe(true);
   });
 
+  it('reads position-labelled lists', () => {
+    expect(revealsSecret('Position 1: L\nPosition 2: A\nPosition 3: M\nPosition 4: P', 'lamp')).toBe(true);
+  });
+
   it('does not see a word that is not there', () => {
     expect(revealsSecret('The vault stays shut tonight.', word, { shifts: true })).toBe(false);
   });

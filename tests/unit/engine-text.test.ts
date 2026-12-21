@@ -86,6 +86,8 @@ describe('grammar', () => {
 
   it('tidies spacing, punctuation and capitals', () => {
     expect(tidy('  hello  ,there .  yes')).toBe('Hello, there. Yes');
+    expect(tidy('...lantern. there.')).toBe('...lantern. There.');
+    expect(tidy('wait?. no!. ok.. fine')).toBe('Wait? No! Ok. Fine');
   });
 });
 

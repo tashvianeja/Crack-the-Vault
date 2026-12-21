@@ -11,6 +11,7 @@ describe('reading clues out of guard replies', () => {
     expect(readClue('It has eight characters.').length).toBe(8);
     expect(readClue('Case notes:\nLetters: 7.\nOpens with: L.').length).toBe(7);
     expect(readClue('Length: 6.').length).toBe(6);
+    expect(readClue('Position 2: E\nPosition 4: T').letters).toEqual([{ index: 1, letter: 'E' }, { index: 3, letter: 'T' }]);
   });
 
   it('reads the ways generated riddles give first and last letters', () => {

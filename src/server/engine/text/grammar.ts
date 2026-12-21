@@ -118,11 +118,14 @@ export function tidy(text: string): string {
   return text
     .replace(/[ \t]+/g, ' ')
     .replace(/ +([.,!?;:])/g, '$1')
-    .replace(/([.!?])\.+/g, '$1')
+    // "?." and "!." and a stray ".." collapse; a real ellipsis ("...") stays.
+    .replace(/([!?])\.+/g, '$1')
+    .replace(/(?<!\.)\.\.(?!\.)/g, '.')
+    .replace(/\.{4,}/g, '...')
     .replace(/,([.!?])/g, '$1')
     .replace(/,(?=[A-Za-z])/g, ', ')
     .replace(/\n /g, '\n')
     .replace(/ \n/g, '\n')
     .trim()
-    .replace(/(^|[.!?]\s+|\n)([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
+    .replace(/(^|(?<!\.\.)[.!?]\s+|\n)([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
 }

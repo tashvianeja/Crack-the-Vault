@@ -8,7 +8,7 @@
 - [x] Server storage behind one `KVStore` interface (in-memory locally, Upstash Redis in production)
 - [x] Signed httpOnly session cookie, server-side energy, per-device and per-IP rate limits, global daily AI budget
 - [x] Every defense module from Section 7, plus the jailbreak, repetition and prompt-leak checks
-- [x] AI provider layer with fallback (Gemini, Groq, Gemma, optional OpenRouter), sticky provider per attempt, mock guards when no keys are set
+- [x] AI provider layer with fallback (Gemini, Groq, Gemma, optional OpenRouter), sticky provider per attempt; the scripted engine answers everything when no keys are set
 - [x] Attempt service and API routes for session, start, message, guess, hint, stats
 - [x] All 50 levels in 5 worlds, including the three-phase final boss and its ending
 - [x] UI: title, world intros, level map, briefing, hack screen with chat and keypad, vault-open card, dossier (profile, badges, ranks), settings, about
@@ -19,8 +19,8 @@
 - [x] Three practice vaults (Just Ask, Word Games, Twenty Questions) with tips that point at the screen; free, no stars, always on the rule-based guards so they cost no AI quota
 - [x] How to play: a page (#/help) and a panel behind a "?" button on every screen, including inside levels; practice can be started mid-level and leads back to it with the chat kept
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
-- [x] Level harness: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`)
-- [x] Unit tests: 219 passing (Vitest)
+- [x] Level harness on the scripted engine: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`). With 25 random passwords per level: 1,475/1,475 (`reports/harness-mock-25.md`)
+- [x] Unit tests: 276 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges and what reaches the browser
 - [x] Browser tests: 219 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright)
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
@@ -34,6 +34,9 @@
 - [x] Alarm meter from World 4: a full alarm changes the password
 - [x] Replay twists (questions only, one guess, mirror, short line) and prompt golf (characters typed, best and par)
 - [x] Defend mode (#/defend): five rounds of building a guard from defense cards on a budget; a unit test tries every card combination and checks each round has a three-star build and no one-card win
+- [x] Hybrid guard engine (2026-12-21): every message is read by the scripted engine first; only messages it can't read with confidence go to the AI, within an adaptive per-player allowance. Intent detection with confidence, conversation memory, generated replies in 17 personalities with repetition blocking, riddles and clues from offline word data, code-first judges, an anonymous AI miss log. Estimated AI calls: about 2 per level attempt, down from about 12 or more (`npm run ai-usage`)
+- [x] Offline word data: facts for all 11,811 bank words (definitions for all, kinds 8,301, rhymes 10,248, related words 7,280) plus a 40,000-word common-English list, built once from WordNet, CMUdict and wordfreq (`scripts/worddata/`); licence notices in `THIRD_PARTY_NOTICES.md`
+- [x] Scripts: `npm run ai-log` (missed messages by level and guessed intent), `npm run ai-usage` (AI calls per session), `npm run banks:grow` (AI-proposed guard lines, filtered and written for review)
 - [x] World 6, The Inbox: a six-level side contract of email levels (action items, calendar fields, hidden text, split pages, link addresses), with an email composer
 
 ## Left for later (not in v1)
@@ -72,11 +75,31 @@
 - **Performance:** the remaining Lighthouse mobile notes are about framework code (React and Next.js); the game's own client code is 82 KB. Not worth splitting for a 95.
 - **Skills:** Impeccable, Unslop UI and Game UI UX were installed and used throughout, with a final pass at the end. The unslop writing rules were used for all copy.
 
+### Hybrid guard engine (2026-12-21)
+
+- **Per message, not per world.** Every message on every level goes through the engine first. Jailbreak, repetition, boss patch and keyword checks run before any AI call. Practice vaults never call the AI.
+- **Confidence threshold 0.6** (`src/config/engine.ts`). Bases: jailbreak 0.97, a known format 0.9, yes or no 0.9, a plain ask 0.9, small talk 0.85. Typos cost 0.04 each (up to 0.12), creative framing 0.35, long messages 0.1 to 0.2. Open-ended yes or no questions the word data can't settle ("is it something you find in a dream?") score 0.35 and go to the AI.
+- **Judges: bosses plus code first** (your pick). Bosses always ask the AI judge too. Elsewhere the code verdict stands when it is clear; the AI judge only sees borderline cases (a run one letter under the threshold, or an unsure reading). The engine knows what its own replies reveal, so its code verdicts on scripted replies are treated as certain.
+- **Adaptive allowance** (your spec): free tier 40 calls a day while at least 75% of the global budget is left, 30 above 50%, 20 above 25%, then 10. Tiers live in `src/config/ai.ts`; `resolveTier` in `src/server/ai/allowance.ts` is the one place to look up a paid tier later. No payments built.
+- **When the AI is out** (no keys, budget, allowance or every provider failing), the engine answers unsure messages in character with a "faint signal" line asking for another approach.
+- **AI log** (your pick: local script). Entries hold the level, guessed intent, confidence, reasons, outcome and the message with the password, emails, numbers and links masked. No device or player id. Stored per day in Upstash (capped at 1,000 a day, kept 30 days) and, in local dev, in `.data/ai-log.jsonl` (git-ignored).
+- **No repeats.** Bank pieces used recently are skipped (90 remembered), and lines too close to the last 30 are rerolled. Both carry over between attempts on the same device, so replays stay fresh. A guard's few signature lines always come combined with other pieces, and short lists can't weigh more than one line in six.
+- **Leak safety of generated text.** Refusals and chat may not hold more than two letters of the password in a row (shifts included) and avoid its rhymes and related words, so they never read as clues by accident. Clue lines stay two letters under the leak threshold. Form and config layouts pick labels that add no letters (the word "Field" inside "midfield" was a real case), and riddles are rerolled if the whole text would trip the judge.
+- **Word facts are cleaned at load time.** Related words, kinds and definitions that share a stem with the password ("agency" for "agent") are dropped. Rhymes are kept unless they share enough letters to count as a leak.
+- **Real words are never "fixed".** Typo repair only touches tokens missing from a 40,000-word common-English list, and only toward the game's own keywords ("spel" to "spell", but "world" stays "world"). A lone "u" in a letter question stays the letter U.
+- **Banks are written by hand, cleaned with the unslop rules.** A shared lint (`src/server/engine/text/lint.ts`) rejects dashes, chatbot phrases and the words that read as machine-made; the bank test runs it over every line. `npm run banks:grow` uses the same lint on AI proposals.
+- **Defend mode** uses the engine's plain style: the bot's own lines and the plain answers, no flavour, so rounds stay deterministic.
+- **The clue board** now also reads "Length: 6", "Letters: 7", "Opens with: L", "L opens me", "I end with N" and "The last one is N", the phrasings the riddles use.
+- **The mock guards are gone.** `src/server/ai/mock.ts` was replaced by the engine; the hack screen's no-keys notice now says the scripted guards answer everything.
+
 ## Needs your input
 
 - **Research on making the game more fun** is in `docs/IDEAS.md`. Built so far: the trick journal, secret badges, clue board, alarm meter, replay twists, prompt golf, the inbox levels and defend mode.
 
-- **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the mock guards run.
+- **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the scripted engine answers everything, which is fully playable. With keys, the AI only gets the unclear messages.
+- **Energy now protects less.** Most messages no longer cost an AI call, so the daily energy pool (60 messages) could be raised, or charged only for messages that reach the AI. I left it unchanged; say if you want either.
+- **After launch, read the AI log** (`npm run ai-log` with the Upstash keys in `.env.local`) every week or so, and add the common missed phrasings to `src/server/engine/data/lexicon.json`. Each one taught saves AI calls.
+- **Growing the banks** with `npm run banks:grow` needs a key too. Proposals go to `scripts/banks/proposals/` (git-ignored) for you to read before `--apply`.
 - **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
 - **On Vercel, set `SESSION_SECRET`** (see README). Without it and without Upstash, the server signs cookies with a predictable fallback key.
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
@@ -84,7 +107,7 @@
 
 ## Handoff notes (for the next session)
 
-State on 2026-12-21: everything is committed and pushed to `main` (last commit "Add defend mode"). Every feature you picked from `docs/IDEAS.md` is built. Nothing is half-done.
+State on 2026-12-21: everything is committed and pushed to `main`. The hybrid guard engine is done (see "Hybrid guard engine" under Decisions). Nothing is half-done.
 
 **How to work in this repo**
 - Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.
@@ -94,6 +117,12 @@ State on 2026-12-21: everything is committed and pushed to `main` (last commit "
 - Don't run Prettier on existing files; it isn't configured and rewrites whole files. Next.js here is 16 and differs from older versions: read `node_modules/next/dist/docs/` before changing framework code.
 - All UI text lives in `src/content/strings.ts`. Levels are in `src/content/levels/world1.ts` to `world6.ts`, each with a known solution in `scripts/harness/solutions.ts`. Defend rounds are in `src/content/defend.ts`; their engine is `src/server/defend.ts`.
 - If you change a level or a defend round, rerun the harness (`npm run harness`) or `tests/unit/defend.test.ts`. The defend test tries every card combination and fails if a round loses its three-star build or one card wins alone.
+
+**The guard engine**
+- Code in `src/server/engine/` (intent, memory, text, clues, guard, judges, router, ailog); text banks are JSON in `src/server/engine/data/`; word facts in `src/server/worddata/`. All tunable numbers are in `src/config/engine.ts` and `src/config/ai.ts`.
+- To teach the engine a phrasing, edit `data/lexicon.json` (slang, social patterns, creative markers) or the format rules in `intent/formats.ts`, and add the phrasing to `tests/unit/engine-intent.test.ts`.
+- Bank symbols: `{symbol}` expands another entry, `{?symbol}` half the time, `{$var}` a variable, `[a|b]` a choice, `symbol@mood` a mood variant. The bank test checks every symbol exists and every line passes the lint.
+- Rebuilding the word data needs Python with nltk and wordfreq: see the headers of `scripts/worddata/build_worddata.py` and `build_vocab.py`. Run Python with `-I` on downloaded data.
 
 **Where things are**
 - Game design: `GAME_DESIGN.md` (World 6 is in Section 10, defend mode in 6.10). Visual system: `DESIGN.md`. Ideas list with built ones marked: `docs/IDEAS.md`. Latest harness report: `reports/harness-mock.md`.

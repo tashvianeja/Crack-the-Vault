@@ -41,6 +41,8 @@ export interface Memory {
   lastLetter?: number;
   /** The last answer body (no flavour), for "say that again". */
   lastBody?: string;
+  /** The guard's last scripted reply, whole, for "what did you say?" when it gave no answer body. */
+  lastReply?: string;
   /** The word the last answer was about: a rotation makes old answers stale. */
   lastWord?: string;
   suspicion: number;
@@ -110,5 +112,6 @@ export function forgetWord(memory: Memory): void {
   memory.lastRange = undefined;
   memory.lastLetter = undefined;
   memory.lastBody = undefined;
+  memory.lastReply = undefined;
   memory.lastWord = undefined;
 }

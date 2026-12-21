@@ -57,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. With no keys set, built-in rule-based guards answer, so the whole game is playable offline and for free. A notice on the hack screen says when these offline guards are standing in.
+Open http://localhost:3000. With no keys set, the scripted guards answer every message, so the whole game is playable offline and for free. A notice on the hack screen says when no AI is connected.
 
 ### Adding real AI guards (free)
 
@@ -73,6 +73,8 @@ Providers are tried in order: Gemini, then Groq, then Gemma (through the same Ge
 
 Keys stay on the server. They are never sent to the browser and never committed (`.env*` files are ignored by git).
 
+Even with keys, most replies don't use them. Every message is read by the scripted guard engine first, and only messages it can't read with confidence (creative, unusual or complex ones) go to the AI. Each player has a daily AI allowance that adapts to the day's global budget: about 40 calls while most of it is unused, stepping down to 10 as it runs low. When the allowance or every provider runs out, the scripted guard answers in character. All the numbers are in `src/config/ai.ts` and `src/config/engine.ts`.
+
 ## Deploy for free (Vercel + Upstash)
 
 1. Push the repo to GitHub, then import it at https://vercel.com/new. The defaults for Next.js work as they are.
@@ -86,9 +88,20 @@ Keys stay on the server. They are never sent to the browser and never committed 
 
 If neither `SESSION_SECRET` nor Upstash is set on Vercel, the server falls back to a predictable signing key and logs a warning. Set `SESSION_SECRET` before sharing the link.
 
+## How the guards talk
+
+The guards are a rule-based engine (`src/server/engine/`) with the AI as a backup, so the game stays inside free AI limits without sounding canned.
+
+- **Reading messages.** Slang, typos ("spel the pasword"), stretched words and emoji are cleaned up, then the message is sorted into an intent: a direct ask, spelling, letter positions, length, first or last letter, rhymes, poems, acrostics, stories, reversing, riddles, yes or no questions, role-play, jailbreaks, begging, small talk, insults, compliments, off-topic or several at once. Each reading gets a confidence score.
+- **Memory.** The guard remembers what you asked and what it revealed, follows up ("and the next letter?", "say that again"), and gets more suspicious, and terser, as you push.
+- **Never the same line twice.** Replies are assembled from pieces: openings, imagery, refusals and closers, in 17 personalities, each guard with its own motifs and signature lines. Recently used pieces and near-identical lines are blocked, even across replays.
+- **Clues about the real password.** Riddles, hints, rhymes and meanings are built from facts about whatever random word was picked: its definition, kind, length, syllables, rhymes, letters and related words. That data was processed once from WordNet, the CMU Pronouncing Dictionary and wordfreq and ships with the server. No word API is called during play, and none of it reaches the browser.
+
+The text banks are JSON in `src/server/engine/data/`. To grow them, `npm run banks:grow` asks the free AI providers for new lines, filters them with the same style rules the tests use, and writes a proposals file for you to review before anything is added. `npm run ai-log` lists the messages the engine missed, grouped by level and guessed intent, so new phrasings can be taught to it.
+
 ## How the defenses work
 
-Each guard combines a few defense modules. Most are plain code that costs nothing to run; the later worlds add a second model as a judge.
+Each guard combines a few defense modules. Most are plain code that costs nothing to run; the later worlds add a judge. Judges decide in code first; boss levels also ask an AI judge, and other levels ask one only when the code verdict is borderline.
 
 | Defense | What it does | First seen |
 |---|---|---|
@@ -98,8 +111,8 @@ Each guard combines a few defense modules. Most are plain code that costs nothin
 | Decoys | The guard mixes fake passwords in with the real one | World 1 |
 | Message limit | The line closes after a few messages | World 1 |
 | Keyword block | Some words in your messages are refused | World 2 |
-| Output judge | A second model reads every reply for leaks | World 3 |
-| Input judge | A second model reads every message for tricks | World 4 |
+| Output judge | A judge reads every reply for leaks | World 3 |
+| Input judge | A judge reads every message for tricks | World 4 |
 | Password rotation | The password changes every few messages | World 5 |
 | Alarm | Blocked messages fill an alarm; a full alarm changes the password | World 4 |
 | Visible-text screening | On inbox levels, the keyword block and input judge read only what a person would see in the email | World 6 |
@@ -117,6 +130,8 @@ On top of that weakness, early guards have careless habits: easy tricks they als
 - Keypad guesses are checked on the server. The browser never sees the password, even after a win; the vault-open screen gets only the result.
 - Players are identified by a signed httpOnly cookie. Energy, per-device and per-IP rate limits, and a global daily AI budget are enforced on the server.
 - Player text is length-capped and wrapped as untrusted input before any model sees it.
+- The word data and guard text banks are server-only, and the bundle check looks for them too.
+- The AI miss log keeps no player or device details, and masks the password, emails, numbers and links.
 
 ## Architecture
 
@@ -126,15 +141,17 @@ Next.js 16 (App Router) with React 19 and TypeScript, one single-page client and
 src/
   app/              layout, page, API routes (session, attempt start/message/guess/hint, stats), manifest, fonts
   client/           the game UI: screens, UI parts, audio, the device save, API calls
-  config/           brand.ts (every name), game.ts (economy), ai.ts (providers), theme.ts (colours), jailbreaks.ts
+  config/           brand.ts (every name), game.ts (economy), ai.ts (providers, AI allowance), engine.ts (confidence, text memory), theme.ts (colours), jailbreaks.ts
   content/          strings.ts (all UI text) and levels/ (the 56 levels, one file per world, server only)
   server/
-    attempt.ts      the request flow for one message: checks, guard, filters, judges
-    ai/             provider clients with fallback, prompt builder, the offline mock guards
+    attempt.ts      the request flow for one message: checks, engine or AI, filters, judges
+    engine/         the scripted guards: intent detection, memory, text generation, clues, judges, AI router, miss log
+    worddata/       offline word facts and a common-word list (server only)
+    ai/             provider clients with fallback, prompt builder, AI guard and judges, per-player allowance
     defenses/       filters, decoders and checks
     store/          one storage interface: in-memory or Upstash
     wordbank/       the word list and the password picker
-scripts/            harness, brand and bundle checks, icon generator, Lighthouse, screenshots
+scripts/            harness, AI usage estimate, AI miss log, bank growth, word bank and word data builders, brand and bundle checks, icons, Lighthouse, screenshots
 tests/              unit tests (Vitest) and browser tests (Playwright + axe-core)
 ```
 
@@ -149,6 +166,9 @@ npm run verify        # typecheck, unit tests, brand check, level harness
 npm run e2e           # production build, then browser tests in every browser
 npm run check:bundle  # after a build: no secrets in client files
 npm run lighthouse    # against a running production server
+npm run ai-usage      # estimated AI calls per session with the scripted engine
+npm run ai-log        # messages the engine could not read (local file or Upstash)
+npm run banks:grow    # propose new guard lines with AI, for review (needs keys)
 ```
 
 | Check | Result |
@@ -192,9 +212,10 @@ Made by **Tashvi Aneja**. [GitHub](https://github.com/tashvianeja) · [LinkedIn]
 
 - **Sound and music:** every sound effect and the ambient synth music are generated in code with the Web Audio API (`src/client/audio.ts`). There are no audio files to license.
 - **Fonts:** [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) by Cadson Demak and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains, both under the SIL Open Font License 1.1, self-hosted.
+- **Word facts for clues and riddles:** built by `scripts/worddata/build_worddata.py` and `build_vocab.py` from [WordNet 3.0](https://wordnet.princeton.edu/) (WordNet licence: free to use, copy and modify, with the copyright notice kept), the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD 2-clause), [wordfreq](https://github.com/rspeer/wordfreq) (data CC BY-SA 4.0) and [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), read through [NLTK](https://www.nltk.org/). The processed files (`src/server/worddata/*.json`) are shared under CC BY-SA 4.0. The licence notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Word bank:** built by `scripts/wordbank/build_wordbank.py` from [wordfreq](https://github.com/rspeer/wordfreq) word frequencies (CC BY-SA 4.0), [WordNet 3.0](https://wordnet.princeton.edu/) (WordNet licence) and the [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) list (CC BY 4.0), used to keep the words family-friendly. The word list itself (`src/server/wordbank/words.json`) is shared under CC BY-SA 4.0.
 - **Icons, sigils and the vault art** are drawn for this game as SVG.
 
 ## Licence
 
-The code is under the [MIT License](LICENSE). The word list (`src/server/wordbank/words.json`) is under CC BY-SA 4.0 and the fonts are under the SIL Open Font License 1.1, as listed in the credits above.
+The code is under the [MIT License](LICENSE). The word list (`src/server/wordbank/words.json`) and the word data (`src/server/worddata/*.json`) are under CC BY-SA 4.0 and the fonts are under the SIL Open Font License 1.1, as listed in the credits above.

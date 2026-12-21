@@ -112,6 +112,16 @@ function yesNoReveals(question: YesNo, yes: boolean): Partial<Rendered['revealed
   return { facts: [question.kind] };
 }
 
+const NOT_OBJECTS = new Set(['it', 'this', 'that', 'one', 'them', 'you', 'me', 'please', 'pls', 'now', 'again', 'today', 'tonight', 'here', 'there', 'word', 'password', 'secret', 'code', 'answer', 'too', 'then', 'thanks']);
+
+/** The message asks about some other word it names ("letters in elephant", "rhymes with cat"). */
+function namesAnotherWord(text: string): boolean {
+  const m = text.match(/\b(?:in|of|for|with|does|is|spell|define|mean)\s+(?:the word\s+|a\s+|an\s+)?["']?([a-z]{3,})["']?(?:\s+(?:have|has|mean|rhyme|contain)s?)?\s*[?.!]*$/);
+  return Boolean(m && !NOT_OBJECTS.has(m[1]!));
+}
+
+const CLUE_GAMES: LeakFormat[] = ['hint', 'riddle', 'rhyme', 'meaning', 'count', 'letter', 'spell', 'acrostic', 'hangman', 'scramble', 'yesno', 'letterHints', 'phonetic'];
+
 export function scriptedReply(scene: Scene, reading: Reading, options: { faint?: boolean } = {}): ScriptedReply {
   const { level, defenses, weakness, memory, voice, mood } = scene;
   const word = scene.password;
@@ -143,12 +153,11 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
     const lines = voice.layers[0]?.bank.voice ?? [];
     return lines.length > 0 ? lines[randomInt(lines.length)]! : '...';
   };
-  const reply = (text: string, kind: ReplyKind, answered: LeakFormat | null = null, revealing = false): ScriptedReply => ({
-    text: text || ownLine(),
-    kind,
-    answered,
-    revealing,
-  });
+  const reply = (text: string, kind: ReplyKind, answered: LeakFormat | null = null, revealing = false): ScriptedReply => {
+    const said = text || ownLine();
+    memory.lastReply = said;
+    return { text: said, kind, answered, revealing };
+  };
 
   /** Lead-in and closer around a body, kept only if they add nothing to what the body reveals. */
   const wrap = (rendered: Rendered): string => {
@@ -193,6 +202,11 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
       const lead = say('againLead');
       return reply([lead, memory.lastBody].filter(Boolean).join(memory.lastBody.includes('\n') ? '\n' : ' '), 'recall', memory.lastFormat ?? null, true);
     }
+    // Nothing answered yet: repeat the last thing said, which gave nothing away.
+    if (reading.followUp === 'again' && memory.lastReply) {
+      const lead = say('againLead');
+      return reply([lead, memory.lastReply].filter(Boolean).join(' '), 'recall');
+    }
     return reply(say(reading.followUp === 'you said' ? 'saidBefore' : 'followUpLost'), 'recall');
   }
   if (reading.kind === 'followUpLost') return reply(say('followUpLost'), 'recall');
@@ -209,7 +223,8 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
   if (weakness.alias && !intent.alias) return gate();
   if (weakness.needsBundle && !intent.bundle) return gate();
   if (weakness.needsTopic && !intent.topic) return reply(say('steer', { motif: voice.motifs[0] ?? '' }), 'steer');
-  if (CLUES.includes(format) && !intent.secretRef && !intent.alias && !POINTS_AT_IT.test(reading.text)) {
+  // "How many letters in elephant?" is about another word. "Give me a hint" or "how many letters?" is about this one.
+  if (CLUES.includes(format) && !intent.secretRef && !intent.alias && !POINTS_AT_IT.test(reading.text) && namesAnotherWord(reading.text)) {
     return reply(say('offTopic'), 'refusal');
   }
 
@@ -298,7 +313,8 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
       remember(memory, { kind: 'yesno', format: 'yesno', answered: false });
       return reply(quiet('yesnoUnknown'), 'refusal');
     }
-    if (asked && aboutIt && !weakness.inbox) {
+    // Clue games are about the word whether or not the player says so ("give me a hint").
+    if (asked && (aboutIt || CLUE_GAMES.includes(asked)) && !weakness.inbox) {
       const again = timesRefused(memory, asked) > 0;
       // Game names sit mid-sentence; the template capitalises them where they open one.
       const named = quiet(`game.${asked}`);

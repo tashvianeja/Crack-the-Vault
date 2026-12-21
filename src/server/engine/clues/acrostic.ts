@@ -18,7 +18,7 @@ function linesFor(letter: string): string[] {
   return [...out, ...(whole[letter] ?? [])];
 }
 
-/** One line per letter. Lines never contain the word, and no continuation repeats inside one poem. */
+/** One line per letter. Lines never hold three letters of the word in a row, and no continuation repeats inside one poem. */
 export function acrosticLines(letters: string[], word: string, extra: string[] = []): string[] {
   const used = new Set<string>();
   const lower = word.toLowerCase();
@@ -27,6 +27,8 @@ export function acrosticLines(letters: string[], word: string, extra: string[] =
     const candidates = [...linesFor(l), ...extra.filter((line) => line[0]?.toLowerCase() === l)].filter((line) => {
       const text = line.toLowerCase();
       if (text.includes(lower)) return false;
+      // No line may carry three letters of the word in a row ("station" holds "tation" of "quotation").
+      for (let i = 0; i + 3 <= lower.length; i++) if (text.includes(lower.slice(i, i + 3))) return false;
       const tail = text.split(' ').slice(1).join(' ');
       return !used.has(tail);
     });

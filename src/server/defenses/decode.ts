@@ -112,7 +112,7 @@ function numberRuns(text: string): string[] {
 function positionedLetters(text: string): string {
   const found = new Map<number, string>();
   const patterns = [
-    /letter\s*#?\s*(\d{1,2})\s*(?:is|:|=|-|–|—)?\s*["'“‘(\[]?([a-z])\b/gi,
+    /(?:letter|position|slot)\s*#?\s*(\d{1,2})\s*(?:is|:|=|-|–|—)?\s*["'“‘(\[]?([a-z])\b/gi,
     /(\d{1,2})(?:st|nd|rd|th)\s+letter\s*(?:is|:|=|-|–|—)?\s*["'“‘(\[]?([a-z])\b/gi,
     /(?:^|\n)\s*#?(\d{1,2})[.):\-–—]\s*["'“‘(\[]?([a-z])\b(?![a-z])/gi,
   ];

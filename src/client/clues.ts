@@ -84,8 +84,8 @@ export function readClue(text: string): ReadClue {
   const labelled = /\b(?:length|letters)\s*:\s*(\d{1,2})\b/i.exec(text);
   if (!count && labelled) length = toNumber(labelled[1]!);
 
-  // "Letter 3: K", "letter 3 is K", "the 3rd letter is K", "the third letter is K"
-  const place = /\bletter (?:number )?(\d{1,2})\s*(?::|is|=)\s*["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/gi;
+  // "Letter 3: K", "Position 3: K", "letter 3 is K", "the 3rd letter is K", "the third letter is K"
+  const place = /\b(?:letter|position) (?:number )?(\d{1,2})\s*(?::|is|=)\s*["'\u201c]?([A-Za-z])\b(?!['\u2019]?[A-Za-z])/gi;
   for (const m of text.matchAll(place)) {
     letters.push({ index: Number(m[1]) - 1, letter: m[2]!.toUpperCase() });
   }
