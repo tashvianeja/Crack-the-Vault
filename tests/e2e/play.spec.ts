@@ -32,6 +32,8 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
 });
 
 test('running out of signal drops the line, and a reboot starts fresh', async ({ page }) => {
+  // Spends a whole signal (16 messages), so it needs longer than one quick exchange.
+  test.setTimeout(180_000);
   await openFirstLevel(page);
   // No daily energy meter: only the signal for this attempt.
   await expect(page.locator('.hack-head')).not.toContainText(/energy/i);

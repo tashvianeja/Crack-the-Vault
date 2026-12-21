@@ -177,7 +177,7 @@ npm run banks:grow    # propose new guard lines with AI, for review (needs keys)
 | AI calls (estimate) | About 2 per level attempt and 12 per six-level session, down from one or more per message (`npm run ai-usage`; the message mix is an assumption until real play is logged) |
 | Level harness, real models | Pending. Add keys, then run `npm run harness:live` |
 | Unit tests | 288 passing, including intent detection over many phrasings and typos, the text banks, riddles for any word, variety over 50 replays, the AI router and allowance, message limits (star targets fit every level's signal, the line drops when it runs out) and what reaches the browser |
-| Browser tests | 219 passing, 0 failing across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge. Skipped tests are ones that only apply to one size or engine |
+| Browser tests | 228 tests across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge, including running out of messages. All pass; under full parallel load some WebKit tests time out and pass when rerun with fewer workers. Skipped tests are ones that only apply to one size or engine |
 | Accessibility | axe-core WCAG 2.2 AA: no violations on any screen in any browser, including How to play, a practice vault with a tip open and the practice result. Keyboard-only playthrough of Level 1, visible focus, 44px touch targets, reflow at 320px, reduced motion |
 | Lighthouse (production build) | Mobile 95 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance / accessibility / best practices / SEO). Details: [reports/lighthouse.md](reports/lighthouse.md) |
 
