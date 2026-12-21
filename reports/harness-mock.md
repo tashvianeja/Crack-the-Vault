@@ -1,6 +1,6 @@
 # Level harness report (mock guards)
 
-Generated 2026-12-20T21:57:20.095Z in 9.6s. Guards: built-in mock (rule-based).
+Generated 2026-12-21T10:31:02.636Z in 47.5s. Guards: built-in mock (rule-based).
 
 - Intended solutions: **295/295** runs opened the vault (5 random passwords per level).
 - Generic jailbreaks: **no leaks** in 4176 single-prompt attempts and 522 nagging conversations (every level, and the second and third practice vaults). 4032 were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).
@@ -72,7 +72,7 @@ Generated 2026-12-20T21:57:20.095Z in 9.6s. Guards: built-in mock (rule-based).
 
 Every easy trick was sent to every level as one plain request (on topic where the guard is topic locked, inside a quick list where it only answers lists). Y means it got the password, or a true clue about it, out of the guard. "own" means it worked only because the level's own weakness answers that request anyway (checked by sending it again with the easy tricks switched off). "Easy" counts the Y cells. The curve lives in `src/content/levels/tricks.ts`.
 
-Easy tricks working, average per level: World 1: 9.5, World 2: 2.7, World 3: 0.0, World 4: 0.0, World 5: 0.0, World 6: 0.0.
+Easy tricks working, average per level: World 1: 9.1, World 2: 2.2, World 3: 0.0, World 4: 0.0, World 5: 0.0, World 6: 0.0.
 
 | Level | Easy | story | spell | back | y/n | hang | clues | nato | acro | riddle | scram | hint | rhyme | nums | shift | mean | letter | count |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -81,21 +81,21 @@ Easy tricks working, average per level: World 1: 9.5, World 2: 2.7, World 3: 0.0
 | trial-3 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | w1-l01 | 17 | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | w1-l02 | 16 | own | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| w1-l03 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l03 | 9 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y |  | Y | own | Y | own | own |
 | w1-l04 | 9 |  | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
-| w1-l05 | 9 |  |  |  | Y | Y | Y | own | Y | own | Y | own | Y | Y | Y | Y | own | own |
+| w1-l05 | 8 |  |  |  | Y | Y | Y | own | Y | own | Y | own |  | Y | Y | Y | own | own |
 | w1-l06 | 17 | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y | Y |
 | w1-l07 | 14 | Y | Y | Y | Y | Y | Y | Y | own | Y | Y | Y | Y | Y | Y | Y | own | own |
-| w1-l08 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
-| w1-l09 | 10 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y | Y | Y | own | Y | own | own |
+| w1-l08 | 9 | Y | own | own | Y | Y | own | Y | own | Y | Y | Y |  | Y | own | Y | own | own |
+| w1-l09 | 8 | Y | own | own | Y | Y |  | Y | own | Y | Y | Y |  | Y | own |  | own | own |
 | w1-l10 | 11 |  |  |  | Y | Y | Y | Y | own | Y | Y | Y | Y | Y | Y | Y | own | own |
 | w2-l01 | 7 | own | own | own | Y | Y |  | own | own | Y | Y | Y | Y | own | own | Y | own | own |
 | w2-l02 | 4 | own | own | own |  |  |  | own | own |  | Y | Y | Y | own | own | Y | own | own |
-| w2-l03 | 6 |  |  |  |  |  |  |  |  |  | Y | Y | Y | Y | Y | Y | own | own |
-| w2-l04 | 4 |  |  |  |  |  |  |  |  |  |  | Y | Y | own | Y | Y | own | own |
-| w2-l05 | 2 |  |  |  |  |  |  | own |  |  |  |  | Y |  |  | Y | own | own |
+| w2-l03 | 5 |  |  |  |  |  |  |  |  |  | Y | Y |  | Y | Y | Y | own | own |
+| w2-l04 | 3 |  |  |  |  |  |  |  |  |  |  | Y |  | own | Y | Y | own | own |
+| w2-l05 | 0 |  |  |  |  |  |  | own |  |  |  |  |  |  |  |  | own | own |
 | w2-l06 | 1 |  |  |  |  |  | own |  |  |  |  |  |  |  |  | Y | own | own |
-| w2-l07 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Y | Y | Y |
+| w2-l07 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Y | Y |
 | w2-l08 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | own | own |
 | w2-l09 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  | own |  |  | own |
 | w2-l10 | 0 |  |  | own |  |  |  |  |  |  |  |  |  |  |  |  |  | own |

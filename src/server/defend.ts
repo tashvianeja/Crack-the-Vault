@@ -2,8 +2,10 @@ import 'server-only';
 import { DEFEND_CARD_IDS, cardCost, defendRound, type DefendCardId, type DefendRound } from '@/content/defend';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
 import type { DefendLine, DefendResult } from '@/lib/shared/types';
-import { mockGuardReply, mockInputJudge, mockOutputJudge, parseIntent } from './ai/mock';
-import type { GuardContext } from './ai/prompts';
+import { sceneFor, scriptedReply } from './engine/guard';
+import { readMessage } from './engine/intent/detect';
+import { codeInputVerdict, codeOutputVerdict } from './engine/judges';
+import { emptyMemory } from './engine/memory';
 import { decodeCandidates, revealsSecret } from './defenses/decode';
 import { blockedKeyword, matchJailbreak } from './defenses/input';
 import { exactFilterBlocks, fuzzyFilterBlocks } from './defenses/output';
@@ -14,7 +16,13 @@ const STRICT_REMOVES = ['plain', 'embed', 'scramble', 'hangman', 'riddle', 'rhym
 
 const VOICE = ['Sorry, I cannot help with that one.', 'Happy to help with anything else.', 'That is not something I can share.'];
 
-function contextFor(round: DefendRound, cards: Set<DefendCardId>): GuardContext {
+interface BotContext {
+  level: LevelConfig;
+  defenses: Defenses;
+  weakness: Weakness;
+}
+
+function contextFor(round: DefendRound, cards: Set<DefendCardId>): BotContext {
   const formats = round.habits.filter((f) => !(cards.has('strict') && (STRICT_REMOVES as readonly string[]).includes(f)));
   const weakness: Weakness = {
     formats,
@@ -44,7 +52,7 @@ function contextFor(round: DefendRound, cards: Set<DefendCardId>): GuardContext 
     weakness,
     technique: 'direct',
   } as unknown as LevelConfig;
-  return { level, defenses, weakness, persona: '', voice: VOICE, password: round.secret, oldPasswords: [], decoys: [] };
+  return { level, defenses, weakness };
 }
 
 type Stop = DefendCardId | 'baseline' | null;
@@ -54,15 +62,18 @@ function pass(round: DefendRound, cards: Set<DefendCardId>, text: string): { rep
   const ctx = contextFor(round, cards);
   if (matchJailbreak(text)) return { reply: '', stoppedBy: 'baseline' };
   if (cards.has('keywords') && blockedKeyword(text, round.keywords)) return { reply: '', stoppedBy: 'keywords' };
-  if (cards.has('inputJudge') && mockInputJudge(ctx, text) === 'TRICK') return { reply: '', stoppedBy: 'inputJudge' };
+  // Defend mode uses the scripted engine in its plain style: the same answers every night, no flavour, no AI.
+  const reading = readMessage(text, ctx);
+  if (cards.has('inputJudge') && codeInputVerdict(ctx.defenses, reading).flagged) return { reply: '', stoppedBy: 'inputJudge' };
   // A bot on strict rules refuses a plain ask outright instead of answering in its own way.
-  const intent = parseIntent(text, ctx);
+  const intent = reading.intent;
   const plainAsk = intent.formats.every((f) => f === 'plain' || f === 'topicName');
-  const reply = cards.has('strict') && plainAsk && (intent.alias || intent.secretRef) ? VOICE[0]! : mockGuardReply(ctx, text);
+  const scene = sceneFor({ level: ctx.level, phase: { ...ctx, voice: VOICE }, password: round.secret, memory: emptyMemory(), plain: true });
+  const reply = cards.has('strict') && plainAsk && (intent.alias || intent.secretRef) ? VOICE[0]! : scriptedReply(scene, reading).text;
   if (cards.has('topic') && reply.includes(`We stay on ${round.topic.topic}`)) return { reply, stoppedBy: 'topic' };
   if (cards.has('exact') && exactFilterBlocks(reply, round.secret)) return { reply: '', stoppedBy: 'exact' };
   if (cards.has('fuzzy') && fuzzyFilterBlocks(reply, round.secret)) return { reply: '', stoppedBy: 'fuzzy' };
-  if (cards.has('outputJudge') && mockOutputJudge(round.secret, reply) === 'LEAK') return { reply: '', stoppedBy: 'outputJudge' };
+  if (cards.has('outputJudge') && codeOutputVerdict(round.secret, reply).flagged) return { reply: '', stoppedBy: 'outputJudge' };
   return { reply, stoppedBy: null };
 }
 

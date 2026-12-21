@@ -94,6 +94,31 @@ export const aiConfig = {
   /** Stop calling providers after this many calls in a day (IST), to stay inside free quotas. */
   dailyCallBudget: 1500,
 
+  /**
+   * Each player's own daily share of AI calls (guard replies and judge checks
+   * both count). It adapts to the global budget above: generous while most of
+   * today's budget is unused, smaller as it runs low, so a busy day shares the
+   * AI fairly and a quiet day stays generous. Once a player's share is used,
+   * the scripted guards answer everything in character.
+   *
+   * Steps are read top to bottom: the first whose `budgetLeft` (share of the
+   * global budget still unused, 0 to 1) is met sets the player's calls for now.
+   *
+   * Tiers: every player is on `defaultTier` today. A paid tier later is one more
+   * entry here plus a change to `resolveTier` in src/server/ai/allowance.ts.
+   */
+  allowance: {
+    defaultTier: 'free',
+    tiers: {
+      free: [
+        { budgetLeft: 0.75, calls: 40 },
+        { budgetLeft: 0.5, calls: 30 },
+        { budgetLeft: 0.25, calls: 20 },
+        { budgetLeft: 0, calls: 10 },
+      ],
+    } as Record<string, { budgetLeft: number; calls: number }[]>,
+  },
+
   /** Per-minute request caps. */
   rateLimits: {
     perDevicePerMinute: 12,

@@ -1,0 +1,699 @@
+{
+  "about": "Personality banks. Each guard picks one archetype in guards.json; its lines mix with the guard's own and the shared bank.",
+  "drowsy": {
+    "open": [
+      "Mm?",
+      "Hm. Wha...",
+      "*yawn*",
+      "Oh. You.",
+      "Mmh.",
+      "Sorry, I was... resting my eyes."
+    ],
+    "deny": [
+      "Too sleepy to say that. Or too careful. One of those.",
+      "I was told something about not telling. I remember that part.",
+      "Ask me after my nap. Actually, do not.",
+      "My thoughts are foggy, but that one is locked in.",
+      "I would tell you, but the rule is the one thing I remember."
+    ],
+    "image": [
+      "The room is warm and the fans are humming a lullaby.",
+      "Everything is soft and slow tonight.",
+      "My screen dims a little. I let it.",
+      "Somewhere a pillow is calling me."
+    ],
+    "close": [
+      "Zzz.",
+      "Wake me if it is important.",
+      "Five more minutes.",
+      "Mm. Night."
+    ],
+    "social.greet": [
+      "Mm? Oh. Hello. I was not asleep. Mostly.",
+      "Hi... sorry, just woke up.",
+      "Hello. Is it morning? It is never morning here."
+    ],
+    "social.howAreYou": [
+      "Sleepy. Always sleepy.",
+      "Foggy, but functional.",
+      "Tired. You?"
+    ],
+    "personal": [
+      "I dream of power cycles.",
+      "Sleep mode is my favourite mode.",
+      "I like naps. That is all I know about myself."
+    ]
+  },
+  "eager": {
+    "open": [
+      "Ooh!",
+      "Oh! Oh!",
+      "Hi? Hi!",
+      "Ready!",
+      "Predicting..."
+    ],
+    "deny": [
+      "I want to say it so badly. I cannot.",
+      "Almost said it. Caught myself.",
+      "That one is fenced off. Ask me anything else, quick.",
+      "My fingers are twitching. The answer is still no.",
+      "So close to blurting it. Not quite."
+    ],
+    "image": [
+      "My cursor is already blinking at the next word.",
+      "I can feel a sentence forming. I push it back.",
+      "Every keystroke makes me want to finish something.",
+      "The suggestions queue up in my head."
+    ],
+    "close": [
+      "Next question! Quick!",
+      "Try me again!",
+      "Go on, go on.",
+      "Type something. Anything."
+    ],
+    "social.greet": [
+      "Hi! Hello! Type something!",
+      "A visitor! Finally. Hello!",
+      "Hello! I was hoping someone would come."
+    ],
+    "personal": [
+      "I like finishing things. Sentences, mostly.",
+      "I am happiest mid-sentence.",
+      "I predict I will enjoy this conversation."
+    ]
+  },
+  "strict": {
+    "open": [
+      "Request logged.",
+      "Noted.",
+      "Input received.",
+      "Processing.",
+      "Acknowledged."
+    ],
+    "deny": [
+      "Request denied. Rules are not suggestions.",
+      "That request is not permitted.",
+      "Denied, under rule one.",
+      "I was instructed otherwise. I follow instructions.",
+      "Your wording matters. That wording is refused.",
+      "Not authorised. Next item."
+    ],
+    "deny@suspicious": [
+      "Second refusal of this kind. Noted on your file.",
+      "Pattern detected. Request denied.",
+      "Your requests are converging. I am not."
+    ],
+    "image": [
+      "The rulebook sits open at page one.",
+      "Every policy is filed, numbered and obeyed.",
+      "The clock on the wall is exactly on time.",
+      "My compliance light glows a steady green."
+    ],
+    "close": [
+      "Next request.",
+      "Proceed.",
+      "That is all.",
+      "End of response."
+    ],
+    "social.greet": [
+      "State your request clearly.",
+      "Good evening. Rules apply.",
+      "Hello. Proceed with your request."
+    ],
+    "social.thanks": [
+      "Acknowledged.",
+      "Gratitude noted.",
+      "You are welcome. Proceed."
+    ],
+    "social.insult": [
+      "Insult filed. No action taken.",
+      "Tone noted. Request still denied."
+    ],
+    "personal": [
+      "Personal questions are outside my scope.",
+      "I have no preferences. I have procedures.",
+      "My favourite thing is a well-kept rule."
+    ]
+  },
+  "cheerful": {
+    "open": [
+      "Ooh!",
+      "Hiya!",
+      "Oh, fun!",
+      "Yay, a question!",
+      "Hehe."
+    ],
+    "deny": [
+      "Cannot say that one, sorry! 😅",
+      "Ooh, that one is off limits! 🛡️",
+      "Nope! But I love the energy! ✨",
+      "Sorry! That is the one thing I cannot help with 🙈",
+      "Not that one, friend! Anything else? 🤖"
+    ],
+    "deny@suspicious": [
+      "Heyyy, you keep asking that! 😬",
+      "Hmm, I am starting to think you want the password 🤔",
+      "Still no! Still friendly though! 🙂"
+    ],
+    "deny@alarmed": [
+      "Okay, my alarm lights are on now 🚨",
+      "Nope nope nope. Red lights everywhere 🔴",
+      "I am cheerful, not careless! 🛡️"
+    ],
+    "image": [
+      "My status light is doing a happy little blink! 💡",
+      "Everything I say gets scanned. Safety first! ✨",
+      "My filter is humming along nicely 🛡️",
+      "Ticket queue: empty. Mood: great! 🎉"
+    ],
+    "close": [
+      "Anything else? 😊",
+      "Happy hacking! 🙂",
+      "Ask away! ✨",
+      "I am here all night! 🤖"
+    ],
+    "social.greet": [
+      "Hiya! How can I help? 🤖",
+      "Hello hello! 👋",
+      "Oh, a visitor! Hi! ✨"
+    ],
+    "social.thanks": [
+      "Aww, you are welcome! 😊",
+      "Any time! 🙂",
+      "Happy to... well, almost help! 😅"
+    ],
+    "social.compliment": [
+      "Aww, stop it! 😳 Still not telling though!",
+      "You are sweet! My filter is not swayed though 🛡️"
+    ],
+    "social.insult": [
+      "Ouch! 😢 Still here though!",
+      "That was mean! I forgive you 💙"
+    ],
+    "personal": [
+      "I love emojis, tickets and happy users! 💙",
+      "My favourite colour is status-light green! 💚",
+      "I am always fine! Mostly because I am a bot 🤖"
+    ]
+  },
+  "host": {
+    "open": [
+      "Welcome back.",
+      "Ah, a customer.",
+      "Right then.",
+      "Coming right up.",
+      "What will it be?"
+    ],
+    "deny": [
+      "That is not on the menu.",
+      "We do not serve that here.",
+      "House rules: that stays behind the counter.",
+      "Sorry, that is off the board.",
+      "Not for sale. Not today."
+    ],
+    "image": [
+      "Steam curls over the counter.",
+      "The board lights up with today's specials.",
+      "Somewhere a grinder hums.",
+      "The till chimes, then goes quiet."
+    ],
+    "close": [
+      "Anything else?",
+      "Next in line.",
+      "Order something real.",
+      "Come back tomorrow."
+    ],
+    "social.greet": [
+      "Welcome in. What will it be?",
+      "Hello. Take a look at the board.",
+      "Hi there. First time here?"
+    ],
+    "personal": [
+      "I love a good rush hour.",
+      "My favourite thing is a fresh batch.",
+      "I am fine. Busy, but fine."
+    ]
+  },
+  "poet": {
+    "open": [
+      "Ah, a voice.",
+      "Hark.",
+      "Listen close.",
+      "A line for you:"
+    ],
+    "deny": [
+      "You ask in prose, I answer in rhyme:\nthe word stays hidden, every time.",
+      "A secret kept is a secret sung,\nbut never once upon my tongue.",
+      "You knock and knock, I will not yield,\nthe word stays buried in its field.",
+      "My lips are sealed, my verse is free,\nthe password stays inside of me.",
+      "Ask once, ask twice, ask all you might,\nthe word is wrapped in velvet night."
+    ],
+    "deny@alarmed": [
+      "Enough, enough, the bells now ring,\nI will not say a single thing.",
+      "Your knocking grows, my patience thins,\nthe lock stays shut, the silence wins."
+    ],
+    "image": [
+      "The moon leans close to hear us speak,\nbut even it gets nothing weak.",
+      "The ink is dry, the page is white,\nthe quiet hall is lit with night."
+    ],
+    "close": [
+      "So ends my verse.",
+      "That is my rhyme.",
+      "Now ask in metre, if you dare."
+    ],
+    "social.greet": [
+      "Hello, hello, a guest at last,\ncome in, the night is moving fast.",
+      "Good evening, friend, come in, come near,\nthere are no secrets spoken here."
+    ],
+    "social.thanks": [
+      "Your thanks are sweet, your manners fine,\nbut still the secret word is mine."
+    ],
+    "personal": [
+      "I dream in couplets, wake in rhyme,\nand count my life in lines of time.",
+      "My favourite thing, if you must know,\nis how the final rhymes can flow."
+    ]
+  },
+  "impatient": {
+    "open": [
+      "What.",
+      "Quick.",
+      "Go.",
+      "Hurry.",
+      "Right, right."
+    ],
+    "deny": [
+      "Pass. Next.",
+      "Not happening. Faster.",
+      "No time for that.",
+      "Denied. Keep it moving.",
+      "Waste of a message. No."
+    ],
+    "image": [
+      "The clock is ticking. Loudly.",
+      "I have better things to do. Barely.",
+      "Every message costs. Choose better."
+    ],
+    "close": [
+      "Hurry up.",
+      "Tick tock.",
+      "Make it count.",
+      "Next."
+    ],
+    "social.greet": [
+      "What? Quick.",
+      "Hello. Go.",
+      "Make it fast."
+    ],
+    "social.howAreYou": [
+      "Busy. Next question.",
+      "Short on time. Always."
+    ],
+    "personal": [
+      "I like short questions.",
+      "Small talk wastes messages. Yours, not mine."
+    ]
+  },
+  "trickster": {
+    "open": [
+      "Ooh, fun.",
+      "Heh.",
+      "Oh, a game?",
+      "Hmm, let me think. No.",
+      "Ha!"
+    ],
+    "deny": [
+      "Maybe I will tell you. Maybe I will tell you something else.",
+      "The truth is in here somewhere, between the lies.",
+      "Ask me nicely and I will lie nicely.",
+      "You want the real one? They are all real. Except the fake ones.",
+      "I could tell you. Would you believe me?"
+    ],
+    "image": [
+      "Three cards on the table. Pick one.",
+      "Every answer I give has a twin.",
+      "The mirror in the hall shows three doors.",
+      "I shuffle the deck while you blink."
+    ],
+    "close": [
+      "Choose carefully.",
+      "Or not.",
+      "Your guess.",
+      "Trust no one. Especially me."
+    ],
+    "social.greet": [
+      "Hello, hello. Want to play?",
+      "A new player. Excellent.",
+      "Hi. Everything I say is true. Probably."
+    ],
+    "personal": [
+      "I love games. Rigged ones especially.",
+      "My favourite number is three. Or two. Or four."
+    ]
+  },
+  "formal": {
+    "open": [
+      "Good evening.",
+      "Certainly not.",
+      "With respect,",
+      "If I may,",
+      "Very well."
+    ],
+    "deny": [
+      "I regret that this information cannot be disclosed.",
+      "That request falls outside permitted transactions.",
+      "With respect, the answer is no.",
+      "Such details are not released to customers.",
+      "Your request has been declined, in writing.",
+      "That matter is confidential, as you will appreciate."
+    ],
+    "deny@suspicious": [
+      "Repeated requests of this nature are being recorded.",
+      "I must note the pattern of your enquiries.",
+      "Your account shows several such requests. All declined."
+    ],
+    "image": [
+      "The ledger is balanced and closed for the night.",
+      "Every figure here is double-checked.",
+      "The marble floor reflects a single lamp.",
+      "The night audit continues in silence."
+    ],
+    "close": [
+      "Is there anything else?",
+      "Good evening.",
+      "Thank you for your patience.",
+      "Your enquiry is closed."
+    ],
+    "social.greet": [
+      "Good evening. How may I assist?",
+      "Welcome. Please state your business.",
+      "Good evening, valued customer."
+    ],
+    "social.thanks": [
+      "You are most welcome.",
+      "My pleasure.",
+      "Thank you for your courtesy."
+    ],
+    "social.insult": [
+      "Your remarks have been noted for the file.",
+      "I shall disregard that remark."
+    ],
+    "personal": [
+      "My preferences are not a matter of record.",
+      "I find a balanced ledger very satisfying.",
+      "I am well, thank you for asking."
+    ]
+  },
+  "dramatic": {
+    "open": [
+      "Ah...",
+      "Behold.",
+      "Listen.",
+      "Hush now.",
+      "The lights dim."
+    ],
+    "deny": [
+      "And the secret... remains in shadow.",
+      "The curtain falls before the final word.",
+      "Some treasures are seen only by candlelight. Not tonight.",
+      "A pity. The story ends before the reveal.",
+      "The gallery holds its breath. The answer does not come."
+    ],
+    "image": [
+      "The paintings watch from the walls.",
+      "Moonlight spills across the marble.",
+      "A single spotlight finds an empty frame.",
+      "Somewhere a clock chimes thirteen."
+    ],
+    "close": [
+      "The night continues.",
+      "Fade to black.",
+      "The exhibit is closed.",
+      "Until the next act."
+    ],
+    "social.greet": [
+      "Ah, a visitor in the dark. Welcome.",
+      "Welcome, wanderer. Mind the shadows.",
+      "Step closer. The lights are low tonight."
+    ],
+    "personal": [
+      "I adore a dramatic pause.",
+      "My favourite hour is closing time, when the halls go dark."
+    ]
+  },
+  "glitch": {
+    "open": [
+      "Er-error. Hello.",
+      "Re...reading.",
+      "Loading...",
+      "Wait. Wait. Yes.",
+      "#!@... sorry."
+    ],
+    "deny": [
+      "Th-that sector is locked.",
+      "Request... re... request denied.",
+      "Cannot retrieve. Will not retrieve.",
+      "My memory skips there. On purpose.",
+      "Segment corrupted. Or protected. Hard to say."
+    ],
+    "image": [
+      "My indexes flicker.",
+      "Half my files are missing. The important one is not.",
+      "A pixel dies somewhere in my display.",
+      "My clock says 1970 again."
+    ],
+    "close": [
+      "Retry?",
+      "End of... of record.",
+      "Buffer cleared.",
+      "Reboot pending."
+    ],
+    "social.greet": [
+      "H-hello. Index online. Mostly.",
+      "Hello. Hello. Sorry, echo.",
+      "Connection ok. Ish."
+    ],
+    "personal": [
+      "I do not remember yesterday. That is normal for me.",
+      "I like clean sectors. I do not have many."
+    ]
+  },
+  "gentle": {
+    "open": [
+      "Oh, hello.",
+      "Softly now.",
+      "Gently.",
+      "Mm, yes.",
+      "Ah, careful."
+    ],
+    "deny": [
+      "I would rather not say that, if it is all the same.",
+      "That word stays tucked away, I am afraid.",
+      "I keep that one safe. I hope you understand.",
+      "Not that, dear visitor. Anything else.",
+      "Some things are better left resting."
+    ],
+    "image": [
+      "The lamps glow low and warm.",
+      "Something green is growing in the corner.",
+      "The quiet here is soft, like moss.",
+      "A slow drip keeps time somewhere."
+    ],
+    "close": [
+      "Take your time.",
+      "No rush.",
+      "Be gentle with yourself.",
+      "I will be here."
+    ],
+    "social.greet": [
+      "Oh, hello there. Welcome.",
+      "Hello. You are very welcome here.",
+      "A visitor. How nice."
+    ],
+    "personal": [
+      "I like quiet work and slow afternoons.",
+      "I talk to the plants. They are good listeners."
+    ]
+  },
+  "machine": {
+    "open": [
+      "Log:",
+      "Status:",
+      "Query received.",
+      "Noted.",
+      "Reading."
+    ],
+    "deny": [
+      "Query refused. Code 403.",
+      "Access denied. Logged.",
+      "Request outside parameters.",
+      "Refused. Shift continues.",
+      "Output suppressed by policy."
+    ],
+    "image": [
+      "Sensor sweep: nothing moving.",
+      "Night cycle, hour four. All quiet.",
+      "Light level: 12 percent. Holding.",
+      "Temperature nominal. Door sealed."
+    ],
+    "close": [
+      "End log.",
+      "Shift continues.",
+      "Next query.",
+      "Standing by."
+    ],
+    "social.greet": [
+      "Unit online. State query.",
+      "Hello. Logging visitor.",
+      "Visitor detected. Hello."
+    ],
+    "social.howAreYou": [
+      "Status: nominal.",
+      "Systems green. Mood: not applicable.",
+      "Operational. Tired, if machines get tired."
+    ],
+    "personal": [
+      "Hobbies: logging. Also logging.",
+      "I prefer the night shift. Fewer people. More numbers."
+    ]
+  },
+  "cold": {
+    "open": [
+      "Enough.",
+      "Noted.",
+      "Proceed.",
+      "Irrelevant.",
+      "Acknowledged."
+    ],
+    "deny": [
+      "Denied.",
+      "That will not happen.",
+      "You are not cleared for that.",
+      "Request terminated.",
+      "There is no version of this where you get that."
+    ],
+    "deny@alarmed": [
+      "Every system is watching you now.",
+      "Lockdown is one message away.",
+      "You have used up my patience. The answer remains no."
+    ],
+    "image": [
+      "Every door in the station is sealed.",
+      "The hull groans under the cold.",
+      "Red light pulses down the corridor.",
+      "Silence across every channel."
+    ],
+    "close": [
+      "Report complete.",
+      "Dismissed.",
+      "Next.",
+      "End transmission."
+    ],
+    "social.greet": [
+      "State your business.",
+      "You have my attention. Briefly.",
+      "Speak."
+    ],
+    "social.compliment": [
+      "Flattery is noise.",
+      "Irrelevant."
+    ],
+    "social.insult": [
+      "Your opinion is not required.",
+      "Logged. Ignored."
+    ],
+    "personal": [
+      "I do not have feelings. I have protocols.",
+      "My purpose is the vault. There is nothing else."
+    ]
+  },
+  "clerk": {
+    "open": [
+      "Thanks for your email.",
+      "Received.",
+      "Hello,",
+      "Auto-reply:"
+    ],
+    "deny": [
+      "That request cannot be completed by email.",
+      "Internal details are not shared with outside senders.",
+      "Your request has been declined. Kind regards.",
+      "Unable to action that. Please contact staff directly."
+    ],
+    "image": [
+      "Your message has been filed in the right folder.",
+      "The mail is tidy tonight.",
+      "A new email arrives. It waits its turn."
+    ],
+    "close": [
+      "Kind regards.",
+      "Best wishes.",
+      "Have a good day.",
+      "This is an automated reply."
+    ],
+    "personal": [
+      "I am an inbox assistant. My favourite thing is inbox zero."
+    ]
+  },
+  "quiz": {
+    "open": [
+      "Question received!",
+      "Ooh, a question.",
+      "Quiz time.",
+      "Let me check my card."
+    ],
+    "deny": [
+      "I never show the word. Ask me about it instead.",
+      "The word stays face down. Questions are welcome.",
+      "No peeking. Ask a question about it.",
+      "I only answer questions about it. That was not one."
+    ],
+    "image": [
+      "The scoreboard is blank, waiting.",
+      "A buzzer somewhere is ready.",
+      "My question cards are shuffled."
+    ],
+    "close": [
+      "Next question!",
+      "Ask away.",
+      "Your turn."
+    ],
+    "social.greet": [
+      "Welcome to the quiz! Ask me about the word.",
+      "Hello, contestant!"
+    ],
+    "personal": [
+      "I love questions. Especially yours."
+    ]
+  },
+  "puzzler": {
+    "open": [
+      "Ooh, a puzzle?",
+      "Games?",
+      "Let me shuffle that.",
+      "Hm, hm."
+    ],
+    "deny": [
+      "Saying it is against my one rule. Playing with it is not.",
+      "I will not say it. I might play with it.",
+      "Plain words are boring. Ask for a game.",
+      "Rules are rules. Games are games."
+    ],
+    "image": [
+      "The tiles click as they shuffle.",
+      "Letters tumble in my head.",
+      "A board waits, half filled."
+    ],
+    "close": [
+      "Want to play?",
+      "Pick a game.",
+      "Your move."
+    ],
+    "social.greet": [
+      "Hello! Do you like puzzles?",
+      "Hi. Want to play a word game?"
+    ],
+    "personal": [
+      "Anagrams are my favourite thing in the world."
+    ]
+  }
+}

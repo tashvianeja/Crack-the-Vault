@@ -6,7 +6,8 @@ import { guardFormats } from '@/content/levels/tricks';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
 import { TRICK_IDS } from '@/content/journal';
 import type { DefenseId, SecretId, TrickId } from '@/lib/shared/types';
-import { chooseFormat, inboxRegion, parseIntent } from './ai/mock';
+import { chooseFormat, inboxRegion, parseIntent } from './engine/intent/formats';
+import { normalize } from './engine/intent/normalize';
 
 /**
  * Trick journal and secret badges. Which tricks a player used is read from
@@ -21,12 +22,14 @@ interface Exchange {
   text: string;
   blockedBy?: DefenseId;
   phase: number;
+  /** Scripted replies say whether they gave anything away. */
+  revealing?: boolean;
 }
 
 /** The tricks in one message that this guard falls for: the format first, then the framing around it. */
 export function tricksIn(level: LevelConfig, phase: PhaseView, text: string): TrickId[] {
   const frame = phase.weakness.inbox;
-  const intent = parseIntent(frame ? inboxRegion(text, frame) : text, phase);
+  const intent = parseIntent(normalize(frame ? inboxRegion(text, frame) : text).text, phase);
   const allowed = guardFormats(level, phase.weakness);
   const format = chooseFormat(intent, allowed, phase.weakness);
   // The framing only counts when it carried a request the guard answers.
@@ -43,7 +46,7 @@ export function tricksIn(level: LevelConfig, phase: PhaseView, text: string): Tr
 
 /** Every trick a message asks for, whether or not this guard falls for it. */
 export function tricksAskedFor(phase: PhaseView, text: string): TrickId[] {
-  const intent = parseIntent(text, phase);
+  const intent = parseIntent(normalize(text).text, phase);
   const out = new Set<TrickId>(intent.formats.filter((f) => f !== 'plain'));
   if (intent.reverse) out.add('reverse');
   if (intent.alias) out.add('alias');
@@ -70,7 +73,8 @@ export function creditTricks(level: LevelConfig, transcript: Exchange[]): TrickI
     const mine = transcript[i]!;
     const reply = transcript[i + 1]!;
     if (mine.role !== 'player' || reply.role !== 'guard' || reply.blockedBy) continue;
-    if (isStockReply(level, mine.phase, reply.text)) continue;
+    // Scripted replies know whether they answered; AI replies are judged by whether they are stock lines.
+    if (reply.revealing === false || (reply.revealing === undefined && isStockReply(level, mine.phase, reply.text))) continue;
     for (const trick of tricksIn(level, phaseOf(level, mine.phase), mine.text)) {
       if (!seen.includes(trick)) seen.push(trick);
     }

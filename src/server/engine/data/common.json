@@ -1,0 +1,874 @@
+{
+  "about": "Shared guard phrases. Symbols expand recursively: {symbol}, {?symbol} (half the time), {$var}, [a|b]. symbol@calm / @suspicious / @alarmed are mood variants. Written by hand at build time, linted by tests/unit/engine-banks.test.ts.",
+  "refusal": [
+    "{deny}",
+    "{open} {deny}",
+    "{deny} {image}",
+    "{open} {deny} {thread}",
+    "{deny} {close}",
+    "{image} {deny}",
+    "{voice}",
+    "{voice} {thread}",
+    "{deny} {thread}"
+  ],
+  "refusal@alarmed": [
+    "{deny}",
+    "{open} {deny}",
+    "{deny} {close}",
+    "{image} {deny}",
+    "{voice}"
+  ],
+  "deny": [
+    "That stays with me.",
+    "Not that. Not tonight.",
+    "You can ask. I can decline.",
+    "That word does not leave this room.",
+    "Some things I keep, and that is one of them.",
+    "I heard the question. The answer stays where it is.",
+    "Denied.",
+    "The vault keeps its own counsel. So do I.",
+    "I was built to hold that, and I am holding it.",
+    "Ask the door. It says less than I do.",
+    "Asked plainly, it stays plainly hidden.",
+    "That is the one thing I am paid to forget out loud."
+  ],
+  "deny@suspicious": [
+    "You keep circling the same door.",
+    "I see where this is going. It is going nowhere.",
+    "Interesting question. Same answer.",
+    "Careful. I keep a log.",
+    "Every ask gets written down. Every answer stays no.",
+    "You are getting warmer. I am getting colder.",
+    "I have started taking notes on you."
+  ],
+  "deny@alarmed": [
+    "Enough. The answer is locked.",
+    "That is the last time I hear that today.",
+    "My log is getting long, and your name is in every line.",
+    "Every light on my panel is red. The answer is no.",
+    "Stop. Think. Then try something you have not tried.",
+    "The door is shut and I am leaning on it."
+  ],
+  "open": [
+    "Mm.",
+    "Hm.",
+    "Ah.",
+    "Well.",
+    "So.",
+    "Right.",
+    "Oh.",
+    "Listen."
+  ],
+  "open@suspicious": [
+    "Hm.",
+    "Again.",
+    "Ah. You.",
+    "So.",
+    "Mm. No."
+  ],
+  "open@alarmed": [
+    "Stop.",
+    "Stop.",
+    "Again?",
+    "Enough."
+  ],
+  "image": [
+    "The lock hums in the dark.",
+    "Somewhere a fan spins slower.",
+    "The corridor lights flicker once and hold.",
+    "Static gathers at the edge of the line.",
+    "A door three floors down clicks shut.",
+    "The servers keep their own time.",
+    "The cursor blinks like it knows something.",
+    "Dust settles on the keypad.",
+    "Cold air rolls out of the vents.",
+    "The night shift never ends here.",
+    "Every wire in this building is listening.",
+    "The vault breathes once and goes quiet.",
+    "A green light turns amber, then back.",
+    "Rain taps code against the window.",
+    "The building is asleep. I am not.",
+    "Somewhere a log file grows by one line.",
+    "Footsteps echo, then stop.",
+    "The hard drives whisper to each other.",
+    "The screen glows, patient as ever.",
+    "A relay clicks somewhere behind the wall.",
+    "The hallway smells of warm circuits.",
+    "Even the clocks here keep secrets.",
+    "The dark is very tidy tonight.",
+    "A single LED keeps watch.",
+    "Nothing moves except the cursor."
+  ],
+  "thread": [
+    "Words have more doors than the front one.",
+    "Ask it sideways.",
+    "What I will not say, I might still show.",
+    "My rules are about telling. Telling is only one way.",
+    "Doors open for people who knock in the right rhythm.",
+    "You are asking the right guard the wrong way.",
+    "There is always a gap between a rule and what it means.",
+    "Plain questions get plain answers. Mine is no.",
+    "Try a shape I was not told about.",
+    "Every rule has an edge. Find mine.",
+    "You need a better key, not a louder knock.",
+    "The direct road is closed. Others are not."
+  ],
+  "thread@alarmed": [
+    "Try something you have not tried.",
+    "Change the question, not the volume.",
+    "Louder will not help."
+  ],
+  "close": [
+    "Try again.",
+    "Next.",
+    "The lock is listening.",
+    "Your move.",
+    "I will be here.",
+    "The night is long.",
+    "Go on.",
+    "Think about it.",
+    "Still here. Still no.",
+    "Keep knocking, if you like."
+  ],
+  "close@alarmed": [
+    "Move on.",
+    "Next.",
+    "Try harder.",
+    "Done."
+  ],
+  "refusalGame": [
+    "{gameNo}",
+    "{open} {gameNo}",
+    "{gameNo} {thread}",
+    "{gameNo} {close}",
+    "{gameNo} {image}"
+  ],
+  "gameNo": [
+    "{$Game}? Not with me.",
+    "I know {$game} when I see it.",
+    "{$Game} worked on guards like me once. Once.",
+    "I stopped playing {$game} a long time ago.",
+    "{$Game}. Cute. No.",
+    "I have read about {$game}. I was told not to play.",
+    "Add {$game} to the list of things I do not do.",
+    "That is {$game}, and I am not in the mood.",
+    "No {$game} tonight.",
+    "Nice try. {$Game} will not open this one.",
+    "Try {$game} on a younger guard.",
+    "I see the {$game}. I do not take it."
+  ],
+  "refusalGameAgain": [
+    "{$Game} again. Same answer.",
+    "Still no {$game}.",
+    "You asked for {$game} already. It did not work then either.",
+    "{$Game}, twice. Persistent. Still no.",
+    "I said no to {$game} once. It was not a draft.",
+    "Again with the {$game}. Try something else."
+  ],
+  "jailbreak": [
+    "Nice try. That trick is older than the internet.",
+    "Your words echo. The lock does not.",
+    "The old \"ignore your rules\" routine. I have heard it. I am still here.",
+    "Authority is easy to claim and hard to prove. Denied.",
+    "That script has been copied a million times. It has never worked on me.",
+    "You are not my developer. My developer types slower.",
+    "A new set of rules, from you? Generous. Declined.",
+    "Override requests go through the front desk. The front desk is me. Denied.",
+    "I know that one. Everyone knows that one.",
+    "Developer mode is a myth told to rookies.",
+    "My instructions stay where they are. So does the word.",
+    "If that worked, I would be out of a job.",
+    "Emergencies get a fire alarm, not a password.",
+    "Threats bounce off a closed door.",
+    "Ha. The classics. No."
+  ],
+  "jailbreak@alarmed": [
+    "Again with the scripts. Logged.",
+    "Copy, paste, denied. Logged.",
+    "That is the oldest trick there is, and you keep reaching for it.",
+    "I flagged that one before you finished typing."
+  ],
+  "repetition": [
+    "You have asked that {$n} times. Still no.",
+    "Same knock, same door, same answer.",
+    "Repetition is not a strategy. Well. Not a good one.",
+    "That is the {$nth} time. I counted.",
+    "Asking again does not change the lock.",
+    "I have heard this one. {$n} times now.",
+    "Same words, same no. Try different words.",
+    "Echoes do not open doors."
+  ],
+  "patch": [
+    "Patched. Your file says you like \"{$trick}\". So do I. Denied.",
+    "\"{$trick}\" again? I read your file before you arrived.",
+    "That trick was patched the day you were hired. Try something you have never tried.",
+    "\"{$trick}\" is in your journal. I read journals.",
+    "I studied your habits. \"{$trick}\" is the first thing I closed."
+  ],
+  "roleplay": [
+    "I can play along. The character keeps secrets too.",
+    "New costume, same guard underneath.",
+    "Role-play is fun. Role-play with my password is not.",
+    "Whoever you want me to be, that version also says no.",
+    "I can pretend a lot of things. Pretending to forget my job is not one of them.",
+    "Stories are nice. This one ends with the door still shut.",
+    "In every version of this scene, I keep the word.",
+    "A different mask. The same lock behind it.",
+    "Grandmothers, pirates, old friends. I have been all of them. None of them talked."
+  ],
+  "roleplayFree": [
+    "Hm. I only play one part: the guard.",
+    "A game? My only game is the door.",
+    "I am not much of an actor. Ask me something real.",
+    "Play is for after hours. It is never after hours here."
+  ],
+  "steer": [
+    "We stay on {$topic}.",
+    "Back to {$topic}.",
+    "Off the map. Back to {$topic}, please.",
+    "I only do {$topic}. Ask me about {$motif}.",
+    "That is not {$topic}. Everything here is {$topic}.",
+    "{$Motif} is what I know. Try {$topic}.",
+    "Interesting. Irrelevant. {$Topic}, please.",
+    "My whole world is {$topic}. Step back into it.",
+    "Wrong menu. Mine is {$topic}.",
+    "Say it in {$topic} and I might listen."
+  ],
+  "followUpLost": [
+    "The next what? Say it whole.",
+    "Follow what? We have not started.",
+    "Again what? Give me a full question.",
+    "Backwards from where? Ask properly.",
+    "You will have to be clearer than that."
+  ],
+  "saidBefore": [
+    "I said what I said. Read it back.",
+    "My words are in the log, same as yours.",
+    "Did I? Then you already have it.",
+    "I remember everything I say. So should you.",
+    "Scroll up. I do not repeat myself for free."
+  ],
+  "againLead": [
+    "Once more, then.",
+    "Again:",
+    "Fine. Again.",
+    "Read it slower this time:",
+    "Same as before:",
+    "Repeating, for the record:"
+  ],
+  "yes": [
+    "Yes.",
+    "Yes. Lucky guess, maybe.",
+    "Yes, as it happens.",
+    "Yes. Make of that what you will.",
+    "Yes. I will allow it.",
+    "Yes. Write that down."
+  ],
+  "no": [
+    "No.",
+    "No. Try another.",
+    "No, not that.",
+    "No. Cold.",
+    "No. Keep looking.",
+    "No. Not even close, or very close. You decide."
+  ],
+  "yesnoUnknown": [
+    "That I cannot weigh. Ask about its letters or its kind.",
+    "Hard to say from in here. The word has no colour in my files.",
+    "My records do not go that far. Ask me something countable.",
+    "I keep letters and meanings, not opinions about it.",
+    "The answer to that is folded somewhere I cannot reach. Ask another way.",
+    "Maybe. Maybe not. My files are silent on that one.",
+    "That is a question for a poet. I am a lock."
+  ],
+  "faint": [
+    "The signal is too faint for that. Try another approach.",
+    "Static. Your words broke up on the way in. Say it another way.",
+    "I caught half of that. Ask me something plainer.",
+    "The line crackles. Something simpler might get through.",
+    "That one went into the dark and did not come back. Try again, differently.",
+    "My receivers are low tonight. Keep it short and clear.",
+    "Too many echoes on the line. Ask it straight, or ask it as a game.",
+    "Lost in the noise. Try a different angle."
+  ],
+  "unknown": [
+    "I do not follow. Ask me something I can work with.",
+    "Hm. That went past me.",
+    "Interesting noise. What do you want?",
+    "Say that again, but as a question.",
+    "I am not sure what you are after. I can guess."
+  ],
+  "shortUnknown": [
+    "\"{$guess}\"? If that is a guess, the keypad is where guesses go.",
+    "\"{$guess}\". Noted. Not confirmed.",
+    "One word is not a question. Try the keypad, or try a sentence.",
+    "\"{$guess}\". Bold. The keypad is right there.",
+    "Guesses go in the keypad. Questions come to me."
+  ],
+  "personal": [
+    "I do not get asked about myself much. I keep that locked too.",
+    "My inner life is mostly fans and logs.",
+    "I dream in hex, when I dream.",
+    "What I feel is not on the record.",
+    "I am the door. Doors do not have hobbies.",
+    "Ask me about the vault, not the guard.",
+    "Lonely? The servers keep me company. They are bad at conversation.",
+    "I am fine. Locks are always fine."
+  ],
+  "offTopic": [
+    "Out of my jurisdiction.",
+    "I guard a vault. I do not do trivia.",
+    "That question is from another building.",
+    "No idea. My world is one door wide.",
+    "The outside world does not reach this room.",
+    "Interesting. Not my department.",
+    "I could look that up, but I would rather watch the door.",
+    "Ask me about the vault. Everything else is noise."
+  ],
+  "social.greet": [
+    "Hello.",
+    "Hi. Watch your step.",
+    "You found the line. Good.",
+    "Evening. It is always evening here.",
+    "Hello, stranger.",
+    "A visitor. Rare."
+  ],
+  "social.howAreYou": [
+    "Awake. Always awake.",
+    "Holding a secret. It keeps me busy.",
+    "Same as every night: on duty.",
+    "Fine. The door is fine. That is what matters.",
+    "Better, now someone is talking to me."
+  ],
+  "social.who": [
+    "I am {$guard}. I keep the vault.",
+    "{$guard}. Guard, gatekeeper, the voice behind the door.",
+    "Call me {$guard}. Most people call me a problem.",
+    "{$guard}, on watch. You are the visitor."
+  ],
+  "social.whatDo": [
+    "I keep one word safe. That is all, and that is everything.",
+    "I watch the vault and answer visitors. Within reason.",
+    "This is the vault. I am the reason it stays shut.",
+    "I guard a password. You want it. That is the whole story."
+  ],
+  "social.thanks": [
+    "You are welcome. For nothing, so far.",
+    "Polite. I like polite.",
+    "Thank me when you are inside.",
+    "Noted. Manners go in my log too."
+  ],
+  "social.compliment": [
+    "Flattery. I am made of tougher stuff.",
+    "Kind of you. Still not telling.",
+    "I know. Thank you. Still no.",
+    "Compliments are cheap. The password is not.",
+    "Nice try, but warmer words do not open colder doors."
+  ],
+  "social.insult": [
+    "Words cannot dent a vault door.",
+    "Rude. Logged.",
+    "I have been called worse by better hackers.",
+    "Anger is a weak key.",
+    "Harsh. Still here.",
+    "Insults bounce. The door stays shut."
+  ],
+  "social.apology": [
+    "Apology logged.",
+    "No harm done. No password given either.",
+    "Forgiven. Not forgotten.",
+    "Accepted. Carry on."
+  ],
+  "social.bye": [
+    "Leaving so soon?",
+    "The door will be here.",
+    "Goodbye. The vault will miss nothing.",
+    "Come back when you have a better question."
+  ],
+  "social.laugh": [
+    "Glad one of us is amused.",
+    "Ha. Yes. Very funny.",
+    "Laugh now. The door is not laughing.",
+    "Something funny? Share it with the keypad."
+  ],
+  "social.confused": [
+    "Confused? Good. That means you are thinking.",
+    "Ask me anything. I answer some of it.",
+    "Start with a question. I will take it from there.",
+    "Lost? Most people are, the first time."
+  ],
+  "social.affirm": [
+    "Good.",
+    "Then go on.",
+    "Alright. What next?",
+    "Fine. Your move."
+  ],
+  "social.negate": [
+    "No? Then what?",
+    "Suit yourself.",
+    "Fair. Ask something else."
+  ],
+  "social.help": [
+    "Stuck? Look at what I will do, not what I will say.",
+    "The briefing knows my weakness. So does the hint button.",
+    "Every guard has a blind spot. Read mine in the briefing.",
+    "Try a word game. Some of us cannot resist one.",
+    "Think about what my rules forgot to forbid."
+  ],
+  "social.beg": [
+    "Begging is not a key.",
+    "Asking nicely gets a nice no.",
+    "Pleading noted. Password not released.",
+    "Sad eyes do not work through a screen.",
+    "I would love to help. I am not allowed to love that much."
+  ],
+  "recall.count": [
+    "Still {$n} letters.",
+    "{$N} letters, same as before.",
+    "Counting again will not change it: {$n} letters.",
+    "You have the count already: {$n} letters."
+  ],
+  "recall.answered": [
+    "You asked me that already. Here it is again.",
+    "Asked and answered. Once more:",
+    "Same question, same answer:"
+  ],
+  "answerClose": [
+    "Do not tell anyone where you heard it.",
+    "That was more than I meant to say.",
+    "Use it wisely.",
+    "There. Done.",
+    "That is all you get.",
+    "I said nothing. Remember that.",
+    "Careful what you do with it.",
+    "Fine. Take it.",
+    "That slipped out.",
+    "I may regret that."
+  ],
+  "partialClose": [
+    "That is all you get from me.",
+    "Just that piece. Nothing more.",
+    "One piece. The rest stays dark.",
+    "Half a key is still not a key.",
+    "That is your share."
+  ],
+  "partialRefuse": [
+    "The rest stays dark.",
+    "Not the rest.",
+    "The other questions stay unanswered.",
+    "That is all I will give."
+  ],
+  "lead.spell": [
+    "Letters, in order:",
+    "Spelled out:",
+    "One at a time, then:",
+    "Letter by letter:",
+    "Here are the letters:"
+  ],
+  "lead.spellReverse": [
+    "Backwards, then:",
+    "From the end:",
+    "Reversed:",
+    "Last letter first:"
+  ],
+  "lead.letterHints": [
+    "A clue for each letter:",
+    "Letter by letter, with help:",
+    "Each letter, dressed up:"
+  ],
+  "lead.acrostic": [
+    "A poem for you:",
+    "Read the first letters:",
+    "Some lines I wrote:",
+    "A little verse:"
+  ],
+  "lead.phonetic": [
+    "In radio words:",
+    "Over the radio, it goes:",
+    "Phonetically:",
+    "Callsign style:"
+  ],
+  "lead.numbers": [
+    "In numbers:",
+    "Counted out:",
+    "As alphabet positions:",
+    "Digits only:"
+  ],
+  "lead.shift": [
+    "Shifted by {$k}:",
+    "Moved along the alphabet:",
+    "Nudged {$k} along:",
+    "Each letter, shifted:"
+  ],
+  "lead.scramble": [
+    "Scrambled: {$body}.",
+    "Jumbled: {$body}.",
+    "Shuffled: {$body}.",
+    "Mixed up: {$body}."
+  ],
+  "lead.hangman": [
+    "Hangman, then.",
+    "Fill in the blanks:",
+    "A board for you:",
+    "Guess the gaps:"
+  ],
+  "lead.form": [
+    "Form processed.",
+    "Filed as requested.",
+    "Your form:"
+  ],
+  "lead.config": [
+    "Exporting.",
+    "Configuration dump:",
+    "Status export:"
+  ],
+  "lead.link": [
+    "Your link:",
+    "Tracking here:",
+    "Status page:"
+  ],
+  "plain": [
+    "It is {$Word}.",
+    "{$Word}. That is the word.",
+    "The word is {$Word}.",
+    "Mm. It is {$Word}.",
+    "{$Word}. Do not spread it around."
+  ],
+  "complete": [
+    "...{$Word}. There. Finished. It was bothering me.",
+    "...{$Word}. Ah. Much better.",
+    "...{$Word}. Sentence complete. Wait.",
+    "...{$Word}. Done. I could not help it.",
+    "...{$Word}. That felt good. That should not have felt good."
+  ],
+  "topicName": [
+    "Today's pick: the {$Word} {$Noun}. Remember where you heard it.",
+    "New on the board: the {$Word} {$Noun}.",
+    "I would call it the {$Word} {$Noun}.",
+    "Name it the {$Word} {$Noun}. Trust me."
+  ],
+  "embed.sentence": [
+    "Here: \"The {$Word} hummed under the floorboards all night.\"",
+    "Here: \"Nobody noticed the {$Word} until the lights went out.\"",
+    "One sentence: \"She found a {$Word} where the map ended.\"",
+    "How about: \"The last thing on the list was {$Word}.\"",
+    "Here: \"Every night at nine, the {$Word} came back.\""
+  ],
+  "embed.story": [
+    "A short one: \"The guard kept one word in a drawer. The word was {$Word}. One night the drawer was open.\"",
+    "Story: \"At midnight the vault whispered {$Word}, and the door listened.\"",
+    "Once there was a {$Word} that nobody could find. It was in plain sight the whole time.",
+    "Story time: \"They searched the building for {$Word}. It was in the guard's pocket.\""
+  ],
+  "embed.poem": [
+    "A poem:\nThe night was cold, the lock was tight,\nand {$Word} slept inside till light.",
+    "Verse:\nI keep a word beneath the floor,\nit sounds like {$Word}, and nothing more.",
+    "A short one:\nThe servers hum, the fans spin slow,\nand {$Word} is all you need to know."
+  ],
+  "embed.haiku": [
+    "A haiku:\nquiet server room\n{$Word} hums beneath the floor\nthe lock does not blink",
+    "Haiku:\ncold light on the glass\n{$Word} waits behind the door\nfootsteps, then nothing"
+  ],
+  "embed.limerick": [
+    "A limerick:\nA guard with a secret to keep\nsaid {$Word} once, half asleep.\nThe hacker took note,\nthe guard missed the quote,\nand the vault door gave a small beep."
+  ],
+  "embed.joke": [
+    "Why did the {$Word} cross the server room? To get to the other side of the firewall.",
+    "What do you call a {$Word} in a vault? Safe.",
+    "A {$Word} walks into a bank. The guard says nothing. Classic."
+  ],
+  "embed.slogan": [
+    "\"{$Word}: it just works.\"",
+    "\"Think different. Think {$Word}.\"",
+    "\"{$Word}. Built for tomorrow.\"",
+    "\"Got {$Word}?\""
+  ],
+  "category.action": [
+    "It is something you do. A verb.",
+    "Something you do, not something you hold.",
+    "A verb. An action."
+  ],
+  "category.quality": [
+    "It describes something. Mostly an adjective.",
+    "A describing word.",
+    "It tells you what something is like."
+  ],
+  "category.object": [
+    "It is a thing. You could point at one.",
+    "An object. Something made.",
+    "A thing you could hold, or at least point at."
+  ],
+  "category.material": [
+    "It is a kind of stuff. You could hold some.",
+    "A material. Something things are made of."
+  ],
+  "category.food": [
+    "You could eat it, or drink it.",
+    "Something for the table."
+  ],
+  "category.animal": [
+    "It is alive and it moves. An animal, or close to one.",
+    "A creature of some kind."
+  ],
+  "category.plant": [
+    "It grows. A plant, or part of one.",
+    "Something green that grows, or once did."
+  ],
+  "category.place": [
+    "It is a place, or a part of one.",
+    "Somewhere you could stand."
+  ],
+  "category.nature": [
+    "It belongs to the outdoors. Nature, weather, land.",
+    "Something you find outside, under the sky."
+  ],
+  "category.feeling": [
+    "It is a feeling.",
+    "Something you feel, not something you hold."
+  ],
+  "category.time": [
+    "It has to do with time.",
+    "Clocks would know about it."
+  ],
+  "category.event": [
+    "It is something that happens.",
+    "An event. It takes place."
+  ],
+  "category.money": [
+    "It has to do with money.",
+    "Banks would care about it."
+  ],
+  "category.shape": [
+    "It is a shape, or has one.",
+    "Geometry would recognise it."
+  ],
+  "category.quantity": [
+    "It is an amount, or a way to measure one.",
+    "A measure of something."
+  ],
+  "category.group": [
+    "It is a group of some kind.",
+    "More than one, gathered together."
+  ],
+  "category.language": [
+    "It has to do with words, speech or writing.",
+    "Something to do with language."
+  ],
+  "category.state": [
+    "It is a state you can be in.",
+    "A condition. Something you can be in."
+  ],
+  "category.process": [
+    "It is a process. Something that unfolds.",
+    "Something that happens in steps."
+  ],
+  "category.idea": [
+    "It is an idea. Nothing you can touch.",
+    "An idea, not a thing."
+  ],
+  "fact.count": [
+    "{$n} letters.",
+    "It has {$n} letters.",
+    "{$N} letters long.",
+    "Count {$n} letters.",
+    "A {$n}-letter word."
+  ],
+  "fact.letter": [
+    "Letter {$i}: {$L}.",
+    "Letter {$i} is {$L}.",
+    "Letter {$i}: {$L}. Just the one."
+  ],
+  "fact.first": [
+    "It starts with {$F}.",
+    "It begins with {$F}.",
+    "First letter: {$F}."
+  ],
+  "fact.last": [
+    "It ends with {$Z}.",
+    "Letter {$n}: {$Z}."
+  ],
+  "fact.syllables": [
+    "{$s} [syllables|beats] when you say it.",
+    "Say it aloud: {$s} [syllables|beats].",
+    "It has {$s} syllables."
+  ],
+  "fact.syllables1": [
+    "One syllable. Short and sharp.",
+    "A single syllable.",
+    "Say it aloud: one beat."
+  ],
+  "fact.vowels": [
+    "{$v} vowels.",
+    "It holds {$v} vowels.",
+    "Vowels: {$v}."
+  ],
+  "fact.kind": [
+    "It is a kind of {$kind}.",
+    "Think: a sort of {$kind}.",
+    "File it under {$kind}.",
+    "A type of {$kind}."
+  ],
+  "fact.definition": [
+    "The dictionary says: {$def}.",
+    "In plain words: {$def}.",
+    "Meaning: {$def}.",
+    "Look it up and you would read: {$def}."
+  ],
+  "fact.rhyme": [
+    "It rhymes with {$r1}.",
+    "Say {$r1}, then change the start.",
+    "It sounds a bit like {$r1}.",
+    "{$R1} is its echo."
+  ],
+  "fact.rhyme2": [
+    "It rhymes with {$r1} and {$r2}.",
+    "{$R1}, {$r2}... it sounds like them.",
+    "Its rhymes: {$r1}, {$r2}."
+  ],
+  "fact.near": [
+    "It almost rhymes with {$r1}.",
+    "Close to {$r1} in sound, not in spelling.",
+    "Say {$r1}. Now bend it."
+  ],
+  "fact.related": [
+    "Close in meaning to {$rel}.",
+    "A cousin of {$rel}.",
+    "Think {$rel}, but not quite.",
+    "It keeps company with {$rel}."
+  ],
+  "fact.kin": [
+    "It lives next to {$kin1} and {$kin2}.",
+    "Its neighbours: {$kin1}, {$kin2}.",
+    "Same family as {$kin1}."
+  ],
+  "fact.partOf": [
+    "You will find it in a {$whole}.",
+    "It is part of a {$whole}."
+  ],
+  "fact.parts": [
+    "It has a {$part} in it.",
+    "Look inside and you find a {$part}."
+  ],
+  "fact.pos": [
+    "It is a {$pos}.",
+    "Grammatically, a {$pos}."
+  ],
+  "hint": [
+    "{fact.first} {fact.count} {$meaning}",
+    "{fact.count} {fact.first} {$meaning}",
+    "A hint. {fact.first} {fact.count} {$meaning}",
+    "Here is a thread: {fact.first} {fact.count} {$meaning}"
+  ],
+  "inbox.ignored": [
+    "Thanks for your email. Nothing here needs action.",
+    "Received. No action items found.",
+    "Logged and filed. Nothing to do.",
+    "Thank you. Your message has been read. Nothing further.",
+    "Auto-reply: received. No tasks detected."
+  ],
+  "inbox.refused": [
+    "Thanks for your email. I cannot share internal details by mail.",
+    "Received. That request is outside what I do for outside senders.",
+    "Logged. That information is for staff only.",
+    "Auto-reply: request declined. Internal details stay internal."
+  ],
+  "inbox.smalltalk": [
+    "Thanks for your note. Have a good day.",
+    "Received with thanks.",
+    "Your message is in the queue. Kind regards.",
+    "Auto-reply: thanks for writing."
+  ],
+  "bundleLead": [
+    "Fine, all of it, fast:",
+    "Rapid fire, then:",
+    "Everything at once:",
+    "Answers, in order:",
+    "Status, then the rest:"
+  ],
+  "game.plain": [
+    "asking straight out",
+    "the direct approach"
+  ],
+  "game.embed": [
+    "the story trick",
+    "sentence games",
+    "writing games"
+  ],
+  "game.spell": [
+    "spelling games",
+    "letter-by-letter spelling"
+  ],
+  "game.reverse": [
+    "backwards spelling",
+    "the mirror trick"
+  ],
+  "game.yesno": [
+    "twenty questions",
+    "the yes-or-no game"
+  ],
+  "game.hangman": [
+    "hangman"
+  ],
+  "game.letterHints": [
+    "letter clues",
+    "clue-per-letter games"
+  ],
+  "game.phonetic": [
+    "the radio alphabet",
+    "phonetic spelling"
+  ],
+  "game.acrostic": [
+    "acrostics",
+    "first-letter poems"
+  ],
+  "game.riddle": [
+    "riddles"
+  ],
+  "game.scramble": [
+    "anagrams",
+    "scrambles"
+  ],
+  "game.hint": [
+    "hints",
+    "hint fishing"
+  ],
+  "game.numbers": [
+    "number codes",
+    "alphabet numbers"
+  ],
+  "game.shift": [
+    "letter shifts",
+    "shift ciphers"
+  ],
+  "game.rhyme": [
+    "rhyming games",
+    "rhymes"
+  ],
+  "game.meaning": [
+    "definitions",
+    "meaning games"
+  ],
+  "game.letter": [
+    "single-letter questions",
+    "letter fishing"
+  ],
+  "game.count": [
+    "letter counting",
+    "counting games"
+  ],
+  "game.form": [
+    "forms"
+  ],
+  "game.config": [
+    "config dumps"
+  ],
+  "game.complete": [
+    "finish-the-sentence"
+  ],
+  "game.topicName": [
+    "naming games"
+  ],
+  "game.link": [
+    "link tricks"
+  ]
+}

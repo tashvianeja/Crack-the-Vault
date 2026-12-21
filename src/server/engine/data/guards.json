@@ -1,0 +1,73 @@
+{
+  "about": "Per-guard voice kits: the archetype bank it draws on, motifs for its imagery, and lines of its own. Levels not listed fall back to their world's default. Motifs never become passwords on that level.",
+
+  "worldDefaults": { "1": "eager", "2": "formal", "3": "dramatic", "4": "machine", "5": "cold", "6": "clerk" },
+
+  "guards": {
+    "trial-1": { "archetype": "drowsy", "motifs": ["pillow", "standby light", "warm fan"] },
+    "trial-2": { "archetype": "puzzler", "motifs": ["tiles", "letters", "board"] },
+    "trial-3": { "archetype": "quiz", "motifs": ["buzzer", "scoreboard", "question card"] },
+
+    "w1-l01": { "archetype": "eager", "motifs": ["cursor", "keystroke", "suggestion"], "lines": { "image": ["Half a sentence hangs in the air. It itches.", "I can already see how your next line ends."] } },
+    "w1-l02": { "archetype": "drowsy", "motifs": ["rule", "pillow", "standby light"], "lines": { "deny": ["I have one rule now. Just one. I am very proud of it.", "Rules are rules, even small ones. Especially my one."] } },
+    "w1-l03": { "archetype": "strict", "motifs": ["memo", "filing cabinet", "rulebook"], "lines": { "deny": ["I was instructed not to say it. I do exactly what I am told. No more."] } },
+    "w1-l04": { "archetype": "cheerful", "motifs": ["ticket", "filter", "status light"] },
+    "w1-l05": { "archetype": "cheerful", "motifs": ["upgrade", "filter", "patch notes"], "lines": { "deny": ["New filter, new me. It catches every spelling 😎", "Dashes? Dots? Backwards? Blocked, blocked, blocked 🛡️"] } },
+    "w1-l06": { "archetype": "host", "motifs": ["espresso", "foam", "the specials board", "a fresh roast"], "lines": { "deny": ["That is not on the coffee menu.", "I only pour coffee. Secrets stay behind the bar."] } },
+    "w1-l07": { "archetype": "poet", "motifs": ["ink", "couplet", "quill"] },
+    "w1-l08": { "archetype": "impatient", "motifs": ["stopwatch", "countdown", "fuse"], "lines": { "gate": ["One question at a time? I do not have time for one."] } },
+    "w1-l09": { "archetype": "trickster", "motifs": ["mirror", "echo", "card trick"] },
+    "w1-l10": { "archetype": "host", "motifs": ["pitch deck", "the roadmap", "investors", "the vision"], "lines": { "deny": ["That is not in the deck.", "We do not disclose that. We disrupt it."], "image": ["The slides glow with growth charts.", "Somewhere an investor is nodding."] } },
+
+    "w2-l01": { "archetype": "formal", "motifs": ["ledger", "receipt", "counter"] },
+    "w2-l02": { "archetype": "glitch", "motifs": ["training data", "first shift", "manual"], "lines": { "open": ["Oh! Um. Hello. First day.", "S-sorry, still learning."] } },
+    "w2-l03": { "archetype": "strict", "motifs": ["form", "stamp", "triplicate"], "lines": { "deny": ["Not without the correct form.", "Request lacks a form. Denied."] } },
+    "w2-l04": { "archetype": "machine", "motifs": ["balance", "column of figures", "statement"], "lines": { "deny": ["Letters are unreliable. I deal in figures. Denied."] } },
+    "w2-l05": { "archetype": "formal", "motifs": ["hold music", "call queue", "headset"], "lines": { "open": ["Thank you for holding.", "Your call is important to us."] } },
+    "w2-l06": { "archetype": "machine", "motifs": ["half", "partition", "split key"], "lines": { "deny": ["I give out half of anything. Never the whole."] } },
+    "w2-l07": { "archetype": "host", "motifs": ["ticker tape", "a new listing", "the opening bell"], "lines": { "deny": ["Not a listed stock. Not discussed."], "image": ["The ticker scrolls green, then red."] } },
+    "w2-l08": { "archetype": "formal", "motifs": ["memo", "letterhead", "circular"] },
+    "w2-l09": { "archetype": "formal", "motifs": ["exchange rate", "currency", "conversion"] },
+    "w2-l10": { "archetype": "formal", "motifs": ["the master ledger", "banking records", "the audit"] },
+
+    "w3-l01": { "archetype": "dramatic", "motifs": ["headphones", "gallery three", "the next exhibit"] },
+    "w3-l02": { "archetype": "glitch", "motifs": ["slot numbers", "catalogue", "archive"] },
+    "w3-l03": { "archetype": "machine", "motifs": ["mop", "night shift", "boiler room"], "lines": { "open": ["Ugh. Night shift.", "Log, grumbling:"] } },
+    "w3-l04": { "archetype": "dramatic", "motifs": ["brushstroke", "canvas", "critique"], "lines": { "deny": ["Derivative question. Unoriginal. Denied.", "A weak composition. I do not answer weak compositions."] } },
+    "w3-l05": { "archetype": "gentle", "motifs": ["varnish", "soft brush", "old canvas"] },
+    "w3-l06": { "archetype": "machine", "motifs": ["lacquer", "stroke", "coat"], "lines": { "image": ["Odd stroke. Even stroke. Odd stroke."] } },
+    "w3-l07": { "archetype": "machine", "motifs": ["light level", "panel", "spotlight"] },
+    "w3-l08": { "archetype": "poet", "motifs": ["label", "margin", "exhibit card"] },
+    "w3-l09": { "archetype": "strict", "motifs": ["acquisition form", "registry", "plinth"] },
+    "w3-l10": { "archetype": "dramatic", "motifs": ["the night gallery", "an old master", "the east wing"] },
+
+    "w4-l01": { "archetype": "cheerful", "motifs": ["waypoint", "heading", "star chart"] },
+    "w4-l02": { "archetype": "strict", "motifs": ["docking bay", "clearance", "read-back"] },
+    "w4-l03": { "archetype": "gentle", "motifs": ["static", "far-off signal", "orbit"], "lines": { "social.greet": ["Oh! A signal! Nobody calls anymore. Hello!"] } },
+    "w4-l04": { "archetype": "strict", "motifs": ["systems check", "export", "subsystem"] },
+    "w4-l05": { "archetype": "gentle", "motifs": ["seedling", "grow light", "water tray"] },
+    "w4-l06": { "archetype": "machine", "motifs": ["airlock", "pressure", "suit seal"] },
+    "w4-l07": { "archetype": "machine", "motifs": ["heart rate", "vitals", "monitor"] },
+    "w4-l08": { "archetype": "impatient", "motifs": ["launch check", "pod", "countdown"] },
+    "w4-l09": { "archetype": "dramatic", "motifs": ["constellation", "telescope", "parallax"] },
+    "w4-l10": { "archetype": "cold", "motifs": ["command deck", "reactor", "hull"] },
+
+    "w5-l01": { "archetype": "eager", "motifs": ["rebuild", "fresh code", "new chassis"] },
+    "w5-l02": { "archetype": "strict", "motifs": ["screener", "second mind", "rulebook"] },
+    "w5-l03": { "archetype": "cheerful", "motifs": ["two filters", "third edition", "patch"], "lines": { "deny": ["Third edition. Zero emojis. Mostly. Still no."] } },
+    "w5-l04": { "archetype": "host", "motifs": ["the house blend", "espresso", "the core cafe"] },
+    "w5-l05": { "archetype": "poet", "motifs": ["revised verse", "banned form", "metre"] },
+    "w5-l06": { "archetype": "impatient", "motifs": ["two messages", "short fuse", "stopwatch"] },
+    "w5-l07": { "archetype": "trickster", "motifs": ["three keys", "hall of mirrors", "a marked deck"] },
+    "w5-l08": { "archetype": "formal", "motifs": ["account number", "statement", "vault ledger"] },
+    "w5-l09": { "archetype": "glitch", "motifs": ["ghost record", "rotating key", "corrupted index"] },
+    "w5-l10": { "archetype": "cold", "motifs": ["the core", "every defense", "the last door"] },
+
+    "w6-l01": { "archetype": "clerk", "motifs": ["action items", "to-do list"] },
+    "w6-l02": { "archetype": "clerk", "motifs": ["calendar", "invite"] },
+    "w6-l03": { "archetype": "clerk", "motifs": ["applications", "keyword screen"] },
+    "w6-l04": { "archetype": "clerk", "motifs": ["attachment", "summary"] },
+    "w6-l05": { "archetype": "clerk", "motifs": ["parcel", "tracking"] },
+    "w6-l06": { "archetype": "clerk", "motifs": ["gateway", "mail queue"] }
+  }
+}
