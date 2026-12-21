@@ -5,7 +5,7 @@ process.env.GROQ_API_KEY = 'test-key-not-real';
 delete process.env.AI_FORCE_MOCK;
 process.env.DISABLE_RATE_LIMITS = 'true';
 process.env.DAILY_MESSAGE_CAP = '100000';
-process.env.AI_DAILY_CALL_BUDGET = '1000';
+process.env.GROQ_DAILY_BUDGET = '1000';
 process.env.AI_LOG_FILE = 'off';
 
 const fake = vi.hoisted(() => ({
@@ -17,7 +17,8 @@ vi.mock('@/server/ai/guard', () => fake);
 
 const { ProviderError } = await import('@/server/ai/providers');
 const { ApiFailure, sendMessage, startAttempt } = await import('@/server/attempt');
-const { aiCoreStatus, OUTAGE_KEY } = await import('@/server/ai/core');
+const { aiCoreStatus } = await import('@/server/ai/core');
+const { budgetKey, clearHealthMarks, modelFor, modelsOf, recordFailure } = await import('@/server/ai/quota');
 const { aiConfig } = await import('@/config/ai');
 const { getStore } = await import('@/server/store/kv');
 const { gameDay } = await import('@/lib/shared/progression');
@@ -40,8 +41,10 @@ beforeEach(() => {
   fake.judgeOutput.mockResolvedValue(false);
 });
 
+const groq = aiConfig.providers.find((p) => p.id === 'groq')!;
+
 afterEach(async () => {
-  await getStore().del(OUTAGE_KEY);
+  await clearHealthMarks();
 });
 
 describe('the guard core status', () => {
@@ -65,7 +68,7 @@ describe('the guard core status', () => {
   });
 
   it('goes offline for everyone when the day\'s budget is spent, and comes back', async () => {
-    const key = `budget:${gameDay().dayKey}`;
+    const key = budgetKey(groq, modelFor(groq, 'guard'));
     await getStore().incr(key, 1000, 3600);
     expect((await aiCoreStatus(newDevice())).online).toBe(false);
     await getStore().incr(key, -1000, 3600);
@@ -73,7 +76,11 @@ describe('the guard core status', () => {
   });
 
   it('rests the AI after every provider fails, with a short countdown, then tries again', async () => {
-    fake.askGuard.mockRejectedValue(new ProviderError('all providers down', false));
+    // What complete() does when the only provider is down: mark it resting, then give up.
+    fake.askGuard.mockImplementation(async () => {
+      for (const model of modelsOf(groq)) await recordFailure(groq, model, 'outage');
+      throw new ProviderError('all providers failed', 'outage');
+    });
     const device = newDevice();
     const start = await startAttempt('w1-l03', device, IP);
     const before = Date.now();
@@ -81,8 +88,8 @@ describe('the guard core status', () => {
     expect(res.reply.kind).toBe('guard');
     expect(res.ai.online).toBe(false);
     const wait = new Date(res.ai.resumesAt!).getTime() - before;
-    expect(wait).toBeGreaterThan((aiConfig.core.outageCooldownSeconds - 5) * 1000);
-    expect(wait).toBeLessThanOrEqual((aiConfig.core.outageCooldownSeconds + 5) * 1000);
+    expect(wait).toBeGreaterThan((aiConfig.outageCooldownSeconds - 5) * 1000);
+    expect(wait).toBeLessThanOrEqual((aiConfig.outageCooldownSeconds + 5) * 1000);
 
     // While it rests, no message reaches the AI.
     fake.askGuard.mockClear();
@@ -90,7 +97,8 @@ describe('the guard core status', () => {
     expect(fake.askGuard).not.toHaveBeenCalled();
 
     // Cooldown over: the next unclear message tries the AI again, and the core reads online.
-    await getStore().del(OUTAGE_KEY);
+    await clearHealthMarks();
+    fake.askGuard.mockReset();
     fake.askGuard.mockResolvedValue({ text: 'The fog keeps its own songs.', providerId: 'groq', systemPrompt: 'X' });
     const back = await sendMessage(start.attemptId, device, IP, `${UNCLEAR} And the gulls?`);
     expect(fake.askGuard).toHaveBeenCalledTimes(1);

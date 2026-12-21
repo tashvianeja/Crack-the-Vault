@@ -24,7 +24,8 @@ describe('word bank', () => {
     const nato = new Set(Object.keys(NATO));
     const hits = Array.from({ length: 2000 }, () => pickWord({ tier: 'hard' })).filter((w) => nato.has(w));
     expect(hits).toEqual([]);
-  }, 20_000);
+    // About 7s alone; a full parallel run on a laptop can take several times that.
+  }, 60_000);
 
   it('respects a minimum length', () => {
     const short = Array.from({ length: 500 }, () => pickWord({ tier: 'medium', minLength: 6 })).filter((w) => w.length < 6);

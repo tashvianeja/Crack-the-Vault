@@ -1,5 +1,4 @@
 import 'server-only';
-import { aiConfig } from '@/config/ai';
 import { game } from '@/config/game';
 import { gameDay } from '@/lib/shared/progression';
 import { getStore } from './store/kv';
@@ -37,16 +36,4 @@ export async function allowRate(scope: string, id: string, perMinute: number): P
   const minute = Math.floor(Date.now() / 60000);
   const count = await getStore().incr(`rl:${scope}:${id}:${minute}`, 1, 70);
   return count <= perMinute;
-}
-
-export function dailyBudget(): number {
-  const fromEnv = Number(process.env.AI_DAILY_CALL_BUDGET);
-  return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : aiConfig.dailyCallBudget;
-}
-
-/** Reserve one AI call from today's global budget. */
-export async function reserveAiCall(): Promise<boolean> {
-  const key = `budget:${gameDay().dayKey}`;
-  const used = await getStore().incr(key, 1, TWO_DAYS);
-  return used <= dailyBudget();
 }

@@ -5,7 +5,7 @@ process.env.GROQ_API_KEY = 'test-key-not-real';
 delete process.env.AI_FORCE_MOCK;
 process.env.DISABLE_RATE_LIMITS = 'true';
 process.env.DAILY_MESSAGE_CAP = '100000';
-process.env.AI_DAILY_CALL_BUDGET = '1000';
+process.env.GROQ_DAILY_BUDGET = '1000';
 process.env.AI_LOG_FILE = 'off';
 
 const fake = vi.hoisted(() => ({
@@ -19,6 +19,7 @@ const { ProviderError } = await import('@/server/ai/providers');
 const { sendMessage, startAttempt, peekAttemptForTests } = await import('@/server/attempt');
 const { allowanceFor, allowanceState, aiBlockedReason } = await import('@/server/ai/allowance');
 const { aiConfig } = await import('@/config/ai');
+const { budgetKey, modelsOf } = await import('@/server/ai/quota');
 const { engine } = await import('@/config/engine');
 const { getStore } = await import('@/server/store/kv');
 const { missLogKey, scrub } = await import('@/server/engine/ailog');
@@ -82,7 +83,7 @@ describe('the router', () => {
   });
 
   it('falls back to the scripted guard, in character, when every provider fails', async () => {
-    fake.askGuard.mockRejectedValue(new ProviderError('all providers down', false));
+    fake.askGuard.mockRejectedValue(new ProviderError('all providers down', 'outage'));
     const device = newDevice();
     const start = await startAttempt('w1-l03', device, '127.0.0.1');
     const res = await sendMessage(start.attemptId, device, '127.0.0.1', UNCLEAR);
@@ -90,8 +91,6 @@ describe('the router', () => {
     expect(res.reply.kind).toBe('guard');
     expect(res.reply.text.length).toBeGreaterThan(5);
     expect((await missLog()).some((e) => e.outcome === 'ai-failed')).toBe(true);
-    // The AI now rests for a few minutes (tests/unit/ai-core.test.ts); end the rest for the tests below.
-    await getStore().del('aicore:outage');
   });
 
   it('never calls the AI on practice vaults', async () => {
@@ -133,11 +132,13 @@ describe('the adaptive allowance', () => {
     delete tiers.premium;
   });
 
-  it('blocks the AI for everyone when the global budget is spent', async () => {
+  it('blocks the AI for everyone when every provider budget is spent', async () => {
     const device = newDevice();
-    await getStore().incr(`budget:${gameDay().dayKey}`, 1000, 3600);
+    const groq = aiConfig.providers.find((p) => p.id === 'groq')!;
+    const keys = modelsOf(groq).map((model) => budgetKey(groq, model));
+    for (const key of keys) await getStore().incr(key, 1000, 3600);
     expect(await aiBlockedReason(device)).toBe('budget');
-    await getStore().incr(`budget:${gameDay().dayKey}`, -1000, 3600);
+    for (const key of keys) await getStore().incr(key, -1000, 3600);
     expect(await aiBlockedReason(device)).toBeNull();
   });
 });

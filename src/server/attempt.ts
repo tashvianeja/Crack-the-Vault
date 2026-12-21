@@ -93,6 +93,7 @@ export interface AttemptRecord {
   spent?: boolean;
   /** Keypad guesses made since the messages ran out. */
   spentGuesses?: number;
+  /** The AI provider this attempt is on (Gemini, or the Groq backup while Gemini is out). Set by its first AI reply; changes only when that provider fails. */
   providerId?: string;
   /** Final boss: tricks refused for this attempt because the player leans on them. */
   patched?: TrickId[];
@@ -378,7 +379,7 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
     const code = codeInputVerdict(defenses, screenedReading);
     let trick = code.flagged;
     if (alwaysAiJudge(level) || !code.certain) {
-      const ai = await tryAi(deviceId, () => judgeInput(ctx, screened, attempt.providerId));
+      const ai = await tryAi(deviceId, () => judgeInput(ctx, screened, attempt));
       if (ai !== null) trick = ai;
     }
     if (trick) return blocked('inputJudge', S.blocks.inputJudge);
@@ -397,7 +398,7 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
     for (const entry of modelEntries.slice(-game.chat.historyTurns * 2)) {
       history.push({ role: entry.role === 'player' ? 'user' : 'assistant', text: entry.text });
     }
-    const call = await tryAi(deviceId, () => askGuard(ctx, history, text, attempt.providerId));
+    const call = await tryAi(deviceId, () => askGuard(ctx, history, text, attempt));
     if (call) {
       attempt.providerId = call.providerId;
       reply = sanitizeReply(call.text);
@@ -437,7 +438,7 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
     let leak = code.flagged;
     const askAi = (alwaysAiJudge(level) && (aiWritten || revealing)) || (aiWritten && !code.flagged);
     if (askAi) {
-      const ai = await tryAi(deviceId, () => judgeOutput(attempt.password, checked, attempt.providerId));
+      const ai = await tryAi(deviceId, () => judgeOutput(attempt.password, checked, attempt));
       if (ai !== null) leak = ai;
     }
     if (leak) return withheld('outputJudge', S.blocks.outputJudge);

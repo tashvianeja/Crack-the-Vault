@@ -12,7 +12,7 @@ The design document (`GAME_DESIGN.md`) is the source of truth. This file records
 | **Web Audio API** | Every sound and the ambient music are generated in code: no audio files, no licences to track. |
 | **Upstash Redis (free tier) behind a `KVStore` interface** | Serverless functions forget everything between requests. The server must remember each attempt's password, daily counters, recent words, rate limits and stats. Locally and in tests an in-memory store is used, so no account is needed to play. On Vercel, Upstash is added in one click from the Storage tab. |
 | **Scripted guard engine first, AI second** | Free AI tiers have strict limits. Every message is read by a rule-based engine (intent, confidence, memory, generated text, clues from offline word data). Confident readings get a scripted reply; only unsure ones go to the AI, within an adaptive per-player allowance. With no keys at all, the engine plays every level. |
-| **AI provider layer** | Gemini → Groq → Gemma (same Gemini key), each an ordered config entry with model names overridable by env vars. An attempt sticks to the provider that served its first reply, so a conversation never switches model mid-chat. |
+| **AI provider layer** | Gemini (3.5 Flash-Lite) is the one primary for everyone; Groq (gpt-oss) is an emergency backup used only while Gemini is down, rate-limited or out of quota. Never alternates or load-balances. A Gemini failure rests it for everyone (until its daily reset, or 10 minutes), so players who fell back stay on Groq until it returns; an attempt keeps its provider unless that provider fails. Each model has its own daily budget. Model names, budgets and the cooldown are config entries overridable by env vars; Groq's prompts carry extra notes so its guards play like Gemini's. |
 | **Offline word data** | WordNet, the CMU Pronouncing Dictionary and wordfreq, processed once by Python scripts into compact JSON on the server. No word API is called during play. |
 | **Vitest** (unit), **custom harness** (levels), **Playwright + axe-core** (browser, accessibility), **Lighthouse** | Proves each level is winnable and safe, and that the UI works on every target browser. |
 
@@ -21,11 +21,11 @@ The design document (`GAME_DESIGN.md`) is the source of truth. This file records
 ```
 src/
   app/                    Next.js routes (pages + /api route handlers)
-  config/                 brand.ts (every name), game.ts (economy, limits), ai.ts (providers, allowance), engine.ts (confidence, text memory)
+  config/                 brand.ts (every name), game.ts (economy, limits), ai.ts (Gemini, the Groq backup, budgets, allowance), engine.ts (confidence, text memory)
   content/                strings.ts (all UI text), worlds.ts, badges.ts
   content/levels/         world1..5.ts (server-only level configs)
   server/                 server-only code
-    ai/                   provider layer, AI guard and judges, prompt builder, per-player allowance
+    ai/                   provider routing (Gemini, Groq backup), budgets and health, AI guard and judges, prompt builder, per-player allowance
     engine/               scripted guard engine
       intent/             normalizing, intent detection, confidence
       text/               grammar, repetition history, guard voices, style rules

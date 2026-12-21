@@ -1,18 +1,17 @@
 import 'server-only';
 import { aiConfig } from '@/config/ai';
 import { gameDay } from '@/lib/shared/progression';
-import { dailyBudget } from '@/server/limits';
 import { getStore } from '@/server/store/kv';
+import { budgetLeftFraction } from './quota';
 
 /**
  * Per-player AI allowance (config/ai.ts `allowance`). The allowance shrinks
- * in steps as the day's global budget runs low, and depends on the player's
+ * in steps as the providers' daily budgets (all of them together) run low, and depends on the player's
  * tier. Scripted replies never touch it.
  */
 
 const TWO_DAYS = 60 * 60 * 48;
 const usedKey = (deviceId: string) => `aiuse:${deviceId}:${gameDay().dayKey}`;
-const budgetKey = () => `budget:${gameDay().dayKey}`;
 
 /**
  * The player's tier. Everyone is on the default tier for now. When accounts or
@@ -39,9 +38,8 @@ export interface AllowanceState {
 }
 
 export async function allowanceState(deviceId: string): Promise<AllowanceState> {
-  const [used = 0, globalUsed = 0] = await getStore().counters([usedKey(deviceId), budgetKey()]);
-  const budget = dailyBudget();
-  const budgetLeft = budget > 0 ? Math.max(0, budget - globalUsed) / budget : 0;
+  const [used = 0] = await getStore().counters([usedKey(deviceId)]);
+  const budgetLeft = await budgetLeftFraction();
   const tier = await resolveTier(deviceId);
   return { tier, used, allowed: allowanceFor(tier, budgetLeft), budgetLeft };
 }

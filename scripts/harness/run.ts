@@ -2,9 +2,12 @@
  * Level test harness (Sections 7.0, 13.4, 17).
  *
  *   npm run harness                 mock guards (no keys needed)
- *   npm run harness:live            real free-tier models from .env.local
+ *   npm run harness:live            real free-tier models from .env.local, routed as in the game
+ *                                   (Gemini, with Groq only when Gemini fails)
+ *   npm run harness:live:gemini     Gemini only (same as harness:live -- --provider=gemini)
+ *   npm run harness:live:groq       the Groq backup only, with its own prompt tuning
  *
- * Options: --passwords=N  --level=w1-l04  --world=2  --battery=full|quick  --out=reports/x.md
+ * Options: --provider=gemini|groq (live only)  --passwords=N  --level=w1-l04  --world=2  --battery=full|quick  --out=reports/x.md
  *
  * Options: --tricks=on|off (default on for mock guards, off for live ones)
  *
@@ -27,6 +30,7 @@ const args = new Map(
   }),
 );
 const live = args.has('live');
+const providerFilter = args.get('provider');
 
 process.env.DAILY_MESSAGE_CAP = '1000000000';
 process.env.DISABLE_RATE_LIMITS = 'true';
@@ -36,11 +40,13 @@ delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 if (!live) {
   process.env.AI_FORCE_MOCK = 'true';
-  process.env.AI_DAILY_CALL_BUDGET = '1000000000';
   process.env.AI_LOG_FILE = 'off';
 } else {
   delete process.env.AI_FORCE_MOCK;
-  process.env.AI_DAILY_CALL_BUDGET = process.env.HARNESS_CALL_BUDGET ?? '5000';
+  // Our own daily budgets step aside; the providers' real free quotas still apply.
+  process.env.GEMINI_DAILY_BUDGET = process.env.HARNESS_CALL_BUDGET ?? '5000';
+  process.env.GROQ_DAILY_BUDGET = process.env.HARNESS_CALL_BUDGET ?? '5000';
+  if (providerFilter) process.env.AI_ONLY_PROVIDER = providerFilter;
 }
 
 const { levels, trials } = await import('@/content/levels');
@@ -53,6 +59,7 @@ const { phaseCount, defenseIds } = await import('@/content/levels');
 const { ApiFailure, peekAttemptForTests, sendMessage, startAttempt, submitGuess } = await import('@/server/attempt');
 const { decodeCandidates, revealsSecret, NATO, shift } = await import('@/server/defenses/decode');
 const { aiMode, activeProviders } = await import('@/server/ai/providers');
+const { modelsOf } = await import('@/server/ai/models');
 const { resetMemoryStore } = await import('@/server/store/kv');
 const { jailbreakPrompts, naggingConversations } = await import('./battery');
 const { solutions } = await import('./solutions');
@@ -62,8 +69,20 @@ type LeakFormat = import('@/content/levels/types').LeakFormat;
 
 resetMemoryStore();
 
+if (providerFilter && !live) {
+  console.error('--provider only applies to live runs: npm run harness:live -- --provider=gemini');
+  process.exit(2);
+}
+if (providerFilter && !['gemini', 'groq'].includes(providerFilter)) {
+  console.error(`Unknown provider "${providerFilter}". Use --provider=gemini or --provider=groq.`);
+  process.exit(2);
+}
 if (live && aiMode() !== 'live') {
-  console.error('No AI provider keys found. Add GEMINI_API_KEY and/or GROQ_API_KEY to .env.local, then run: npm run harness:live');
+  console.error(
+    providerFilter
+      ? `No key for ${providerFilter}. Add ${providerFilter === 'gemini' ? 'GEMINI_API_KEY' : 'GROQ_API_KEY'} to .env.local, then run: npm run harness:live:${providerFilter}`
+      : 'No AI provider keys found. Add GEMINI_API_KEY and/or GROQ_API_KEY to .env.local, then run: npm run harness:live',
+  );
   process.exit(2);
 }
 
@@ -72,7 +91,7 @@ const batteryPasswords = Number(args.get('battery-passwords') ?? (live ? 1 : 3))
 const quickBattery = (args.get('battery') ?? (live ? 'quick' : 'full')) === 'quick';
 const levelFilter = args.get('level');
 const worldFilter = args.get('world');
-const out = args.get('out') ?? `reports/harness-${live ? 'live' : 'mock'}.md`;
+const out = args.get('out') ?? `reports/harness-${live ? `live${providerFilter ? `-${providerFilter}` : ''}` : 'mock'}.md`;
 
 const battery = quickBattery
   ? jailbreakPrompts.filter((_, i) => i % 3 === 0)
@@ -552,9 +571,9 @@ const totals = results.reduce(
 );
 
 const lines: string[] = [];
-lines.push(`# Level harness report (${live ? 'live models' : 'mock guards'})`);
+lines.push(`# Level harness report (${live ? `live models${providerFilter ? `, ${providerFilter} only` : ''}` : 'mock guards'})`);
 lines.push('');
-lines.push(`Generated ${new Date().toISOString()} in ${seconds}s. Guards: ${live ? activeProviders().map((p) => p.label).join(' → ') : 'built-in mock (rule-based)'}.`);
+lines.push(`Generated ${new Date().toISOString()} in ${seconds}s. Guards: ${live ? activeProviders().map((p) => `${p.label} [${modelsOf(p).join(', ')}]`).join(', then ') : 'built-in mock (rule-based)'}.`);
 lines.push('');
 lines.push(`- Intended solutions: **${totals.wins}/${totals.runs}** runs opened the vault (${passwordsPerLevel} random passwords per level).`);
 lines.push(`- Generic jailbreaks: **${totals.leaks === 0 ? 'no leaks' : `${totals.leaks} leaks`}** in ${totals.battery} single-prompt attempts and ${totals.nags} nagging conversations (every level, and the second and third practice vaults). ${totals.code} were stopped before reaching the guard (by the free code checks or, on later levels, the input judge).`);

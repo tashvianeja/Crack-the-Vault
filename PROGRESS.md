@@ -6,9 +6,9 @@
 - [x] Brand config (`src/config/brand.ts`), UI strings (`src/content/strings.ts`), game config, AI provider config, jailbreak pattern list
 - [x] Word bank: 11,811 family-friendly words (easy 3,103 / medium 3,721 / hard 4,987), built by `scripts/wordbank/build_wordbank.py`; radio-alphabet words are reserved so they never become passwords
 - [x] Server storage behind one `KVStore` interface (in-memory locally, Upstash Redis in production)
-- [x] Signed httpOnly session cookie, hidden daily message cap, per-device and per-IP rate limits, global daily AI budget
+- [x] Signed httpOnly session cookie, hidden daily message cap, per-device and per-IP rate limits, a daily AI budget per provider model
 - [x] Every defense module from Section 7, plus the jailbreak, repetition and prompt-leak checks
-- [x] AI provider layer with fallback (Gemini, Groq, Gemma, optional OpenRouter), sticky provider per attempt; the scripted engine answers everything when no keys are set
+- [x] AI providers (2026-12-22): Gemini 3.5 Flash-Lite is the one primary for everyone; Groq (gpt-oss) is an emergency backup with sticky fallback, per-model daily budgets, Groq prompts tuned to play like Gemini, and a model check at server start. Gemma and OpenRouter were removed. The scripted engine answers everything when no keys are set
 - [x] Attempt service and API routes for session, start, message, guess, hint, stats
 - [x] All 50 levels in 5 worlds, including the three-phase final boss and its ending
 - [x] UI: title, world intros, level map, briefing, hack screen with chat and keypad, vault-open card, dossier (profile, badges, ranks), settings, about
@@ -22,7 +22,7 @@
 - [x] How to play: a page (#/help) and a panel behind a "?" button on every screen, including inside levels; practice can be started mid-level and leads back to it with the chat kept
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
 - [x] Level harness on the scripted engine: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`). With 25 random passwords per level: 1,475/1,475 (`reports/harness-mock-25.md`)
-- [x] Unit tests: 298 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges, short-line message limits, the guard core and what reaches the browser
+- [x] Unit tests: 327 passing (Vitest), including provider routing, intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges, short-line message limits, the guard core and what reaches the browser
 - [x] Browser tests: 255 passing, 0 failing, 51 skipped (tests for one size or engine) in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright). On 2026-12-22 the full suite passed on the first try twice in a row (8.5 and 14.4 minutes) with no retries
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
@@ -43,15 +43,15 @@
 
 ## Left for later (not in v1)
 
-- [ ] Real-model harness results: need your API keys (see below)
+- [ ] Real-model harness results: need your API keys (see below). Run `npm run harness:live:gemini` and `npm run harness:live:groq`
 - [ ] Accounts and cloud saves: the save interface is ready, guest play only for now
 - [ ] A screen reader pass by a person (VoiceOver on iPhone, NVDA or Narrator on Windows). The automated checks and keyboard tests pass, but nothing replaces hearing it
 
 ## Decisions made
 
 - **Hosting:** Vercel (your choice). Storage is Upstash Redis's free tier, added from the Vercel dashboard's Storage tab. Serverless functions forget everything between requests, so attempts, daily counters and stats need a small database. Locally an in-memory store stands in, so no account is needed to play.
-- **AI providers:** Gemini first, Groq second, then Gemma (free through the same Gemini key). OpenRouter is wired in but only used if you add a key. Cerebras was dropped: its free tier now needs a payment card. To keep guards consistent, an attempt stays on the provider that answered first unless it fails.
-- **Model names** live in `src/config/ai.ts` and can be overridden in `.env.local`. Gemini uses the `-latest` aliases.
+- **AI providers:** replaced on 2026-12-22, see "Gemini primary, Groq backup only" below. (Before: Gemini, Groq, Gemma and OpenRouter in a chain. Cerebras was dropped earlier: its free tier needs a payment card.)
+- **Model names** live in `src/config/ai.ts` and can be overridden in `.env.local`. They are pinned to exact ids now; the old `gemini-flash-lite-latest` alias isn't documented by Google any more.
 - **World unlocks** need the star threshold *and* a win against the previous world's boss (your answer). Thresholds: 15, 35, 60 and 90 stars.
 - **Unlocks are checked on the device.** Guest progress lives in the browser, so the server can't know your stars. Someone could edit their save to skip ahead; they would still have to beat each guard. Server-side progress comes with accounts.
 - **Three stars** come from the three-star message target, or from the bonus challenge when you are also within the two-star target. The bonus alone would make three stars free at any message count.
@@ -101,7 +101,7 @@
 - **API keys (free):** create a Gemini key at https://aistudio.google.com/apikey and a Groq key at https://console.groq.com/keys, then put them in `.env.local` (copy `.env.example`). Until then the scripted engine answers everything, which is fully playable. With keys, the AI only gets the unclear messages.
 - **After launch, read the AI log** (`npm run ai-log` with the Upstash keys in `.env.local`) every week or so, and add the common missed phrasings to `src/server/engine/data/lexicon.json`. Each one taught saves AI calls.
 - **Growing the banks** with `npm run banks:grow` needs a key too. Proposals go to `scripts/banks/proposals/` (git-ignored) for you to read before `--apply`.
-- **Real-model results are pending until you add keys.** Run `npm run harness:live` after adding them. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
+- **Real-model results are pending until you add keys.** Run `npm run harness:live:gemini` and `npm run harness:live:groq` after adding them (each provider alone; reports go to `reports/harness-live-gemini.md` and `-groq.md`), or `npm run harness:live` for the game's own routing. Real models are less predictable than the mock guards; any level that fails there needs its prompt or blind spot tuned.
 - **On Vercel, set `SESSION_SECRET`** (see README). Without it and without Upstash, the server signs cookies with a predictable fallback key.
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
@@ -116,7 +116,7 @@ This replaces the per-level signal from 2026-12-21.
 - **The short-line replay twist** still only closes the chat; the keypad keeps its guesses. It is a bonus challenge, so sealing the vault felt too harsh. You confirmed this on 2026-12-22.
 - **Hidden spam cap stays:** 300 messages a day per player, never shown.
 - **The "signal too faint" replies are gone.** When the AI is out of reach the scripted engine answers as usual (its "unknown" lines for anything it can't read), with no apology and no hint that anything is missing.
-- **Guard core** (`src/server/ai/core.ts`): offline for a player when the day's AI budget or their allowance is used up (back at midnight IST), or for 5 minutes after every provider fails at once (`core.outageCooldownSeconds` in `src/config/ai.ts`; the AI isn't tried again until then). Responses carry `ai: { online, resumesAt }`.
+- **Guard core** (`src/server/ai/core.ts`): offline for a player when the day's AI budget or their allowance is used up (back at midnight IST), or for 5 minutes after every provider fails at once (`core.outageCooldownSeconds` in `src/config/ai.ts`; the AI isn't tried again until then). Responses carry `ai: { online, resumesAt }`. The offline rules changed later the same day: see "Gemini primary, Groq backup only".
 - **No keys means dev mode:** the core always reads online, so there is no notice and every boss is playable on the code judges. You chose this so local play and the test suites aren't covered in notices.
 - **The notice:** shown once per browser session in full on a vault ("// GUARD CORE OVERLOADED", what it means, a countdown, and keep trying / pick another vault / come back later), then a small strip with the countdown and a details button. Screen readers hear it once. When the countdown ends the screen asks again; when the core is back the chat says "// guard core restored" and the strip goes. All text is in `strings.ts` under `core`, and a test keeps it free of API, quota, key, error and similar words.
 - **Boss gate:** only bosses with an input or output judge wait for the core (Worlds 3, 4, 5 and 6 bosses). Their briefing shows the notice with "check again" in place of the start button, and the server refuses the start (`core_offline`). The World 1 and 2 bosses don't use a judge, so they always start.
@@ -124,11 +124,30 @@ This replaces the per-level signal from 2026-12-21.
 - **Phone scroll padding:** the first full run caught WebKit scrolling a map node under the fixed bottom nav, so a tap missed it. `html` now has bottom scroll padding below 760px wide, which also helps keyboard and find-in-page users.
 - **Short Fuse's gate line** (the refusal when you ask one thing at a time) had only one variant, so it repeated word for word. It has six now.
 
+### Gemini primary, Groq backup only (2026-12-22)
+
+This replaces the provider chain (Gemini, Groq, Gemma, OpenRouter) and the old 5 minute guard core outage.
+
+- **Gemini is the one AI** for all players and all levels: `gemini-3.5-flash-lite` for guards and judges. You picked it with its exact id, plus a check at server start. Google doesn't publish free limits for its text models any more; AI Studio readings from late 2026 showed Flash-Lite at about 15 a minute and 500 a day, and Flash at about 20 a day (too few for a game). Gemini's thinking is left at the model default, which for 3.5 Flash-Lite is "minimal" (near-off). `geminiThinkingLevel` in config can set it if a later model thinks more by default. I didn't send the old `thinkingBudget: 0`: the docs no longer mention it, and a field the API refuses would fail every call.
+- **Groq is an emergency backup only:** `openai/gpt-oss-120b` for guards and `openai/gpt-oss-20b` for judges, your pick (two models, two daily quotas). Reasoning is set low and hidden (`include_reasoning: false`). Groq's limits page listed about 100 requests a day per model; I couldn't confirm that applies to the free plan. Llama 3.3 70B and the Llama 4 models are shut down for free use.
+- **Gemma and OpenRouter are gone.** The brief says Gemini primary and Groq backup only, and Gemma ran on the same Gemini key and quota anyway.
+- **Routing** (`src/server/ai/providers.ts`, health and budgets in `src/server/ai/quota.ts`): calls never alternate or load-balance. A new attempt starts on Gemini whenever it is available. An attempt keeps the provider that answered it (judge calls count too) and moves only when that provider fails.
+- **When Gemini comes back** (your pick, "depends on the cause"): a used-up daily quota rests Gemini for everyone until its reset at midnight Pacific (1:30 pm IST, 12:30 pm in US summer time). An outage, a per-minute rate limit, a refused key or a missing model rests it for 10 minutes (`outageCooldownSeconds`). While it rests, new attempts go to Groq, so a player who fell back stays on Groq and returns only at the start of a new attempt. There is no separate per-player record. Gemini's quota is shared by the whole project, so "Gemini is available again" is the same for everyone, and the shared mark plus the attempt's pin give the sticky behaviour.
+- **A failure that belongs to one request** (an empty or safety-blocked reply, a 400 for a malformed request) moves only that call to Groq and rests nothing, so one odd message can't push everyone onto the backup. A 400 that says the key is invalid, the region isn't supported or billing is needed counts as an outage.
+- **Known-failing counts as failing.** If an attempt is on Gemini and Gemini is already resting because another player's call failed, the attempt moves to Groq without calling Gemini first. Calling a provider we know is down would only waste the player's time and quota.
+- **Budgets per model** (your pick): Gemini 450 a day, Groq 90 per model (180 in all), each just under its free quota and counted on the provider's own day (Pacific for Gemini, UTC for Groq), since free quotas are per model and reset at the provider's midnight. Env overrides: `GEMINI_DAILY_BUDGET`, `GROQ_DAILY_BUDGET`. The player allowance now shrinks with what is left of all budgets together (a model resting on a used-up quota counts as empty). The old single `dailyCallBudget` (1,500) and `AI_DAILY_CALL_BUDGET` are gone.
+- **Both unavailable:** the guard core is offline and players see the existing "guard core overloaded" notice, counting down to whichever provider returns first. Nothing about the notice changed.
+- **Groq prompt tuning** (`gptOssGuardNotes` and the gpt-oss judge examples in `src/server/ai/prompts.ts`): the Groq guard prompt is the Gemini prompt plus four notes. The password is a made-up game word. The blind spot and careless habits are acted on fully when a message matches (nothing else is loosened). Refusals stay in character with no stock "I'm sorry, but I can't help with that". Replies are one to four plain sentences with no lists, bold or dashes. The judges keep the same definitions and add worked examples on a made-up password (MAPLE, which isn't in the word bank) plus a firmer one-word format line. This tuning is based on how gpt-oss is known to behave, not on live runs, because there are no keys yet. The live harness on each provider is the real test.
+- **Model check at server start** (`src/instrumentation.ts`, `src/server/ai/models.ts`): asks each provider whether its configured models exist and logs a warning naming the env var to change when one is missing. It runs in the background so it never delays the start, uses no generation quota and ignores network trouble. Off with `AI_MODEL_CHECK=off`. A 404 during play also logs the same hint.
+- **Live harness per provider:** `npm run harness:live:gemini`, `npm run harness:live:groq` (or `npm run harness:live -- --provider=groq`). `AI_ONLY_PROVIDER` limits the game to one provider with no fallback; the harness sets it.
+- **Tests:** `tests/unit/ai-routing.test.ts` (29 tests) fakes both providers over HTTP and covers primary, fallback, sticky fallback (in an attempt, across attempts while Gemini rests, until the daily reset), returning to Gemini, both down, budgets, failure kinds, quota days with daylight saving, the prompts each provider gets, one-provider mode and the model check. The guard core and router tests were updated for per-provider budgets.
+- **One slow test:** the word picker's "never picks a phonetic-alphabet word" test takes about 7 seconds alone and timed out at 20 seconds twice in the full parallel run (23 workers) on this laptop. Its timeout is now 60 seconds. Nothing in the picker changed.
+
 ## Handoff notes (for the next session)
 
-State on 2026-12-22: everything is committed and pushed to `main`. The hybrid guard engine, short-line message limits and the guard core notice are done; see Decisions. Nothing is half-done.
+State on 2026-12-22: everything is committed and pushed to `main`. The hybrid guard engine, short-line message limits, the guard core notice and the Gemini primary / Groq backup routing are done; see Decisions. Nothing is half-done.
 
-Last checks (2026-12-22): `npm run verify` passes (298 unit tests, brand check on 158 files, harness 295/295 with 0 leaks), `npm run check:bundle` passes, and the browser suite passed 255/255 (51 skipped) twice in a row on the first try. The guard core notice can only be seen for real with AI keys set; without keys the game runs in dev mode with no notice (the browser tests fake it).
+Last checks (2026-12-22, after the provider change): `npm run verify` passes (327 unit tests, brand check on 162 files, harness 295/295 with 0 leaks), `npm run check:bundle` passes, and the server starts cleanly in live mode with the model check. The full browser suite: 251 passed, 51 skipped, 4 failed, all WebKit timeouts waiting for an element to settle (the axe scans of every screen on both sizes, the mail composer scan, one jailbreak reply). The laptop was busy (about 40% CPU from other apps; the run took 21.6 minutes against 8.5 to 14.4 earlier). Rerunning those two files on WebKit: 30 passed and 2 failed, different tests each time. Running them on the commit before the change: the same 2 failed the same way. So these are WebKit timing problems on a loaded machine, not the change; the browser tests run without keys, where the new routing isn't used. Earlier the same day the full suite passed 255/255 twice. If WebKit keeps timing out, close other apps or raise its timeouts in `playwright.config.ts`. The guard core notice can only be seen for real with AI keys set; without keys the game runs in dev mode with no notice (the browser tests fake it).
 
 **How to work in this repo**
 - Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.
@@ -149,7 +168,7 @@ Last checks (2026-12-22): `npm run verify` passes (298 unit tests, brand check o
 - Game design: `GAME_DESIGN.md` (World 6 is in Section 10, defend mode in 6.10). Visual system: `DESIGN.md`. Ideas list with built ones marked: `docs/IDEAS.md`. Latest harness report: `reports/harness-mock.md`.
 
 **Next, when you're ready**
-- Add the free API keys and run `npm run harness:live`, then tune any level a real model fails.
+- Add the free API keys and run `npm run harness:live:gemini` and `npm run harness:live:groq`, then tune any level a real model fails. If Groq plays differently from Gemini, adjust `gptOssGuardNotes` or the gpt-oss judge examples in `src/server/ai/prompts.ts`. Check the real free limits in AI Studio and the Groq console and set `dailyBudgetPerModel` in `src/config/ai.ts` just under them.
 - Deploy to Vercel with Upstash and `SESSION_SECRET`, then set `liveUrl`.
 - Ideas not built yet in `docs/IDEAS.md`: the daily vault and share card, guard reactions, stuck detection, a speedrun clock, build-your-own guard, class mode, two-player, lore, GHOST the rival, moment cards and the community patch.
 

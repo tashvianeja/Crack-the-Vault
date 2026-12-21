@@ -71,7 +71,7 @@ for (const key of ['jailbreak', 'thread', 'begNo', 'unknown']) {
 }
 secrets.push({ what: 'riddle bank', probe: probe(riddles.about) });
 
-for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'SESSION_SECRET']) {
+for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'SESSION_SECRET']) {
   const value = process.env[key];
   if (value && value.length >= 12) secrets.push({ what: `env ${key}`, probe: value });
 }
@@ -79,8 +79,7 @@ for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'KV_R
 const keyShapes: { what: string; re: RegExp }[] = [
   { what: 'Google API key', re: /AIza[0-9A-Za-z_-]{35}/ },
   { what: 'Groq API key', re: /gsk_[0-9A-Za-z]{20,}/ },
-  { what: 'OpenRouter API key', re: /sk-or-[0-9A-Za-z-]{20,}/ },
-  { what: 'system prompt marker', re: /YOUR BLIND SPOT|THE SECRET\\nThe vault password/ },
+  { what: 'system prompt marker', re: /YOUR BLIND SPOT|PLAYING THIS CHARACTER|THE SECRET\\nThe vault password/ },
 ];
 
 const leaks: string[] = [];
