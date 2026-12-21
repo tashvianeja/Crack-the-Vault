@@ -508,6 +508,13 @@ fieldset.panel {
   padding-bottom: calc(64px + var(--safe-b));
 }
 
+/* Anything scrolled into view (focus, find, a tap) stops above the fixed bottom nav. */
+@media (max-width: 759px) {
+  html {
+    scroll-padding-bottom: calc(72px + var(--safe-b));
+  }
+}
+
 .offline-banner {
   display: flex;
   align-items: center;
@@ -3260,34 +3267,117 @@ input[type='range']::-moz-range-thumb {
   color: var(--c-lime);
 }
 
-/* ------------------------------------------------------------------ signal meter */
+/* ------------------------------------------------------------------ message limit */
 
-/* Near the end of the signal the counter turns red and the bars blink. */
-.signal-chip.is-hot {
+/* One message left on a short line: the counter turns red and the icon blinks. */
+.limit-chip.is-hot {
   border-color: rgb(var(--rgb-red) / 0.7);
   color: var(--c-red);
 }
 
-.signal-chip.is-hot svg {
+.limit-chip.is-hot svg {
   animation: alarm-blink 1s steps(2, jump-none) infinite;
 }
 
-/* The connection-lost moment: the card takes the alarm red. */
-.lost-card[data-world] {
+/* The sealed card when a short line runs out: the alarm red, the fact first. */
+.spent-card[data-world] {
   --accent: var(--c-red);
   --rgb-accent: var(--rgb-red);
 }
 
-.lost-card h2 {
-  letter-spacing: 0.06em;
+.spent-card h2 {
+  font-family: var(--font-mono-stack);
+  letter-spacing: 0.04em;
 }
 
-.lost-card .lost-label {
+.spent-card .spent-fact {
+  margin-bottom: var(--s2);
+  color: var(--c-text);
+}
+
+.spent-card .spent-flavour {
   color: var(--c-dim);
+  font-style: italic;
 }
 
-.lost-card .row {
+.spent-card .row {
   flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------ guard core notice */
+
+/* The AI is out of reach: amber, like the alarm, never red (nothing is broken). */
+.core-notice {
+  margin: var(--s3) var(--s4) 0;
+  padding: var(--s4) var(--s5);
+  border: 1px solid rgb(var(--rgb-amber) / 0.55);
+  background: rgb(var(--rgb-amber) / 0.07);
+  color: var(--c-text);
+}
+
+.core-notice p {
+  margin: 0 0 var(--s3);
+  max-width: 68ch;
+}
+
+.core-heading {
+  margin: 0 0 var(--s3);
+  font-family: var(--font-mono-stack);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-amber);
+}
+
+.core-countdown {
+  font-family: var(--font-mono-stack);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-amber);
+}
+
+.core-actions {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+/* Inside a briefing or the start panel the notice sits flush. */
+.briefing-foot .core-notice,
+.hack-error .core-notice {
+  margin: 0;
+}
+
+/* After the first showing: one quiet line under the header. */
+.core-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 5px var(--s4);
+  border-bottom: 1px solid rgb(var(--rgb-amber) / 0.35);
+  background: rgb(var(--rgb-amber) / 0.06);
+  color: var(--c-amber);
+  font-family: var(--font-mono-stack);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-strip-text {
+  flex: 1;
+  margin: 0;
+}
+
+.core-strip-more {
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid rgb(var(--rgb-amber) / 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.core-strip-more:hover,
+.core-strip-more:focus-visible {
+  background: rgb(var(--rgb-amber) / 0.14);
 }
 
 /* ------------------------------------------------------------------ alarm meter */

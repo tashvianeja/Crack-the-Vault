@@ -7,6 +7,11 @@ import { defineConfig, devices } from '@playwright/test';
  *
  *   npm run e2e                     build, then every project
  *   npx playwright test --project=webkit-phone
+ *
+ * Reliability: the suite shares one production server, and WebKit is the
+ * slowest engine under load. Three workers in total, WebKit one test at a time,
+ * and timeouts with room for a loaded machine keep it passing on the first try.
+ * Set E2E_WORKERS to change the total (for a fast machine or CI).
  */
 const PORT = 3210;
 const laptop = { width: 1366, height: 820 };
@@ -14,16 +19,18 @@ const phone = { width: 390, height: 844 };
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
-  retries: process.env.CI ? 1 : 0,
+  workers: Number(process.env.E2E_WORKERS) || (process.env.CI ? 2 : 3),
+  retries: 0,
   reporter: [['list'], ['json', { outputFile: 'reports/e2e-results.json' }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
+    actionTimeout: 20_000,
+    navigationTimeout: 30_000,
     screenshot: 'only-on-failure',
   },
   webServer: {
@@ -39,8 +46,8 @@ export default defineConfig({
     { name: 'firefox-laptop', use: { ...devices['Desktop Firefox'], viewport: laptop } },
     // Firefox has no mobile emulation in Playwright; a narrow touch viewport stands in.
     { name: 'firefox-phone', use: { browserName: 'firefox', viewport: phone, hasTouch: true } },
-    { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], viewport: laptop } },
-    { name: 'webkit-phone', use: { ...devices['iPhone 14'] } },
+    { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], viewport: laptop }, workers: 1 },
+    { name: 'webkit-phone', use: { ...devices['iPhone 14'] }, workers: 1 },
     { name: 'chrome-laptop', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: laptop } },
     { name: 'chrome-phone', use: { ...devices['Pixel 7'], channel: 'chrome' } },
     { name: 'edge-laptop', use: { ...devices['Desktop Edge'], channel: 'msedge', viewport: laptop } },

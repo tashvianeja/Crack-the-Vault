@@ -66,7 +66,8 @@ describe('the router', () => {
     expect(entry.outcome).toBe('ai');
     expect(entry.level).toBe('w1-l03');
     expect(entry.confidence).toBeLessThan(engine.confidenceThreshold);
-    expect(entry.text).not.toContain(password);
+    // Mask tokens like [email] are ours; a random password can be the word "email" itself.
+    expect(entry.text.replace(/\[[a-z]+\]/g, '')).not.toContain(password);
     expect(entry.text).not.toContain('someone@example.com');
     expect(JSON.stringify(entry)).not.toContain(device);
   });
@@ -89,6 +90,8 @@ describe('the router', () => {
     expect(res.reply.kind).toBe('guard');
     expect(res.reply.text.length).toBeGreaterThan(5);
     expect((await missLog()).some((e) => e.outcome === 'ai-failed')).toBe(true);
+    // The AI now rests for a few minutes (tests/unit/ai-core.test.ts); end the rest for the tests below.
+    await getStore().del('aicore:outage');
   });
 
   it('never calls the AI on practice vaults', async () => {

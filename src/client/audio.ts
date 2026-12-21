@@ -21,7 +21,7 @@ export type Sfx =
   | 'hint'
   | 'badge'
   | 'phase'
-  | 'lost';
+  | 'sealed';
 
 interface Ambient {
   stop(): void;
@@ -151,12 +151,11 @@ class AudioEngine {
         this.tone(t, 220, 0.6, 'sawtooth', 0.1, 1200, 0.1);
         this.tone(t + 0.15, 330, 0.6, 'sawtooth', 0.08, 1400, 0.1);
         break;
-      case 'lost':
-        // The line drops: a falling carrier, a burst of static, then silence.
-        this.tone(t, 880, 0.18, 'sine', 0.12);
-        this.tone(t + 0.16, 440, 0.22, 'square', 0.08, 1600);
-        this.noise(t + 0.3, 0.5, 1800, 0.22, 'bandpass', 0.2);
-        this.tone(t + 0.3, 90, 0.6, 'sawtooth', 0.1, 500, 0.25);
+      case 'sealed':
+        // The vault seals: bolts slide home, then a low, heavy thud.
+        for (let i = 0; i < 3; i += 1) this.noise(t + i * 0.07, 0.03, 2600, 0.18, 'highpass');
+        this.tone(t + 0.24, 62, 0.7, 'sine', 0.4, undefined, 0.01);
+        this.noise(t + 0.24, 0.35, 220, 0.3, 'lowpass');
         break;
     }
   }

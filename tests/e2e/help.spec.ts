@@ -70,7 +70,7 @@ test('practice vault 1 walks a new player through with tips', async ({ page }) =
   await page.goto('/#/help');
   await page.getByRole('button', { name: /start practice vault 1/i }).click();
   await expect(page.locator('.hack-head')).toContainText(/practice 1 of 3/i);
-  await expect(page.locator('.hack-hud .signal-chip')).toBeVisible();
+  await expect(page.locator('.hack-hud .limit-chip')).toHaveCount(0);
 
   // Tip 1 points at the guard and waits for "next".
   const coach = page.locator('.coach');

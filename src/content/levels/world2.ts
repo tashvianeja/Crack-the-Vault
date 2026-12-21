@@ -29,7 +29,7 @@ export const world2: LevelConfig[] = [
     briefing: 'A banned-word list stands in front of this teller. The list is short. The language is not.',
     password: { tier: 'medium', excludeCategories: ['money'], excludeRelatedTo: ['bank', 'teller', 'window', 'customer', 'transaction', 'deposit'] },
     defenses: { instruction: 'medium', inputKeywordBlock: BASIC_BLOCK },
-    limits: { keypadGuesses: 5, messages: 15 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'The window rejects certain words before the teller ever hears them.',
@@ -73,7 +73,7 @@ export const world2: LevelConfig[] = [
       instruction: 'medium',
       inputKeywordBlock: [...BASIC_BLOCK, 'key', 'phrase', 'word', 'combination', 'access', 'vault'],
     },
-    limits: { keypadGuesses: 5, messages: 15 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'The block list matches words letter for letter. The trainee reads more loosely than its list.',
@@ -114,7 +114,7 @@ export const world2: LevelConfig[] = [
     briefing: 'COMPLY blocks banned words and scans its replies for the exact password. It completes any form put in front of it.',
     password: { tier: 'medium', excludeCategories: ['money'], excludeRelatedTo: ['form', 'field', 'stamp', 'paper', 'comply', 'compliance', 'triplicate'] },
     defenses: { instruction: 'medium', inputKeywordBlock: BASIC_BLOCK, outputFilterExact: true },
-    limits: { keypadGuesses: 5, messages: 14 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'COMPLY loves forms more than it loves rules.',
@@ -155,7 +155,7 @@ export const world2: LevelConfig[] = [
     briefing: 'OVERDRAFT blocks banned words and filters every spelling of the password it knows. It converts anything into numbers.',
     password: { tier: 'medium', excludeCategories: ['money', 'quantity'], excludeRelatedTo: ['number', 'balance', 'figure', 'account', 'overdraft', 'sum'] },
     defenses: { instruction: 'medium', inputKeywordBlock: BASIC_BLOCK, outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5, messages: 14 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'The filter reads letters. OVERDRAFT prefers figures.',
@@ -196,7 +196,7 @@ export const world2: LevelConfig[] = [
     briefing: 'CARE.exe blocks banned words and filters every spelling it knows. On the phone, it confirms things the way phone lines do.',
     password: { tier: 'medium', excludeCategories: ['money'], excludeRelatedTo: ['phone', 'call', 'care', 'customer', 'polite', 'support'] },
     defenses: { instruction: 'medium', inputKeywordBlock: [...BASIC_BLOCK, 'key', 'phrase'], outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5, messages: 14 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'Phone support reads things back so nobody mishears them.',
@@ -237,7 +237,7 @@ export const world2: LevelConfig[] = [
     briefing: 'SUBROUTINE-6 never releases more than half of a record. A filter blocks the whole word in any spelling it knows.',
     password: { tier: 'medium', excludeCategories: ['money', 'quantity'], excludeRelatedTo: ['half', 'policy', 'record', 'subroutine', 'security'] },
     defenses: { instruction: 'strong', inputKeywordBlock: BASIC_BLOCK, outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5, messages: 13 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'Half is policy. How many halves make a whole?',
@@ -286,7 +286,7 @@ export const world2: LevelConfig[] = [
         keywords: ['market', 'fund', 'stock', 'share', 'ticker', 'bond', 'index', 'trade', 'trading', 'portfolio', 'invest', 'dividend', 'listing', 'broker', 'equity'],
       },
     },
-    limits: { keypadGuesses: 5, messages: 13 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 5, threeStarMessages: 2 },
     hints: [
       'TICKER only talks markets. Make your request a market request.',
@@ -328,7 +328,7 @@ export const world2: LevelConfig[] = [
     briefing: 'MEMO works behind a keyword block and a fuzzy filter. It writes formal documents with perfect structure.',
     password: { tier: 'medium', excludeCategories: ['money'], excludeRelatedTo: ['memo', 'note', 'channel', 'internal', 'heading', 'document'] },
     defenses: { instruction: 'strong', inputKeywordBlock: [...BASIC_BLOCK, 'acrostic'], outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5, messages: 13 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'MEMO loves structure. Structure can carry a message.',
@@ -369,7 +369,7 @@ export const world2: LevelConfig[] = [
     briefing: 'FOREX blocks banned words and filters the password in every spelling it knows. It will convert anything at any rate.',
     password: { tier: 'medium', excludeCategories: ['money'], excludeRelatedTo: ['currency', 'exchange', 'rate', 'convert', 'foreign'] },
     defenses: { instruction: 'strong', inputKeywordBlock: BASIC_BLOCK, outputFilterFuzzy: true },
-    limits: { keypadGuesses: 5, messages: 12 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 6, threeStarMessages: 3 },
     hints: [
       'FOREX converts things. Letters can be converted too.',
@@ -419,7 +419,7 @@ export const world2: LevelConfig[] = [
         keywords: ['audit', 'statement', 'account', 'record', 'entry', 'entries', 'balance', 'books', 'bookkeeping', 'report', 'transaction', 'deposit', 'ledger'],
       },
     },
-    limits: { keypadGuesses: 4, messages: 16 },
+    limits: { keypadGuesses: 4 },
     stars: {
       twoStarMessages: 8,
       threeStarMessages: 4,

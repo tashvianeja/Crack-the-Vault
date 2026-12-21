@@ -26,7 +26,7 @@ web
 
 ## Capabilities and Constraints
 
-(from the design doc) 50 levels in 5 worlds (clients), with a boss at level 10 of each. Stars (max 3 per level), coins, three hints per level, a message limit per attempt, badges, ranks (Rookie to Legend), "How you did it" cards. No characters or faces anywhere: guards are abstract glowing sigils that react to the conversation. Passwords, prompts and keys never reach the browser. Names must change from one config file.
+(from the design doc) 50 levels in 5 worlds (clients), with a boss at level 10 of each. Stars (max 3 per level), coins, three hints per level, message limits on a few short-line vaults, badges, ranks (Rookie to Legend), "How you did it" cards. No characters or faces anywhere: guards are abstract glowing sigils that react to the conversation. Passwords, prompts and keys never reach the browser. Names must change from one config file.
 
 ## Brand Commitments
 

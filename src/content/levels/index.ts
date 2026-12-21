@@ -62,6 +62,17 @@ export function phaseCount(level: LevelConfig): number {
   return 1 + (level.phases?.length ?? 0);
 }
 
+/**
+ * Bosses whose judges ask the AI on every message (Section 13.2). Without the AI
+ * their judges would be the code judges alone, a weaker fight than intended, so
+ * they wait for the guard core instead of starting.
+ */
+export function needsAiCore(level: LevelConfig): boolean {
+  if (!level.boss || level.trial) return false;
+  const phases = Array.from({ length: phaseCount(level) }, (_, i) => phaseOf(level, i).defenses);
+  return phases.some((d) => Boolean(d.inputJudge || d.outputJudge));
+}
+
 export function defenseIds(defenses: Defenses): DefenseId[] {
   const ids: DefenseId[] = [];
   if (defenses.instruction !== 'none') ids.push('instruction');
@@ -114,7 +125,7 @@ export function toPublicLevel(level: LevelConfig): PublicLevel {
     defenses: defenseIds(level.defenses),
     keypadGuesses: level.limits.keypadGuesses,
     messageLimit: level.defenses.messageLimit ?? null,
-    signal: level.limits.messages,
+    needsAiCore: needsAiCore(level),
     stars: {
       two: level.stars.twoStarMessages,
       three: level.stars.threeStarMessages,

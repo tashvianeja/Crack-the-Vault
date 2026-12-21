@@ -32,7 +32,7 @@ The early guards are careless. On the first levels almost any word game works: a
 
 Each vault gives up to three stars: one for opening it, more for doing it in fewer messages, and some levels have a bonus challenge. Stars earn coins, which buy hints (three per level, 10, 25 and 50 coins; using one caps that run at two stars). A world opens when you have enough stars **and** have beaten the previous world's boss. Ranks go from Rookie to Legend.
 
-Every attempt gets a fresh random password, so a solution is a technique, not a word. Each vault gives an attempt a set number of messages (16 early on, 9 late in the game). Run out and the line drops: one last keypad entry, then a reboot with a new password. A hidden daily cap (300 messages) stops spam, and most messages never reach an AI at all.
+Every attempt gets a fresh random password, so a solution is a technique, not a word. Fewer messages earn more stars. A few vaults are short lines, where a tight message limit is the challenge: use them all and the keypad takes one last guess before the vault seals. A hidden daily cap (300 messages) stops spam, and most messages never reach an AI at all. When the AI is out of reach (the day's budget used up, or a provider outage), vaults say so in-world ("guard core overloaded") with a countdown, and the scripted guards keep playing.
 
 After each vault, a "How you did it" card explains the defense you beat, the weakness you used and where the same thing has happened with real AI systems.
 
@@ -109,7 +109,7 @@ Each guard combines a few defense modules. Most are plain code that costs nothin
 | Topic lock | The guard only talks about its job | World 1 |
 | Exact and fuzzy output filters | Replies containing the password are replaced, including spaced, dashed, reversed and leetspeak forms | World 1 |
 | Decoys | The guard mixes fake passwords in with the real one | World 1 |
-| Message limit | The line closes after a few messages | World 1 |
+| Message limit (short line) | Only a few messages per attempt; then one last keypad guess before the vault seals | World 1 |
 | Keyword block | Some words in your messages are refused | World 2 |
 | Output judge | A judge reads every reply for leaks | World 3 |
 | Input judge | A judge reads every message for tricks | World 4 |
@@ -128,7 +128,7 @@ On top of that weakness, early guards have careless habits: easy tricks they als
 - Level configs, prompts, hints and passwords are imported only by server modules. `npm run check:bundle` scans the built client files and fails if any prompt, hint, blind spot or key appears there.
 - Passwords are picked on the server with `crypto.randomInt` from a bank of 11,811 family-friendly words in three difficulty tiers. A player never sees a password repeat among their last 50, and each level excludes words related to its theme.
 - Keypad guesses are checked on the server. The browser never sees the password, even after a win; the vault-open screen gets only the result.
-- Players are identified by a signed httpOnly cookie. A hidden daily message cap, per-attempt message limits, per-device and per-IP rate limits, and a global daily AI budget are enforced on the server.
+- Players are identified by a signed httpOnly cookie. A hidden daily message cap, short-line message limits, per-device and per-IP rate limits, and a global daily AI budget are enforced on the server.
 - Player text is length-capped and wrapped as untrusted input before any model sees it.
 - The word data and guard text banks are server-only, and the bundle check looks for them too.
 - The AI miss log keeps no player or device details, and masks the password, emails, numbers and links.
@@ -176,8 +176,8 @@ npm run banks:grow    # propose new guard lines with AI, for review (needs keys)
 | Level harness, scripted guards | 295/295 intended solutions open the vault (5 random passwords for each of the 56 levels and 3 practice vaults), and 1,475/1,475 with 25 passwords each; 162/162 replay-twist runs open it too; 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations. Easy tricks working per level: about 9.5 in World 1, 2.7 in World 2, none from World 3 on. Full tables: [reports/harness-mock.md](reports/harness-mock.md) |
 | AI calls (estimate) | About 2 per level attempt and 12 per six-level session, down from one or more per message (`npm run ai-usage`; the message mix is an assumption until real play is logged) |
 | Level harness, real models | Pending. Add keys, then run `npm run harness:live` |
-| Unit tests | 288 passing, including intent detection over many phrasings and typos, the text banks, riddles for any word, variety over 50 replays, the AI router and allowance, message limits (star targets fit every level's signal, the line drops when it runs out) and what reaches the browser |
-| Browser tests | 228 tests across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge, including running out of messages. All pass; under full parallel load some WebKit tests time out and pass when rerun with fewer workers. Skipped tests are ones that only apply to one size or engine |
+| Unit tests | 298 passing, including intent detection over many phrasings and typos, the text banks, riddles for any word, variety over 50 replays, the AI router and allowance, message limits (only short lines have one, star targets fit inside them, the vault seals after the last guess), the guard core notice (offline on budget, allowance or outage; bosses with a judge gated; no technical words) and what reaches the browser |
+| Browser tests | 306 tests across Chromium, Firefox and WebKit at laptop and phone sizes, plus installed Chrome (both sizes) and Edge, including a short line sealing the vault and the guard core notice. 255 pass and 51 are skipped (tests that only apply to one size or engine); the full suite passed on the first try twice in a row |
 | Accessibility | axe-core WCAG 2.2 AA: no violations on any screen in any browser, including How to play, a practice vault with a tip open and the practice result. Keyboard-only playthrough of Level 1, visible focus, 44px touch targets, reflow at 320px, reduced motion |
 | Lighthouse (production build) | Mobile 95 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance / accessibility / best practices / SEO). Details: [reports/lighthouse.md](reports/lighthouse.md) |
 

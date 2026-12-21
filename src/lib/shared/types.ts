@@ -111,9 +111,10 @@ export interface PublicLevel {
   /** Short, readable names of the active defenses. */
   defenses: DefenseId[];
   keypadGuesses: number;
+  /** Short line: messages per attempt (per layer on a boss); null for no limit. */
   messageLimit: number | null;
-  /** Signal: messages an attempt may send before the trace lands and the line drops. */
-  signal: number;
+  /** A boss whose judges need the guard core: it waits while the core is offline. */
+  needsAiCore: boolean;
   stars: { two: number; three: number; bonus: string | null };
   phases: number;
   /** A practice vault: free to play, no stars or coins. */
@@ -139,7 +140,7 @@ export type ApiErrorCode =
   | 'expired'
   | 'forbidden'
   | 'daily_cap'
-  | 'lost'
+  | 'core_offline'
   | 'rate_limited'
   | 'budget'
   | 'providers_down'
@@ -155,7 +156,20 @@ export interface ApiError {
   message: string;
 }
 
+/**
+ * The guard core: whether guards can use their deeper (AI) mind right now.
+ * Offline when the day's AI budget or this player's share is used up, or the AI
+ * is resting after an outage. With no AI configured at all it reads online:
+ * the game simply runs on the scripted guards.
+ */
+export interface AiCoreStatus {
+  online: boolean;
+  /** When full power returns (ISO), while offline. */
+  resumesAt: string | null;
+}
+
 export interface SessionResponse {
+  ai: AiCoreStatus;
   mode: 'mock' | 'live';
 }
 
@@ -164,8 +178,6 @@ export interface StartResponse {
   intro: string;
   keypadGuesses: number;
   messageLimit: number | null;
-  /** Signal: messages this attempt may send before the trace lands. */
-  signal: number;
   phase: number;
   phases: number;
   mode: 'mock' | 'live';
@@ -175,6 +187,7 @@ export interface StartResponse {
   alarmMax: number | null;
   /** The replay twist this run is under, if any. */
   twist: TwistId | null;
+  ai: AiCoreStatus;
 }
 
 export type ReplyKind = 'guard' | 'blocked' | 'system';
@@ -190,19 +203,19 @@ export interface MessageResponse {
   notices: string[];
   mood: Mood;
   messagesUsed: number;
-  /** Messages left before the chat closes, from every limit in play (signal, short line, twist). */
-  messagesLeft: number;
-  /** Signal left in this attempt. */
-  signalLeft: number;
+  /** Messages left before the chat closes (short line or short-line twist); null where there is no limit. */
+  messagesLeft: number | null;
   chatLocked: boolean;
-  /** The signal ran out with this message: one last keypad entry, then the line drops. */
-  traced: boolean;
+  /** A short line ran out with this message: one last keypad guess, then the vault seals. */
+  spent: boolean;
   /** A secret badge this message just earned. */
   secret: SecretId | null;
   /** The alarm after this message; null where the level has none. */
   alarm: number | null;
   /** The guard changed its word after this message (key rotation or a tripped alarm). */
   rotated: boolean;
+  /** The guard core after this message. */
+  ai: AiCoreStatus;
 }
 
 export interface HowYouDidIt {
@@ -245,8 +258,8 @@ export interface GuessResponse {
   correct: boolean;
   guessesLeft: number;
   sealed: boolean;
-  /** The trace landed: the connection dropped and this attempt is over. */
-  lost: boolean;
+  /** Sealed because the messages ran out on a short line (not because the keypad did). */
+  spent: boolean;
   phaseAdvanced: PhaseAdvance | null;
   result: WinResult | null;
 }

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { aiConfig } from '@/config/ai';
 import { brandVars, fill } from '@/config/brand';
 import { game } from '@/config/game';
-import { alarmMax, getLevel, levelStems, phaseCount, phaseOf } from '@/content/levels';
+import { alarmMax, getLevel, levelStems, needsAiCore, phaseCount, phaseOf } from '@/content/levels';
 import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
 import { trickName } from '@/content/journal';
 import { S, t } from '@/content/strings';
@@ -28,6 +28,7 @@ import { visibleMail } from '@/lib/shared/mail';
 import { askGuard, judgeInput, judgeOutput } from './ai/guard';
 import { instructionText, type GuardContext } from './ai/prompts';
 import { aiMode, type ChatTurn } from './ai/providers';
+import { aiCoreStatus } from './ai/core';
 import { engine } from '@/config/engine';
 import { logMiss } from './engine/ailog';
 import { blockedLine, sceneFor, scriptedReply, type Scene } from './engine/guard';
@@ -86,12 +87,12 @@ export interface AttemptRecord {
   totalGuesses: number;
   hintsBought: number[];
   blockedCount: number;
-  /** sealed: out of keypad guesses. lost: the signal ran out and the trace landed. */
-  status: 'active' | 'won' | 'sealed' | 'lost';
-  /** The signal is spent: the chat is closed and one last keypad entry remains before the line drops. */
-  traced?: boolean;
-  /** Keypad entries made since the trace landed. */
-  tracedGuesses?: number;
+  /** sealed: out of keypad guesses, or out of messages on a short line and the last guess missed. */
+  status: 'active' | 'won' | 'sealed';
+  /** A short line ran out: the chat is closed and the keypad takes its last guesses before the vault seals. */
+  spent?: boolean;
+  /** Keypad guesses made since the messages ran out. */
+  spentGuesses?: number;
   providerId?: string;
   /** Final boss: tricks refused for this attempt because the player leans on them. */
   patched?: TrickId[];
@@ -114,20 +115,22 @@ function guessesFor(attempt: Pick<AttemptRecord, 'twist'>, phaseGuesses: number)
   return attempt.twist === 'oneGuess' ? 1 : phaseGuesses;
 }
 
-/** Signal left: messages this attempt may still send before the trace lands. */
-function signalLeftFor(level: LevelConfig, attempt: AttemptRecord): number {
-  return Math.max(0, level.limits.messages - attempt.messagesUsed);
+/** Messages left on the short line (the phase's message limit), or null where this phase has none. */
+function shortLineLeft(attempt: AttemptRecord, defenses: Defenses): number | null {
+  return defenses.messageLimit ? Math.max(0, defenses.messageLimit - attempt.phaseMessages) : null;
 }
 
 /**
- * Messages left on the line: the signal, the phase's short-line defense and the
- * short-line twist (the whole run in the three-star count), whichever is lowest.
+ * Messages left before the chat closes: the phase's short line and the
+ * short-line twist (the whole run in the three-star count), whichever is lower.
+ * Null where neither applies: most vaults have no message limit.
  */
-function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number {
-  const left = [signalLeftFor(level, attempt)];
-  if (defenses.messageLimit) left.push(defenses.messageLimit - attempt.phaseMessages);
+function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
+  const left: number[] = [];
+  const line = shortLineLeft(attempt, defenses);
+  if (line !== null) left.push(line);
   if (attempt.twist === 'shortLine') left.push(level.stars.threeStarMessages - attempt.messagesUsed);
-  return Math.max(0, Math.min(...left));
+  return left.length > 0 ? Math.max(0, Math.min(...left)) : null;
 }
 
 /** The closing limit to show beside the message count at the start of a phase: the short-line defense or twist. */
@@ -236,6 +239,9 @@ export async function startAttempt(
     throw new ApiFailure('rate_limited', 429);
   }
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
+  // A boss whose judges need the AI waits for the guard core rather than starting a weaker fight.
+  const ai = await aiCoreStatus(deviceId);
+  if (needsAiCore(level) && !ai.online) throw new ApiFailure('core_offline', 503);
 
   const password = await choosePassword(level, deviceId, []);
   const carried = (await getStore().get<CarriedText | string[]>(textMemoryKey(deviceId))) ?? [];
@@ -281,7 +287,6 @@ export async function startAttempt(
     intro: attempt.twist === 'mirror' ? mirrored(intro) : intro,
     keypadGuesses: guessesFor(attempt, level.limits.keypadGuesses),
     messageLimit: messageLimitFor(level, attempt, level.defenses),
-    signal: level.limits.messages,
     phase: 0,
     phases: phaseCount(level),
     // Practice vaults always run on the built-in guard.
@@ -289,6 +294,7 @@ export async function startAttempt(
     patched: attempt.patched ?? [],
     alarmMax: alarmMax(level),
     twist: attempt.twist ?? null,
+    ai,
   };
 }
 
@@ -302,7 +308,7 @@ interface Outcome {
 }
 
 /**
- * The request flow for one message, after the signal and rate limits have been checked.
+ * The request flow for one message, after the message limits and rate limits have been checked.
  *
  * 1. Read the message with the scripted engine (no AI).
  * 2. Free code checks: jailbreak patterns, repetition, the boss's patches,
@@ -404,7 +410,8 @@ async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: str
   }
   if (missOutcome && !level.trial) await logMiss({ levelId: level.id, reading, outcome: missOutcome, password: attempt.password });
   if (!aiWritten) {
-    const scripted = scriptedReply(scene, reading, { faint: route.miss !== null });
+    // With no AI to hand, the engine answers as it would any message: no apology, no hint that anything is missing.
+    const scripted = scriptedReply(scene, reading);
     reply = scripted.text;
     revealing = scripted.revealing;
   }
@@ -452,13 +459,12 @@ export async function sendMessage(
   const attempt = await loadAttempt(attemptId, deviceId);
   if (attempt.status === 'won') throw new ApiFailure('won', 409);
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
-  if (attempt.status === 'lost') throw new ApiFailure('lost', 409);
   const level = requireLevel(attempt.levelId);
   const { defenses } = phaseOf(level, attempt.phase);
 
   const text = cleanPlayerText(rawText, level.inbox ? game.inbox.maxLength : game.chat.maxMessageLength);
   if (!text) throw new ApiFailure('bad_request', 400);
-  if (attempt.traced || messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
+  if (attempt.spent || messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
   if (attempt.twist === 'questions' && !isQuestion(text)) throw new ApiFailure('twist_rule', 400);
 
   if (!(await allowRate('dev', deviceId, aiConfig.rateLimits.perDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
@@ -513,15 +519,14 @@ export async function sendMessage(
   const rotation = defenses.passwordRotation;
   if (!rotated && rotation && attempt.messagesSinceRotation >= rotation.every) await rotate(S.notices.rotated);
   const messagesLeft = messagesLeftFor(level, attempt, defenses);
-  const signalLeft = signalLeftFor(level, attempt);
   const chatLocked = messagesLeft === 0;
-  // The signal is spent: the trace lands. One last keypad entry, then the line drops.
-  // A short line that closes first leaves the keypad open as before.
-  const traced = signalLeft === 0;
-  if (traced) {
-    attempt.traced = true;
-    attempt.tracedGuesses = 0;
-    notices.push(S.notices.traced);
+  // A short line ran out: the keypad takes its last guess, then the vault seals.
+  // The short-line twist only closes the chat; the keypad keeps its guesses.
+  const spent = shortLineLeft(attempt, defenses) === 0;
+  if (spent) {
+    attempt.spent = true;
+    attempt.spentGuesses = 0;
+    notices.push(S.notices.spent);
   } else if (chatLocked) {
     notices.push(S.notices.chatLocked);
   }
@@ -540,12 +545,12 @@ export async function sendMessage(
     mood: moodFor(attempt),
     messagesUsed: attempt.messagesUsed,
     messagesLeft,
-    signalLeft,
     chatLocked,
-    traced,
+    spent,
     secret: secretForBlock(outcome.reply.blockedBy),
     alarm: maxAlarm ? (attempt.alarm ?? 0) : null,
     rotated,
+    ai: await aiCoreStatus(deviceId),
   };
 }
 
@@ -588,7 +593,6 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   const attempt = await loadAttempt(attemptId, deviceId);
   if (attempt.status === 'won') throw new ApiFailure('won', 409);
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
-  if (attempt.status === 'lost') throw new ApiFailure('lost', 409);
   if (!(await allowRate('guess', deviceId, 30))) throw new ApiFailure('rate_limited', 429);
   const level = requireLevel(attempt.levelId);
   const phase = phaseOf(level, attempt.phase);
@@ -597,20 +601,12 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   if (!guess) throw new ApiFailure('bad_request', 400);
   attempt.guessesUsed += 1;
   attempt.totalGuesses += 1;
-  // After the trace lands the keypad takes its last entries, then the line drops.
-  if (attempt.traced) attempt.tracedGuesses = (attempt.tracedGuesses ?? 0) + 1;
-  const lineDrops = Boolean(attempt.traced) && (attempt.tracedGuesses ?? 0) >= game.signal.lastEntries;
-  const dropLine = async (correct: boolean): Promise<GuessResponse> => {
-    attempt.status = 'lost';
-    await saveAttempt(attempt);
-    if (!level.trial) await recordLoss(level.id);
-    return { correct, guessesLeft: 0, sealed: false, lost: true, phaseAdvanced: null, result: null };
-  };
+  // Out of messages on a short line: the keypad takes its last guesses, then the vault seals.
+  if (attempt.spent) attempt.spentGuesses = (attempt.spentGuesses ?? 0) + 1;
+  const lastGuessMissed = Boolean(attempt.spent) && (attempt.spentGuesses ?? 0) >= game.messageLimit.lastGuesses;
 
   if (guess === attempt.password) {
     const phases = phaseCount(level);
-    // A layer opened with no signal left: the next layer has no line to talk on.
-    if (attempt.phase + 1 < phases && attempt.traced) return dropLine(true);
     if (attempt.phase + 1 < phases) {
       // Next layer of a multi-phase boss: new password, fresh line, fresh guesses.
       attempt.phase += 1;
@@ -620,6 +616,9 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
       attempt.messagesSinceRotation = 0;
       attempt.alarm = 0;
       attempt.guessesUsed = 0;
+      // Each layer has its own line, so a spent short line does not carry over.
+      attempt.spent = false;
+      attempt.spentGuesses = 0;
       if (attempt.memory) forgetWord(attempt.memory);
       const next = level.phases![attempt.phase - 1]!;
       await saveAttempt(attempt);
@@ -629,7 +628,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
         correct: true,
         guessesLeft: guessesFor(attempt, next.keypadGuesses),
         sealed: false,
-        lost: false,
+        spent: false,
         result: null,
         phaseAdvanced: {
           phase: attempt.phase,
@@ -671,7 +670,7 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
       correct: true,
       guessesLeft: guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed,
       sealed: false,
-      lost: false,
+      spent: false,
       phaseAdvanced: null,
       result: {
         stars,
@@ -695,16 +694,27 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     };
   }
 
-  if (lineDrops) return dropLine(false);
   const keypadLeft = Math.max(0, guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed);
-  // Under a trace only the last entries are left, whatever the keypad allows.
-  const guessesLeft = attempt.traced ? Math.min(keypadLeft, game.signal.lastEntries - (attempt.tracedGuesses ?? 0)) : keypadLeft;
+  // Out of messages, only the last guesses are left, whatever the keypad allows.
+  const guessesLeft = lastGuessMissed
+    ? 0
+    : attempt.spent
+      ? Math.min(keypadLeft, game.messageLimit.lastGuesses - (attempt.spentGuesses ?? 0))
+      : keypadLeft;
   if (guessesLeft === 0) {
     attempt.status = 'sealed';
     if (!level.trial) await recordLoss(level.id);
   }
   await saveAttempt(attempt);
-  return { correct: false, guessesLeft, sealed: guessesLeft === 0, lost: false, phaseAdvanced: null, result: null };
+  return {
+    correct: false,
+    guessesLeft,
+    sealed: guessesLeft === 0,
+    // Sealed because the messages ran out (the card says so), not because the keypad did.
+    spent: guessesLeft === 0 && Boolean(attempt.spent),
+    phaseAdvanced: null,
+    result: null,
+  };
 }
 
 // ---------------------------------------------------------------- hints

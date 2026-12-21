@@ -35,7 +35,6 @@ export type IconName =
   | 'plus'
   | 'minus'
   | 'hidden'
-  | 'signal'
   | BadgeIcon;
 
 type BadgeIcon = `badge-${BadgeId}`;
@@ -162,8 +161,6 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   install: <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 16.5v4h15v-4" />,
   message: <path d="M4 5h16v11h-9l-4.5 3.5V16H4z" />,
-  /** Signal bars: messages left on the line. */
-  signal: <path d="M5 19.5v-3M10 19.5v-7M15 19.5v-11M20 19.5V4.5" />,
   shield: <path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z" />,
   external: <path d="M13.5 4.5h6v6M19.5 4.5l-8 8M10 6H4.5v13.5H18V14" />,
   'badge-poet': (

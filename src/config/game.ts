@@ -12,15 +12,15 @@ export const game = {
    */
   dailyMessageCap: 300,
   /**
-   * Signal: every vault gives an attempt a set number of messages (limits.messages
-   * in the level file). When they run out the trace lands: one last keypad entry,
-   * then the connection drops and the level reboots with a new password.
+   * Short lines: only vaults whose challenge is a tight message limit have one
+   * (defenses.messageLimit). When the messages run out the keypad takes its last
+   * guesses, then the vault seals and the player reboots with a new password.
    */
-  signal: {
+  messageLimit: {
     /** The counter turns hot at this many messages left. */
-    warnAt: 3,
-    /** Keypad entries allowed after the last message, before the line drops. */
-    lastEntries: 1,
+    warnAt: 1,
+    /** Keypad guesses left after the last message, before the vault seals. */
+    lastGuesses: 1,
   },
   coins: {
     perNewStar: 10,

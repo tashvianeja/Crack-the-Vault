@@ -65,7 +65,7 @@ const common = (await import('@/server/engine/data/common.json')).default as unk
 const riddles = (await import('@/server/engine/data/riddles.json')).default as unknown as { about: string };
 secrets.push({ what: 'word facts', probe: probe(facts.about) });
 secrets.push({ what: 'common word list', probe: probe(vocab.about) });
-for (const key of ['jailbreak', 'thread', 'begNo', 'faint']) {
+for (const key of ['jailbreak', 'thread', 'begNo', 'unknown']) {
   const line = common[key]?.find((l) => l.length >= 24 && !l.includes('{'));
   if (line) secrets.push({ what: `guard bank ${key}`, probe: line });
 }

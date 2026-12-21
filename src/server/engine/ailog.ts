@@ -13,7 +13,7 @@ import type { Reading } from './intent/detect';
  * email addresses and long numbers removed. Read it with `npm run ai-log`.
  */
 
-export type MissOutcome = 'ai' | 'ai-failed' | 'no-keys' | 'budget' | 'allowance';
+export type MissOutcome = 'ai' | 'ai-failed' | 'no-keys' | 'budget' | 'allowance' | 'outage';
 
 export interface MissEntry {
   /** Minute the message arrived (ISO, seconds dropped). */

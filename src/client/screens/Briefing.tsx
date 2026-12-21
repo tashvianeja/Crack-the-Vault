@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { S, t } from '@/content/strings';
 import { TWIST_IDS, type PublicLevel, type TwistId } from '@/lib/shared/types';
 import type { LevelProgress } from '../save/store';
 import { progressOf } from '../save/progress';
 import { useGame } from '../state';
+import { api } from '../api';
 import { CrypticButton, Dialog, Stars } from '../ui/bits';
+import { CoreGate } from './CoreNotice';
 import { Icon } from '../ui/Icon';
 import { Sigil } from '../ui/Sigil';
 
@@ -41,6 +43,15 @@ function BriefingBody({
   onClose: () => void;
   onStart: (level: PublicLevel, twist: TwistId | null) => void;
 }) {
+  const { aiCore, setAiCore, navigate, announce } = useGame();
+  const [checking, setChecking] = useState(false);
+  const [coreMessage, setCoreMessage] = useState<string | null>(null);
+  // A boss that needs the guard core: check it fresh when the card opens, so a stale "online" never lets it start.
+  useEffect(() => {
+    if (!level.needsAiCore) return;
+    api.status().then((status) => setAiCore(status.ai), () => undefined);
+  }, [level.needsAiCore, setAiCore]);
+  const gated = level.needsAiCore && aiCore !== null && !aiCore.online;
   const best = progress.stars;
   const canTwist = best > 0 && !level.trial;
   const [twist, setTwist] = useState<TwistId | null>(null);
@@ -111,9 +122,6 @@ function BriefingBody({
           <span>
             <Icon name="keypad" size={16} /> {t(S.briefing.guesses, { n: level.keypadGuesses })}
           </span>
-          <span>
-            <Icon name="signal" size={16} /> {t(S.briefing.signal, { n: level.signal })}
-          </span>
           {level.messageLimit ? (
             <span>
               <Icon name="message" size={16} /> {t(S.briefing.messageLimit, { n: level.messageLimit })}
@@ -161,8 +169,34 @@ function BriefingBody({
 
       <footer className="briefing-foot">
         {hasBaseline ? <p className="fine">{S.briefing.baseline}</p> : null}
-        <p className="fine">{S.briefing.signalNote}</p>
-        <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
+        {gated ? (
+          <CoreGate
+            status={aiCore}
+            checking={checking}
+            message={coreMessage}
+            headingId="briefing-core-heading"
+            onCheck={async () => {
+              setChecking(true);
+              setCoreMessage(null);
+              try {
+                const status = await api.status();
+                setAiCore(status.ai);
+                if (!status.ai.online) {
+                  setCoreMessage(S.core.stillDown);
+                  announce(S.core.stillDown);
+                } else announce(S.core.restoredSpoken);
+              } catch {
+                setCoreMessage(S.errors.network);
+              } finally {
+                setChecking(false);
+              }
+            }}
+            onOtherVault={onClose}
+            onLater={() => navigate({ name: 'title' })}
+          />
+        ) : (
+          <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
+        )}
       </footer>
     </article>
   );

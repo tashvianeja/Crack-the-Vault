@@ -88,4 +88,6 @@ export const api = {
   defend: (roundId: string, cards: string[]) => afterSession<DefendResult>('/api/defend', { roundId, cards }),
   hint: (attemptId: string, tier: number) => afterSession<HintResponse>('/api/attempt/hint', { attemptId, tier }),
   stats: () => afterSession<AboutStats>('/api/stats'),
+  /** The guard core and AI mode again, e.g. once a countdown runs out. */
+  status: () => afterSession<SessionResponse>('/api/session'),
 };

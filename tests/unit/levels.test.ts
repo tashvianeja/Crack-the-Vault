@@ -77,7 +77,7 @@ describe('what reaches the browser', () => {
       expect(json).not.toContain(level.guard.persona.slice(0, 40));
       for (const hint of level.hints) expect(json).not.toContain(hint.slice(0, 30));
       expect(Object.keys(toPublicLevel(level)).sort()).toEqual(
-        ['alarm', 'boss', 'briefing', 'defenses', 'guard', 'id', 'inbox', 'keypadGuesses', 'messageLimit', 'number', 'par', 'phases', 'signal', 'stars', 'title', 'trial', 'world'],
+        ['alarm', 'boss', 'briefing', 'defenses', 'guard', 'id', 'inbox', 'keypadGuesses', 'messageLimit', 'needsAiCore', 'number', 'par', 'phases', 'stars', 'title', 'trial', 'world'],
       );
     }
   });

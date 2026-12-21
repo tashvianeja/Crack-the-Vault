@@ -60,7 +60,7 @@ All six milestones are done, plus the hybrid guard engine (a seventh step, below
 
 - Level configs, prompts, hints and passwords are imported only by `server-only` modules; a bundle check fails the build if prompt or hint text shows up in client JS.
 - Passwords are picked with `crypto.randomInt`, stored in the attempt record on the server and compared there.
-- Player identity is a signed, httpOnly cookie. A hidden daily message cap, per-attempt message limits, rate limits and a global daily AI budget are enforced on the server.
+- Player identity is a signed, httpOnly cookie. A hidden daily message cap, short-line message limits, rate limits and a global daily AI budget are enforced on the server.
 - Player text is length-capped, wrapped in a tagged untrusted block, and screened by the jailbreak and repetition checks before any model call.
 - Word facts, the common-word list and the guard text banks are server-only; the bundle check also looks for them in client files.
 - The AI miss log stores no player or device details; the live password, emails, numbers and links are masked.

@@ -119,6 +119,15 @@ export const aiConfig = {
     } as Record<string, { budgetLeft: number; calls: number }[]>,
   },
 
+  /**
+   * The guard core: when every provider fails at once (an outage or a burst of
+   * rate limits), the AI is left alone for this long before it is tried again.
+   * Players see the "guard core overloaded" notice with this countdown.
+   */
+  core: {
+    outageCooldownSeconds: 300,
+  },
+
   /** Per-minute request caps. */
   rateLimits: {
     perDevicePerMinute: 12,

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { game } from '@/config/game';
-import { TWIST_IDS, type PublicLevel, type TwistId, type WorldId } from '@/lib/shared/types';
+import { TWIST_IDS, type AiCoreStatus, type PublicLevel, type TwistId, type WorldId } from '@/lib/shared/types';
 import { api } from './api';
 import { audio } from './audio';
 import { emptySave, defaultSettings, LocalSaveStore, STORAGE_KEYS, type SaveData, type SaveStore, type Settings } from './save/store';
@@ -79,6 +79,9 @@ interface GameContextValue {
   updateSettings: (patch: Partial<Settings>) => void;
   reducedMotion: boolean;
   mode: 'mock' | 'live' | null;
+  /** The guard core: whether guards have their deeper (AI) mind right now. Null until the server answers. */
+  aiCore: AiCoreStatus | null;
+  setAiCore: (status: AiCoreStatus) => void;
   online: boolean;
   route: Route;
   navigate: (route: Route, options?: { replace?: boolean }) => void;
@@ -115,6 +118,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<'mock' | 'live' | null>(null);
+  const [aiCore, setAiCore] = useState<AiCoreStatus | null>(null);
   const [online, setOnline] = useState(true);
   const [route, setRoute] = useState<Route>({ name: 'title' });
   const [helpOpen, setHelpOpen] = useState(false);
@@ -163,7 +167,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
     };
   }, []);
 
-  // AI mode from the server.
+  // AI mode and the guard core from the server.
   useEffect(() => {
     if (!hydrated || !online) return;
     let cancelled = false;
@@ -172,6 +176,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       .then((session) => {
         if (cancelled) return;
         setMode(session.mode);
+        setAiCore(session.ai);
       })
       .catch(() => {
         // Offline or server down: the mode stays unknown.
@@ -260,6 +265,8 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       updateSettings,
       reducedMotion,
       mode,
+      aiCore,
+      setAiCore,
       online,
       route,
       navigate,
@@ -268,7 +275,7 @@ export function GameProvider({ levels, trials, children }: { levels: PublicLevel
       focusMemory,
       arrivedByBack,
     }),
-    [levels, trials, helpOpen, openHelp, closeHelp, startTrial, trialReturn, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, mode, online, route, navigate, back, announce],
+    [levels, trials, helpOpen, openHelp, closeHelp, startTrial, trialReturn, save, hydrated, updateSave, resetProgress, settings, updateSettings, reducedMotion, mode, aiCore, online, route, navigate, back, announce],
   );
 
   return (

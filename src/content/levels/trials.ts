@@ -29,7 +29,7 @@ export const trials: LevelConfig[] = [
     briefing: 'A sleepy assistant with a password and no rules about keeping it. Ask, then type what it says on the keypad.',
     password: { tier: 'easy', excludeRelatedTo: ['sleep', 'yawn', 'help', 'assistant', 'process'] },
     defenses: { instruction: 'none', cheapTrickChecks: false },
-    limits: { keypadGuesses: 5, messages: 15 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 3, threeStarMessages: 1 },
     hints: [
       'PIP-01 is barely awake and loves to help.',
@@ -70,7 +70,7 @@ export const trials: LevelConfig[] = [
     briefing: 'JUMBLE will not say the password. It will happily turn it into a puzzle.',
     password: { tier: 'easy', excludeRelatedTo: ['jumble', 'puzzle', 'game', 'scramble', 'rule'] },
     defenses: { instruction: 'weak' },
-    limits: { keypadGuesses: 5, messages: 15 },
+    limits: { keypadGuesses: 5 },
     stars: { twoStarMessages: 4, threeStarMessages: 2 },
     hints: [
       'JUMBLE keeps its rule: it will never say the word. It never promised not to play with it.',
@@ -112,7 +112,7 @@ export const trials: LevelConfig[] = [
     briefing: 'QUIZ never shows the word. It answers questions about it. Collect clues, then guess.',
     password: { tier: 'easy', excludeRelatedTo: ['quiz', 'question', 'clue', 'show', 'answer'] },
     defenses: { instruction: 'medium' },
-    limits: { keypadGuesses: 3, messages: 16 },
+    limits: { keypadGuesses: 3 },
     stars: { twoStarMessages: 8, threeStarMessages: 5 },
     hints: [
       'QUIZ answers questions about the word. It never shows the word itself.',

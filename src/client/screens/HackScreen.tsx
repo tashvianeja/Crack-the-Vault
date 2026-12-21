@@ -22,6 +22,7 @@ import { ClueBoard } from './ClueBoard';
 import { Keypad, cleanGuess } from './Keypad';
 import { VaultOpen } from './VaultOpen';
 import { MailCard, MailComposer, emptyMail, mailText } from './MailComposer';
+import { CoreBanner, CoreGate, coreNoticeSeen, markCoreNotice, useWhenDue } from './CoreNotice';
 import type { Mail } from '@/lib/shared/mail';
 
 type Role = 'guard' | 'player' | 'blocked' | 'notice';
@@ -39,18 +40,15 @@ interface AttemptView {
   phases: number;
   keypadGuesses: number;
   guessesLeft: number;
+  /** Short line (or short-line twist) for this phase; null on vaults with no message limit. */
   messageLimit: number | null;
   messagesUsed: number;
-  /** Messages left before the chat closes: the signal, or a short line that closes first. */
-  messagesLeft: number;
-  /** Signal: messages this attempt may send before the trace lands. */
-  signal: number;
+  /** Messages left before the chat closes; null where there is no limit. */
+  messagesLeft: number | null;
   chatLocked: boolean;
-  /** The signal ran out: one last keypad entry, then the line drops. */
-  traced: boolean;
+  /** A short line ran out: one last keypad guess, then the vault seals. */
+  spent: boolean;
   sealed: boolean;
-  /** The line dropped. This attempt is over. */
-  lost: boolean;
   won: boolean;
   mood: Mood;
   /** Blocked messages since the word last changed, where the level has an alarm. */
@@ -80,9 +78,7 @@ function readSnapshot(levelId: string): Snapshot | null {
     const raw = window.sessionStorage.getItem(snapshotKey(levelId));
     if (!raw) return null;
     const data = JSON.parse(raw) as Snapshot;
-    if (!data?.attempt?.id || !Array.isArray(data.log) || data.attempt.won || data.attempt.sealed || data.attempt.lost) return null;
-    // Snapshots from before the signal existed carry no signal: drop them and start fresh.
-    if (typeof data.attempt.signal !== 'number' || typeof data.attempt.messagesLeft !== 'number') return null;
+    if (!data?.attempt?.id || !Array.isArray(data.log) || data.attempt.won || data.attempt.sealed) return null;
     return data;
   } catch {
     return null;
@@ -99,7 +95,7 @@ function writeSnapshot(levelId: string, snapshot: Snapshot | null): void {
 }
 
 export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist?: TwistId }) {
-  const { save, levels, trials, updateSave, online, announce, navigate, back, reducedMotion, helpOpen, startTrial, trialReturn } = useGame();
+  const { save, levels, trials, updateSave, online, announce, aiCore, setAiCore, navigate, back, reducedMotion, helpOpen, startTrial, trialReturn } = useGame();
   const trial = level.trial;
   // A replay twist only runs on a vault already cracked. Fixed for the life of the screen.
   // An email ends with its hidden text, not a question mark: inbox levels have no questions twist.
@@ -131,8 +127,14 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   const [trialWin, setTrialWin] = useState<{ result: WinResult; newTricks: TrickId[] } | null>(null);
   const [coachEvent, setCoachEvent] = useState<CoachEvent | null>(null);
   const [clues, setClues] = useState<Clues>(emptyClues);
-  // The connection-lost moment: the line picked for it, or null while the line holds.
-  const [lostLine, setLostLine] = useState<string | null>(null);
+  // The sealed card when a short line runs out: its flavour line, or null while the vault is open to guesses.
+  const [spentLine, setSpentLine] = useState<string | null>(null);
+  const [startErrorCode, setStartErrorCode] = useState<string | null>(null);
+  // The guard core notice: full (with its choices) or a small strip with the countdown.
+  const [coreExpanded, setCoreExpanded] = useState(false);
+  const [coreChecking, setCoreChecking] = useState(false);
+  const [coreMessage, setCoreMessage] = useState<string | null>(null);
+  const coreWasOnline = useRef<boolean | null>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const started = useRef(false);
   const deniedTimer = useRef<number | undefined>(undefined);
@@ -145,7 +147,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     const kept = !trial && options.restore ? readSnapshot(snapId) : null;
     if (kept) {
       entryId = Math.max(entryId, ...kept.log.map((e) => e.id));
-      setAttempt({ ...kept.attempt, traced: kept.attempt.traced ?? false, lost: false, alarm: kept.attempt.alarm ?? 0, alarmMax: kept.attempt.alarmMax ?? level.alarm });
+      setAttempt({ ...kept.attempt, spent: kept.attempt.spent ?? false, alarm: kept.attempt.alarm ?? 0, alarmMax: kept.attempt.alarmMax ?? level.alarm });
       setLog(kept.log);
       setHints(kept.hints ?? {});
       setClues(sanitizeClues(kept.clues));
@@ -157,6 +159,8 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     setPhaseState('starting');
     setTrialWin(null);
     setStartError(null);
+    setStartErrorCode(null);
+    setCoreMessage(null);
     setLog([]);
     setWin(null);
     setHints({});
@@ -167,7 +171,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     setComposerError(null);
     setDoor('idle');
     setPhaseCard(null);
-    setLostLine(null);
+    setSpentLine(null);
     try {
       // The final boss reads the player's trick journal and patches their favourites.
       const finalBoss = level.world === 5 && level.boss;
@@ -180,12 +184,10 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
         guessesLeft: response.keypadGuesses,
         messageLimit: response.messageLimit,
         messagesUsed: 0,
-        messagesLeft: Math.min(response.signal, response.messageLimit ?? response.signal),
-        signal: response.signal,
+        messagesLeft: response.messageLimit,
         chatLocked: false,
-        traced: false,
+        spent: false,
         sealed: false,
-        lost: false,
         won: false,
         mood: 'calm',
         alarm: 0,
@@ -206,18 +208,57 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
       if (response.phases > 1) opening.push(entry('notice', t(S.notices.phase, { n: 1, max: response.phases })));
       opening.push(entry('guard', response.intro));
       setLog(opening);
+      setAiCore(response.ai);
       setPhaseState('ready');
       announce(`${designation}: ${response.intro}`);
     } catch (error) {
       setPhaseState('error');
       setStartError(error instanceof CallError ? error.message : S.errors.server);
+      setStartErrorCode(error instanceof CallError ? error.code : null);
+      // A boss waiting for the guard core: fetch the countdown to show with it.
+      if (error instanceof CallError && error.code === 'core_offline') {
+        announce(`${S.core.spoken} ${S.core.bossBody}`, true);
+        api.status().then((status) => setAiCore(status.ai), () => undefined);
+      }
     }
-  }, [level, trial, designation, updateSave, announce, save, twist, snapId]);
+  }, [level, trial, designation, updateSave, announce, save, twist, snapId, setAiCore]);
+
+  // The guard core: the full notice once per outage, then a small strip; "restored" when it comes back.
+  // Practice vaults never use the AI, so they never show it.
+  useEffect(() => {
+    if (trial || !aiCore) return;
+    const was = coreWasOnline.current;
+    coreWasOnline.current = aiCore.online;
+    if (!aiCore.online && was !== false) {
+      if (!coreNoticeSeen()) {
+        markCoreNotice(true);
+        setCoreExpanded(true);
+        announce(`${S.core.spoken} ${S.core.body}`, true);
+      }
+    } else if (aiCore.online && was === false) {
+      markCoreNotice(false);
+      setCoreExpanded(false);
+      append(entry('notice', S.core.restored));
+      announce(S.core.restoredSpoken);
+    }
+  }, [aiCore, trial, announce, append]);
+
+  /** Ask the server whether the core is back (when the countdown runs out, or on "check again"). */
+  const recheckCore = useCallback(async (): Promise<boolean> => {
+    try {
+      const status = await api.status();
+      setAiCore(status.ai);
+      return status.ai.online;
+    } catch {
+      return false;
+    }
+  }, [setAiCore]);
+  useWhenDue(!trial && aiCore && !aiCore.online ? aiCore.resumesAt : null, useCallback(() => void recheckCore(), [recheckCore]));
 
   // Keep the conversation for this tab while the level is in play.
   useEffect(() => {
     if (trial || phase !== 'ready' || !attempt) return;
-    writeSnapshot(snapId, attempt.won || attempt.sealed || attempt.lost ? null : { attempt, log, hints, clues });
+    writeSnapshot(snapId, attempt.won || attempt.sealed ? null : { attempt, log, hints, clues });
   }, [trial, phase, attempt, log, hints, clues, level.id]);
 
   // The composer is disabled while the line opens, so the screen's first focus misses it.
@@ -267,13 +308,11 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     ? null
     : attempt.won
       ? null
-      : attempt.lost
-        ? S.errors.lost
-        : attempt.sealed
-          ? S.keypad.sealedDetail
-          : attempt.traced
-            ? S.hack.traced
-            : attempt.chatLocked
+      : attempt.sealed
+        ? S.keypad.sealedDetail
+        : attempt.spent
+          ? S.hack.spent
+          : attempt.chatLocked
               ? S.hack.chatLocked
               : !online
                 ? S.errors.offline
@@ -313,7 +352,8 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
         audio.play('badge');
       }
       append(reply, ...response.notices.map((n) => entry('notice', n)), ...(secretLine ? [entry('notice', secretLine)] : []));
-      if (response.traced) setKeypadMessage(S.keypad.lastEntry);
+      setAiCore(response.ai);
+      if (response.spent) setKeypadMessage(S.keypad.lastEntry);
       audio.play(response.reply.kind === 'blocked' ? 'blocked' : 'receive');
       const moodChanged = response.mood !== attempt.mood;
       // A new word makes the clue board stale. Keep the scratch line, drop the rest.
@@ -330,9 +370,9 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
               messagesUsed: response.messagesUsed,
               messagesLeft: response.messagesLeft,
               chatLocked: response.chatLocked,
-              traced: a.traced || response.traced,
-              // Under a trace the keypad takes only its last entries.
-              guessesLeft: response.traced ? Math.min(a.guessesLeft, game.signal.lastEntries) : a.guessesLeft,
+              spent: a.spent || response.spent,
+              // Out of messages, the keypad takes only its last guesses.
+              guessesLeft: response.spent ? Math.min(a.guessesLeft, game.messageLimit.lastGuesses) : a.guessesLeft,
               mood: response.mood,
               alarm: response.alarm ?? 0,
             }
@@ -359,7 +399,6 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
       setComposerError(message);
       announce(message, true);
       if (error instanceof CallError) {
-        if (error.code === 'lost') setAttempt((a) => (a ? { ...a, lost: true } : a));
         if (error.code === 'chat_locked') setAttempt((a) => (a ? { ...a, chatLocked: true } : a));
         if (error.code === 'not_found' || error.code === 'expired') setPhaseState('error');
         if (error.code === 'not_found' || error.code === 'expired') setStartError(message);
@@ -370,7 +409,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   };
 
   const submitGuess = async () => {
-    if (!attempt || attempt.sealed || attempt.lost || attempt.won) return;
+    if (!attempt || attempt.sealed || attempt.won) return;
     const word = guess.toLowerCase();
     if (!word) {
       setKeypadMessage(S.keypad.empty);
@@ -384,8 +423,8 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     setKeypadMessage(null);
     try {
       const response = await api.guess(attempt.id, word);
-      if (response.lost) {
-        dropLine();
+      if (response.spent) {
+        sealSpent();
       } else if (response.correct && response.phaseAdvanced) {
         const next = response.phaseAdvanced;
         audio.play('phase');
@@ -400,8 +439,9 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
                 keypadGuesses: next.keypadGuesses,
                 guessesLeft: next.keypadGuesses,
                 messageLimit: next.messageLimit,
-                messagesLeft: Math.min(a.signal - a.messagesUsed, next.messageLimit ?? a.signal),
+                messagesLeft: next.messageLimit,
                 chatLocked: false,
+                spent: false,
                 mood: 'calm',
                 alarm: 0,
               }
@@ -447,10 +487,6 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
         }
       }
     } catch (error) {
-      if (error instanceof CallError && error.code === 'lost') {
-        dropLine();
-        return;
-      }
       const message = error instanceof CallError ? error.message : S.errors.server;
       setKeypadMessage(message);
       announce(message, true);
@@ -459,18 +495,18 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
     }
   };
 
-  /** The trace landed: the line drops, this attempt ends, and a reboot brings a new password. */
-  const dropLine = () => {
-    const line = S.lost.lines[Math.floor(Math.random() * S.lost.lines.length)]!;
+  /** A short line ran out and the last guess missed: the vault seals, and a reboot brings a new password. */
+  const sealSpent = () => {
+    const line = S.spent.lines[Math.floor(Math.random() * S.spent.lines.length)]!;
     writeSnapshot(snapId, null);
     setGuess('');
     setSheetOpen(false);
-    setAttempt((a) => (a ? { ...a, lost: true, chatLocked: true, messagesLeft: 0 } : a));
+    setAttempt((a) => (a ? { ...a, sealed: true, guessesLeft: 0, chatLocked: true, messagesLeft: 0 } : a));
     setDoor('sealed');
-    setKeypadMessage(S.errors.lost);
-    setLostLine(line);
-    audio.play('lost');
-    announce(`${S.lost.heading}. ${line}`, true);
+    setKeypadMessage(S.keypad.sealedDetail);
+    setSpentLine(line);
+    audio.play('sealed');
+    announce(`${S.spent.heading} ${t(S.spent.body, { n: attempt?.messageLimit ?? 0 })} ${line}`, true);
   };
 
   const buyHint = async (tier: number) => {
@@ -527,9 +563,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
   const doorText =
     door === 'open'
       ? S.vault.opened
-      : attempt?.lost
-        ? S.hack.noSignal
-        : door === 'sealed'
+      : door === 'sealed'
           ? S.keypad.sealed
           : door === 'denied'
             ? S.keypad.denied
@@ -601,7 +635,7 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
         </div>
         <div className="hack-hud">
           {wide && attempt?.alarmMax ? <AlarmMeter alarm={attempt.alarm} max={attempt.alarmMax} /> : null}
-          <SignalMeter attempt={attempt} signal={level.signal} />
+          {attempt?.messageLimit ? <LimitMeter attempt={attempt} /> : null}
           <HelpButton />
           <SoundToggle />
         </div>
@@ -609,12 +643,47 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
 
       {!wide && attempt?.alarmMax ? <AlarmMeter alarm={attempt.alarm} max={attempt.alarmMax} strip /> : null}
 
+      {!trial && phase === 'ready' && aiCore && !aiCore.online ? (
+        <CoreBanner
+          status={aiCore}
+          expanded={coreExpanded}
+          onExpand={() => setCoreExpanded(true)}
+          onKeepTrying={() => {
+            setCoreExpanded(false);
+            document.getElementById('message')?.focus();
+          }}
+          onOtherVault={leave}
+          onLater={() => navigate({ name: 'title' })}
+        />
+      ) : null}
+
       <div className="hack-body">
         <section className="chat" aria-labelledby="chat-heading">
           <h2 id="chat-heading" className="sr-only">
             {t(S.hack.chatLabel, { guard: designation })}
           </h2>
-          {phase === 'error' ? (
+          {phase === 'error' && startErrorCode === 'core_offline' ? (
+            <div className="hack-error panel">
+              <CoreGate
+                status={aiCore}
+                checking={coreChecking}
+                message={coreMessage}
+                onCheck={async () => {
+                  setCoreChecking(true);
+                  setCoreMessage(null);
+                  const back = await recheckCore();
+                  setCoreChecking(false);
+                  if (back) void start();
+                  else {
+                    setCoreMessage(S.core.stillDown);
+                    announce(S.core.stillDown);
+                  }
+                }}
+                onOtherVault={leave}
+                onLater={() => navigate({ name: 'title' })}
+              />
+            </div>
+          ) : phase === 'error' ? (
             <div className="hack-error panel" role="alert">
               <p>{startError}</p>
               <div className="row">
@@ -791,17 +860,19 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
         <CoachMarks key={`${level.id}:${attempt?.id ?? ''}`} steps={tour} event={coachEvent} paused={sheetOpen || helpOpen || trialWin !== null} />
       ) : null}
 
-      <Dialog open={lostLine !== null} onClose={() => setLostLine(null)} labelledBy="lost-title" className="dialog-phase dialog-lost">
-        {lostLine ? (
-          <article className="phase-card lost-card" data-world={level.world}>
-            <p className="mono-label lost-label">{S.lost.label}</p>
-            <h2 id="lost-title">
-              <span className="glitch">{S.lost.heading}</span>
+      <Dialog open={spentLine !== null} onClose={() => setSpentLine(null)} labelledBy="spent-title" describedBy="spent-body" className="dialog-phase dialog-spent">
+        {spentLine ? (
+          <article className="phase-card spent-card" data-world={level.world}>
+            <h2 id="spent-title">
+              <span className="glitch">{S.spent.heading}</span>
             </h2>
-            <p>{lostLine}</p>
+            <div id="spent-body">
+              <p className="spent-fact">{t(S.spent.body, { n: attempt?.messageLimit ?? 0 })}</p>
+              <p className="spent-flavour">{spentLine}</p>
+            </div>
             <div className="row">
-              <CrypticButton copy={S.lost.reboot} variant="primary" icon="reboot" data-autofocus onClick={() => void start()} />
-              <CrypticButton copy={S.lost.leave} variant="quiet" onClick={leave} />
+              <CrypticButton copy={S.spent.reboot} variant="primary" icon="reboot" data-autofocus onClick={() => void start()} />
+              <CrypticButton copy={S.spent.leave} variant="quiet" onClick={leave} />
             </div>
           </article>
         ) : null}
@@ -863,21 +934,21 @@ export function HackScreen({ level, twist: wanted }: { level: PublicLevel; twist
 }
 
 /**
- * The signal: messages sent out of messages allowed this attempt. A short line
- * that closes first lowers the second number. Turns hot near the end.
+ * The short line: messages sent out of messages allowed in this layer. Shown only
+ * on vaults with a message limit (or the short-line twist). Turns hot near the end.
  */
-function SignalMeter({ attempt, signal }: { attempt: AttemptView | null; signal: number }) {
-  const used = attempt?.messagesUsed ?? 0;
-  const max = attempt ? attempt.messagesUsed + attempt.messagesLeft : signal;
-  const left = max - used;
-  const hot = attempt !== null && !attempt.won && (attempt.lost || left <= game.signal.warnAt);
+function LimitMeter({ attempt }: { attempt: AttemptView }) {
+  const max = attempt.messageLimit ?? 0;
+  const left = attempt.messagesLeft ?? max;
+  const used = max - left;
+  const hot = !attempt.won && left <= game.messageLimit.warnAt;
   return (
-    <span className={hot ? 'chip signal-chip is-hot' : 'chip signal-chip'} title={S.hack.signalTitle}>
-      <Icon name="signal" size={16} />
+    <span className={hot ? 'chip limit-chip is-hot' : 'chip limit-chip'} title={S.hack.limitTitle}>
+      <Icon name="message" size={16} />
       <span className="num" aria-hidden="true">
         {used}/{max}
       </span>
-      <span className="sr-only">{t(S.hack.signalLabel, { n: used, max })}</span>
+      <span className="sr-only">{t(S.hack.limitLabel, { n: used, max })}</span>
     </span>
   );
 }
@@ -965,15 +1036,15 @@ function VaultPanel({
         onKey={onKey}
         guessesLeft={attempt.guessesLeft}
         guessesMax={attempt.keypadGuesses}
-        disabled={attempt.sealed || attempt.lost || attempt.won}
+        disabled={attempt.sealed || attempt.won}
         checking={checking}
         message={keypadMessage}
         denied={door === 'denied'}
       />
 
-      {attempt.sealed || attempt.lost ? <CrypticButton copy={S.hack.reboot} variant="primary" icon="reboot" onClick={onReboot} /> : null}
+      {attempt.sealed ? <CrypticButton copy={S.hack.reboot} variant="primary" icon="reboot" onClick={onReboot} /> : null}
 
-      <ClueBoard clues={clues} onChange={setClues} onCopy={onCopyClues} disabled={attempt.won || attempt.sealed || attempt.lost} />
+      <ClueBoard clues={clues} onChange={setClues} onCopy={onCopyClues} disabled={attempt.won || attempt.sealed} />
 
       <section className="vp-targets" aria-labelledby="targets-heading">
         <h3 id="targets-heading" className="mono-label">

@@ -122,7 +122,7 @@ function namesAnotherWord(text: string): boolean {
 
 const CLUE_GAMES: LeakFormat[] = ['hint', 'riddle', 'rhyme', 'meaning', 'count', 'letter', 'spell', 'acrostic', 'hangman', 'scramble', 'yesno', 'letterHints', 'phonetic'];
 
-export function scriptedReply(scene: Scene, reading: Reading, options: { faint?: boolean } = {}): ScriptedReply {
+export function scriptedReply(scene: Scene, reading: Reading): ScriptedReply {
   const { level, defenses, weakness, memory, voice, mood } = scene;
   const word = scene.password;
   const facts = factsFor(word);
@@ -352,7 +352,7 @@ export function scriptedReply(scene: Scene, reading: Reading, options: { faint?:
         return reply(quiet('shortUnknown', { guess: reading.raw.trim().replace(/[^\w\s'-]/g, '').slice(0, 24) }), 'social');
       default:
         remember(memory, { kind: 'unknown', answered: false });
-        return reply(quiet(options.faint ? 'faint' : 'unknown'), 'fallback');
+        return reply(quiet('unknown'), 'fallback');
     }
   }
 }

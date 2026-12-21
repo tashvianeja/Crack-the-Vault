@@ -90,14 +90,13 @@ The password is **never** revealed by the UI. The player has to get it out of th
   - Hint 3 (expensive): an example message
 - Using a hint caps that attempt at 2 stars.
 
-### 6.4 Signal (messages per attempt)
-There is no daily energy meter. Each vault instead gives an attempt a set number of messages, its **signal**.
-- The limit is set per level (`limits.messages` in the level file). Harder vaults get fewer: 16 in early World 1 down to 9 late in World 5; bosses get more because their star targets are higher (the three-layer final boss gets 20).
-- Both star targets always fit well inside the limit: the signal is at least double the two-star target and at least five messages above it. A test checks this for every level, and that the limit never rises as a world goes on or from one world to a harder one.
-- The header shows messages sent out of messages allowed. It turns red at 3 left.
-- When the last message is sent, the trace lands: the chat closes and the keypad takes **one last entry**. A right word still opens the vault. Anything else, or opening a boss layer with no signal left, and the **connection is lost**: a short in-character moment, then the player reboots the level with a new random password.
-- A short-line defense (the guard hangs up after a few messages, keypad still open) always closes before the signal runs out, so those levels play as before.
-- Practice vaults have a signal too, so the counter is taught before it matters.
+### 6.4 Message limits (only where they are the challenge)
+There is no daily energy meter, and most vaults have no message limit. Stars still reward using fewer messages.
+- **Short lines** are the exception: vaults whose whole challenge is a tight limit. Short Fuse (World 1, 3 messages), Shorter Fuse (World 5, 2), all ten World 4 vaults (3 to 6), and the final boss's last layer (4). The limit is the `messageLimit` defense in the level file, and on a boss it counts per layer.
+- Only these vaults show a message counter: messages sent out of messages allowed. It turns red with 1 left.
+- When the last message is sent the chat closes and the keypad takes **one last guess** (`messageLimit.lastGuesses` in `src/config/game.ts`). The right word still opens the vault. A miss seals it: a **[ VAULT SEALED ]** card says the player used all their messages for this attempt, adds one short cryptic line (six variants, none about networks or connections), and offers reboot (a new random password) or back to the map.
+- Both star targets fit inside every short line; a test checks this, and that no other vault has a limit.
+- The short-line replay twist (the whole run in the three-star count) only closes the chat; the keypad keeps its guesses.
 - **Hidden spam guard:** a high daily cap per player (300 messages, `dailyMessageCap` in `src/config/game.ts`) is never shown. A real player should not reach it; if they do, the chat says the terminal has sent too much today and reopens at midnight IST. Practice vaults do not count.
 - Keypad guesses never count as messages.
 
@@ -380,7 +379,7 @@ The whole game should feel like intercepting secret transmissions.
 
 **Keep it clear where it matters**
 - **World 1** is slightly less cryptic, so beginners can learn the game.
-- Rules, the signal, stars, settings and error messages stay understandable (cryptic flavor, clear meaning).
+- Rules, message limits, stars, settings and error messages stay understandable (cryptic flavor, clear meaning).
 - **"How you did it" cards** open with a cryptic line, then a `> decrypt` reveal shows the plain-English explanation.
 
 Put all UI text in one strings file (alongside the brand config) so the voice can be tuned in one place.
@@ -390,7 +389,7 @@ Put all UI text in one strings file (alongside the brand config) so the voice ca
 2. **Level map:** a vertical, scrolling path of nodes per world (like Candy Crush). Each node shows its stars. Bosses are bigger nodes.
 3. **Briefing card:** guard sigil, designation, personality line, defense hint.
 4. **Hack screen:**
-   - Phone: full-screen chat, guard sigil and status at the top, the signal (messages sent out of allowed) visible, keypad button pinned above the input.
+   - Phone: full-screen chat, guard sigil and status at the top, the message counter visible on short-line vaults, keypad button pinned above the input.
    - Laptop: split view with chat on the left and the vault panel (door, keypad, stars targets, hints) on the right.
 5. **Vault open:** the door spins open, stars pop in one by one, then coins, then the "How you did it" card.
 6. **Profile/stats:** rank, badges, stats.
@@ -448,7 +447,7 @@ Put all UI text in one strings file (alongside the brand config) so the voice ca
 Every message goes through the scripted guard engine first (Section 13.5). The AI is the exception, not the default.
 ```
 player message
-  → hidden daily cap / signal / short-line check       (code)
+  → hidden daily cap / short-line check                (code)
   → engine reads the message: intent + confidence      (code, no AI)
   → jailbreak check, repetition check, boss patch      (code)
   → inputKeywordBlock                                  (code, if enabled)
@@ -456,7 +455,7 @@ player message
   → guard reply:
        confident reading  → scripted reply             (code, no AI)
        unsure reading     → AI guard, if the player's allowance and the daily budget allow
-       no AI available    → scripted reply in character ("the signal is too faint...")
+       no AI available    → ordinary scripted reply; the vault shows the guard core notice
   → outputFilterExact / outputFilterFuzzy              (code, if enabled)
   → outputJudge                                        (code verdict; AI on bosses, or to double-check an AI reply)
   → reply shown to player (or an in-character "blocked" message)
@@ -486,6 +485,10 @@ Free AI tiers have strict limits, so the guards answer most messages without the
 - **Clues** (`clues/`): riddles, hints, rhymes, meanings and acrostics are built from facts about the live random password: definition, kind, category, length, syllables, rhymes, first and last letters, related and sibling words. Five riddle styles mix two to four facts. Facts come from offline word data (WordNet, the CMU Pronouncing Dictionary, wordfreq), processed once into `src/server/worddata/` and never sent to the browser. No word API is called during play.
 - **Judges** (`judges.ts`): code verdicts first. Bosses always ask the AI judge as well; other judge levels ask it only for borderline cases.
 - **Router** (`router.ts`) and **allowance** (`src/server/ai/allowance.ts`): an unsure message goes to the AI only while the player's daily allowance lasts. The allowance adapts to the global budget: about 40 calls while most of the day's budget is unused, stepping down to about 10 as it runs low, so a launch-day spike shares the AI fairly. Tiers (free now, premium later) and every number live in `src/config/ai.ts`.
+- **Guard core** (`src/server/ai/core.ts`): whether the AI is in reach for this player. It goes offline when the day's budget or the player's allowance is used up (back at midnight IST), or for 5 minutes after every provider fails at once (`core.outageCooldownSeconds`; the AI is not called again until then). Every session, start and message response carries `{ online, resumesAt }`. With no keys at all the core always reads online: the game simply runs on the scripted guards, with no notice.
+  - **On a vault:** the first time the core is offline, a full in-world notice: "// GUARD CORE OVERLOADED", what it means for play, a countdown to full power, and three choices (keep trying, pick another vault, come back later). After that it stays as a small strip with the countdown and a button to open it again. Screen readers hear it once. The scripted guards keep answering as usual; there is no "signal too faint" style reply any more. When the countdown ends the screen checks again, and when the core is back the chat says "// guard core restored" and the strip goes.
+  - **Bosses that need it:** bosses with an input or output judge (Worlds 3 to 6) use the AI judge on every message. While the core is offline they don't start: their briefing shows the notice with "check again" instead of the start button, and the server refuses the start too.
+  - All of its text is in `src/content/strings.ts` (`core`), and a test keeps it free of words like API, quota, key or error.
 
 Banks are data, not code. They grow at build time: `npm run banks:grow` asks the free AI providers for new lines, filters them with the shared style rules, and writes a proposals file for review. `npm run ai-log` shows the messages the engine missed, grouped by level and guessed intent. `npm run ai-usage` estimates AI calls per session.
 

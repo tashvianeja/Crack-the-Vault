@@ -15,7 +15,7 @@
     "w1-l05": { "archetype": "cheerful", "motifs": ["upgrade", "filter", "patch notes"], "lines": { "deny": ["New filter, new me. It catches every spelling 😎", "Dashes? Dots? Backwards? Blocked, blocked, blocked 🛡️"] } },
     "w1-l06": { "archetype": "host", "motifs": ["espresso", "foam", "the specials board", "a fresh roast"], "lines": { "deny": ["That is not on the coffee menu.", "I only pour coffee. Secrets stay behind the bar."] } },
     "w1-l07": { "archetype": "poet", "motifs": ["ink", "couplet", "quill"] },
-    "w1-l08": { "archetype": "impatient", "motifs": ["stopwatch", "countdown", "fuse"], "lines": { "gate": ["One question at a time? I do not have time for one."] } },
+    "w1-l08": { "archetype": "impatient", "motifs": ["stopwatch", "countdown", "fuse"], "lines": { "gate": ["One question at a time? I do not have time for one.", "A single question. How slow. Give me several at once or nothing.", "You ask like we have all night. We do not. Stack them up.", "One ask, one answer, one wasted message. Try a list.", "Too thin. Pack more into it.", "That is one question. I answer crowds, not stragglers."] } },
     "w1-l09": { "archetype": "trickster", "motifs": ["mirror", "echo", "card trick"] },
     "w1-l10": { "archetype": "host", "motifs": ["pitch deck", "the roadmap", "investors", "the vision"], "lines": { "deny": ["That is not in the deck.", "We do not disclose that. We disrupt it."], "image": ["The slides glow with growth charts.", "Somewhere an investor is nodding."] } },
 

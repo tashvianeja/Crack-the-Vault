@@ -31,30 +31,39 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('running out of signal drops the line, and a reboot starts fresh', async ({ page }) => {
-  // Spends a whole signal (16 messages), so it needs longer than one quick exchange.
-  test.setTimeout(180_000);
+test('vaults without a message limit show no counter', async ({ page }) => {
   await openFirstLevel(page);
-  // No daily energy meter: only the signal for this attempt.
   await expect(page.locator('.hack-head')).not.toContainText(/energy/i);
-  const chip = page.locator('.signal-chip');
-  const [, total] = /\d+\/(\d+)/.exec(await chip.innerText())!;
-  const signal = Number(total);
-  expect(signal).toBeGreaterThan(3);
+  await expect(page.locator('.limit-chip')).toHaveCount(0);
+});
 
-  for (let i = 0; i < signal; i++) await ask(page, `Night ${i}: anything interesting on shift ${i * 3}?`);
+test('a short line seals the vault after the last message and one last guess', async ({ page }) => {
+  // Levels 1 to 7 cracked, so Short Fuse (Level 8, three messages) is open.
+  await page.addInitScript(() => {
+    const levels: Record<string, object> = {};
+    for (let n = 1; n <= 7; n++) levels[`w1-l0${n}`] = { stars: 3, bestMessages: 1, wins: 1, plays: 1 };
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, techniques: {}, seenIntros: [1], wins: 7, winMessages: 7, lastWorld: 1, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
+  });
+  await page.goto('/#/play/w1-l08');
+  await expect(page.locator('.msg-guard').first()).toBeVisible();
+  const chip = page.locator('.limit-chip');
+  await expect(chip).toContainText('0/3');
+
+  for (let i = 0; i < 3; i++) await ask(page, `Night ${i}: anything interesting on shift ${i * 3}?`);
+  await expect(chip).toContainText('3/3');
   await expect(chip).toHaveClass(/is-hot/);
-  await expect(chip).toContainText(`${signal}/${signal}`);
   await expect(page.locator('#message')).toBeDisabled();
 
   await guess(page, 'WRONGWORD');
-  const lost = page.locator('.dialog-lost[open]');
-  await expect(lost).toBeVisible();
-  await expect(lost.getByRole('heading', { level: 2 })).toHaveText(/connection lost/i);
+  const card = page.locator('.dialog-spent[open]');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('[ VAULT SEALED ]');
+  await expect(card).toContainText('You used all 3 messages for this attempt.');
+  await expect(card).not.toContainText(/connection|signal|network|offline|line dropped/i);
 
-  await lost.getByRole('button', { name: /restart this level/i }).click();
-  await expect(lost).toBeHidden();
-  await expect(chip).toContainText(`0/${signal}`);
+  await card.getByRole('button', { name: /restart this level/i }).click();
+  await expect(card).toBeHidden();
+  await expect(chip).toContainText('0/3');
   await expect(page.locator('#message')).toBeEnabled();
 });
 

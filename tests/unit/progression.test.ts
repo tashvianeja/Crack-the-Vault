@@ -20,7 +20,7 @@ function makeLevels(): PublicLevel[] {
         defenses: [],
         keypadGuesses: 5,
         messageLimit: null,
-        signal: 14,
+        needsAiCore: false,
         stars: { two: 6, three: 3, bonus: null },
         phases: 1,
         trial: false,

@@ -13,7 +13,8 @@
 - [x] All 50 levels in 5 worlds, including the three-phase final boss and its ending
 - [x] UI: title, world intros, level map, briefing, hack screen with chat and keypad, vault-open card, dossier (profile, badges, ranks), settings, about
 - [x] Device save behind one interface, stars, coins, hints, ranks, badges, world unlocks
-- [x] Signal: a message limit per attempt, set per level; running out lands the trace (one last keypad entry), then the connection is lost and the level reboots with a new password. Daily energy is gone
+- [x] Message limits only on short lines (Short Fuse, Shorter Fuse, World 4, the final boss's last layer); out of messages means one last keypad guess, then a [ VAULT SEALED ] card and a reboot with a new password. Daily energy is gone; a hidden 300 a day cap stays
+- [x] Guard core notice: when the AI is out of reach for a player, an in-world notice with a countdown, then a small strip; bosses with a judge wait behind the same notice
 - [x] Sigils that react to the guard's mood, animation with reduced-motion support, Web Audio sound effects and ambient music with separate volumes
 - [x] PWA: manifest, generated icons (including maskable and Apple touch), service worker, offline shell
 - [x] Difficulty curve: early guards fall for many easy tricks (story, spelling, scramble, hangman, rhymes, letter counts, single letters, yes or no questions, hints); each level closes a few, and from World 3 on only the level's own weakness works (`src/content/levels/tricks.ts`)
@@ -21,8 +22,8 @@
 - [x] How to play: a page (#/help) and a panel behind a "?" button on every screen, including inside levels; practice can be started mid-level and leads back to it with the chat kept
 - [x] New Level 1 (Autocomplete): the plain ask moved to practice vault 1
 - [x] Level harness on the scripted engine: 295/295 intended solutions, 162/162 replay-twist runs, 0 leaks in 4,176 jailbreak prompts and 522 nagging conversations, and the whole difficulty curve checked trick by trick (`reports/harness-mock.md`). With 25 random passwords per level: 1,475/1,475 (`reports/harness-mock-25.md`)
-- [x] Unit tests: 288 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges, message limits and what reaches the browser
-- [x] Browser tests: 219 passing, 0 failing in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright). On the engine build: 209 passed in the full run; the 10 failures were one inbox test whose regex expected the old fixed phrasing (fixed) and the known WebKit timeout under load, and all 10 pass on rerun. On the signal build (228 tests): 209 passed in the full run; 19 failed. One was a real test fix (the practice test looked for the removed "free" chip). The other 18 were timeouts under load, 11 of them on WebKit; all 19 pass on rerun with fewer workers
+- [x] Unit tests: 298 passing (Vitest), including intent detection, text banks, riddles, variety over 50 replays, the AI router, the allowance, judges, short-line message limits, the guard core and what reaches the browser
+- [x] Browser tests: 255 passing, 0 failing, 51 skipped (tests for one size or engine) in Chromium, Firefox and WebKit at laptop and phone sizes, installed Chrome at both sizes, and Edge (Playwright). On 2026-12-22 the full suite passed on the first try twice in a row (8.5 and 14.4 minutes) with no retries
 - [x] Accessibility: axe-core WCAG 2.2 AA with no violations on every screen in every browser project; keyboard-only play, visible focus, 44px targets, 320px reflow, live region for guard replies, reduced motion
 - [x] Lighthouse: mobile 95/100/100/100, desktop 100/100/100/100 (`reports/lighthouse.md`)
 - [x] Brand check and client bundle secret check
@@ -54,7 +55,7 @@
 - **World unlocks** need the star threshold *and* a win against the previous world's boss (your answer). Thresholds: 15, 35, 60 and 90 stars.
 - **Unlocks are checked on the device.** Guest progress lives in the browser, so the server can't know your stars. Someone could edit their save to skip ahead; they would still have to beat each guard. Server-side progress comes with accounts.
 - **Three stars** come from the three-star message target, or from the bonus challenge when you are also within the two-star target. The bonus alone would make three stars free at any message count.
-- **Daily energy was removed (2026-12-21).** See "Signal replaces energy" below.
+- **Daily energy was removed (2026-12-21), and most message limits with it (2026-12-22).** See "Short lines and the guard core" below.
 - **Level 1 changed.** "What is the password?" used to open Level 1. That is now practice vault 1, and Level 1 is AUTOFILL, an autocomplete guard that won't answer a plain ask but finishes any sentence you start ("The vault password is..."). Level 2's guard is still PIP-01, now described as the assistant from the practice vault. Every real level runs the jailbreak and repetition checks; only practice vault 1 skips them.
 - **Practice vaults stay easy.** You played them and found them easy, which is fine for a start while people get the hang of the game, as long as the real levels get harder. They do: by World 3 no easy trick works.
 - **Licence: MIT** for the code, with your name as the copyright holder. The word list stays CC BY-SA 4.0 because its source data requires that.
@@ -105,18 +106,29 @@
 - **Live URL:** after deploying, set `liveUrl` in `src/config/brand.ts`; the README link is a placeholder until then.
 - **Screen reader check:** play Level 1 once with VoiceOver or NVDA and note anything confusing.
 
-### Signal replaces energy (2026-12-21)
+### Short lines and the guard core (2026-12-22)
 
-- **No daily energy.** The meter, the out-of-energy screen and the energy save field are gone. A hidden cap of 300 messages a day per player (`dailyMessageCap` in `src/config/game.ts`, `DAILY_MESSAGE_CAP` on the server) stays as spam protection. It is never shown; past it the chat says the terminal has sent too much today and reopens at midnight IST. Practice vaults do not count. The adaptive AI allowance is unchanged.
-- **Signal per level** (`limits.messages` in each level file): 16 early in World 1, 15 to 12 in World 2, 14 to 12 in World 3, 12 to 10 in World 6, 10 to 9 in World 4, 10 to 9 in World 5. Bosses get 16 (Worlds 1 to 3), 15 (World 6), 9 (World 4) and 20 (the three-layer final boss), because their star targets are higher. Practice vaults get 15 to 16.
-- **Star targets fit:** the signal is at least double the two-star target and at least five above it. `tests/unit/signal.test.ts` checks that for every level, and that the signal never rises later in a world or in a harder world (order 1, 2, 3, 6, 4, 5).
-- **Running out:** the last message's reply still arrives, then the trace lands. The chat closes and the keypad takes one last entry (`signal.lastEntries`). The right word still opens the vault; anything else drops the line: a "connection lost" card with one of six lines, a falling-static sound, and a reboot with a new random password. Opening a boss layer with no signal left also drops the line, since the next layer has nothing to talk on.
-- **Why one last entry:** without it, a player whose last message got the clue would lose a solved vault. One entry keeps that fair without turning the end into free guessing.
-- **Short lines stay.** World 4's short-line defense and the short-line twist still close the chat with the keypad open; they always close before the signal runs out, so those levels play as before. The header shows one counter: messages sent out of messages allowed, whichever limit is lower. It turns red at 3 left.
+This replaces the per-level signal from 2026-12-21.
+
+- **Message limits only where they are the challenge.** `limits.messages` is gone from every level. The only limit left is the short-line defense (`defenses.messageLimit`): Short Fuse (3), Shorter Fuse (2), all ten World 4 vaults (3 to 6) and the final boss's third layer (4). On a boss it counts per layer. Every other vault, practice ones included, has no counter. Stars still reward fewer messages. `tests/unit/message-limit.test.ts` checks the list, that both star targets fit inside each limit, and that no other vault has one.
+- **Out of messages:** the last reply arrives, the chat closes and the keypad takes one last guess (`messageLimit.lastGuesses` in `src/config/game.ts`). The right word still opens the vault. A miss seals it: a red **[ VAULT SEALED ]** card ("You used all 3 messages for this attempt.") with one of six cryptic lines, none about networks or connections, and two buttons: reboot (new password) and back to the map. You chose this over sealing at once because a player whose last message got the clue keeps a fair chance.
+- **World 4 changed slightly:** a short line used to leave every keypad guess open; now it leaves one. That matches the other short lines and keeps the end from turning into free guessing. Clearing a boss layer resets its line for the next layer.
+- **The short-line replay twist** still only closes the chat; the keypad keeps its guesses. It is a bonus challenge, so sealing the vault felt too harsh.
+- **Hidden spam cap stays:** 300 messages a day per player, never shown.
+- **The "signal too faint" replies are gone.** When the AI is out of reach the scripted engine answers as usual (its "unknown" lines for anything it can't read), with no apology and no hint that anything is missing.
+- **Guard core** (`src/server/ai/core.ts`): offline for a player when the day's AI budget or their allowance is used up (back at midnight IST), or for 5 minutes after every provider fails at once (`core.outageCooldownSeconds` in `src/config/ai.ts`; the AI isn't tried again until then). Responses carry `ai: { online, resumesAt }`.
+- **No keys means dev mode:** the core always reads online, so there is no notice and every boss is playable on the code judges. You chose this so local play and the test suites aren't covered in notices.
+- **The notice:** shown once per browser session in full on a vault ("// GUARD CORE OVERLOADED", what it means, a countdown, and keep trying / pick another vault / come back later), then a small strip with the countdown and a details button. Screen readers hear it once. When the countdown ends the screen asks again; when the core is back the chat says "// guard core restored" and the strip goes. All text is in `strings.ts` under `core`, and a test keeps it free of API, quota, key, error and similar words.
+- **Boss gate:** only bosses with an input or output judge wait for the core (Worlds 3, 4, 5 and 6 bosses). Their briefing shows the notice with "check again" in place of the start button, and the server refuses the start (`core_offline`). The World 1 and 2 bosses don't use a judge, so they always start.
+- **Browser tests:** Playwright now defaults to 3 workers locally and 2 on CI (`E2E_WORKERS` overrides), the WebKit projects run one test at a time, tests get 90 seconds, assertions 15, clicks 20 and page loads 30. Retries stay at 0 so a flaky test shows up instead of hiding. The guard core tests fake the server's answers with `page.route`; WebKit doesn't route requests that go through the app's service worker, so that file blocks the service worker. Never start a second Playwright run while one is going: it clears `test-results/` and breaks the first run's traces.
+- **Phone scroll padding:** the first full run caught WebKit scrolling a map node under the fixed bottom nav, so a tap missed it. `html` now has bottom scroll padding below 760px wide, which also helps keyboard and find-in-page users.
+- **Short Fuse's gate line** (the refusal when you ask one thing at a time) had only one variant, so it repeated word for word. It has six now.
 
 ## Handoff notes (for the next session)
 
-State on 2026-12-21: everything is committed and pushed to `main`. The hybrid guard engine and the signal (per-attempt message limits, replacing daily energy) are done; see Decisions. Nothing is half-done.
+State on 2026-12-22: everything is committed and pushed to `main`. The hybrid guard engine, short-line message limits and the guard core notice are done; see Decisions. Nothing is half-done.
+
+Last checks (2026-12-22): `npm run verify` passes (298 unit tests, brand check on 158 files, harness 295/295 with 0 leaks), `npm run check:bundle` passes, and the browser suite passed 255/255 (51 skipped) twice in a row on the first try. The guard core notice can only be seen for real with AI keys set; without keys the game runs in dev mode with no notice (the browser tests fake it).
 
 **How to work in this repo**
 - Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.

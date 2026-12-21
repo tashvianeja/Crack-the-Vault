@@ -126,12 +126,8 @@ export interface LevelConfig {
     excludeRelatedTo?: string[];
   };
   defenses: Defenses;
-  /**
-   * keypadGuesses: wrong guesses before the vault seals.
-   * messages: the signal, messages per attempt before the trace lands and the line
-   * drops. Harder vaults get fewer; both star targets must fit well inside it.
-   */
-  limits: { keypadGuesses: number; messages: number };
+  /** Wrong keypad guesses before the vault seals. Message limits are a defense (defenses.messageLimit). */
+  limits: { keypadGuesses: number };
   stars: { twoStarMessages: number; threeStarMessages: number; bonusChallenge?: BonusChallenge | null };
   hints: [string, string, string];
   howYouDidIt: HowYouDidIt;
