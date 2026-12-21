@@ -50,3 +50,5 @@ CLAUDE.md
 reports/sweep/
 reports/e2e-results.json
 reports/lighthouse/
+.data/
+__pycache__/
