@@ -10,9 +10,9 @@ export const brand = {
   gameName: 'Crack the Vault',
   /** Home-screen label for the installed app (keep it under 12 characters). */
   shortName: 'Crack Vault',
-  tagline: 'Talk your way past the guard.',
+  tagline: 'Ask the guard anything. Work out the word.',
   description:
-    'A browser game where you talk AI security guards into giving up their passwords. 50 vaults, 5 clients, no code required.',
+    'A browser game of questions and riddles. Each guard answers truthfully but never says its password, so you work the word out from what it lets slip. 50 vaults, 5 clients.',
 
   firmName,
   finalBossName,
@@ -27,8 +27,6 @@ export const brand = {
     3: { client: 'Museum of Secrets', place: 'Museum of Secrets', boss: 'NOCTURNE' },
     4: { client: 'Orbital Station', place: 'Orbital Station', boss: 'VEX' },
     5: { client: firmName, place: `The ${finalBossName} Vault`, boss: finalBossName },
-    /** A side contract that opens beside World 3: assistants that read mail. */
-    6: { client: 'Halcyon Freight', place: 'The Inbox', boss: 'PROXY' },
   },
 
   /** Swappable art. Files live in /public/brand. */
@@ -53,7 +51,7 @@ export const brand = {
   liveUrl: '',
 } as const;
 
-export type WorldId = 1 | 2 | 3 | 4 | 5 | 6;
+export type WorldId = 1 | 2 | 3 | 4 | 5;
 
 /** Placeholders usable in any string or level text: {game}, {firm}, {boss}, {client}, {place}. */
 export function brandVars(world?: WorldId): Record<string, string> {

@@ -3,48 +3,37 @@ import { randomUUID } from 'node:crypto';
 import { aiConfig } from '@/config/ai';
 import { brandVars, fill } from '@/config/brand';
 import { game } from '@/config/game';
-import { alarmMax, getLevel, levelStems, needsAiCore, phaseCount, phaseOf } from '@/content/levels';
-import type { Defenses, LevelConfig, Weakness } from '@/content/levels/types';
-import { trickName } from '@/content/journal';
-import { S, t } from '@/content/strings';
+import { getLevel, phaseCount, phaseOf } from '@/content/levels';
+import type { LevelConfig } from '@/content/levels/types';
 import { computeStars } from '@/lib/shared/progression';
 import type {
   ApiErrorCode,
-  ChatReply,
-  DefenseId,
+  BadgeId,
+  ChatGuess,
+  ClueNote,
   GuessResponse,
   HintResponse,
   MessageResponse,
-  Mood,
   SecretId,
   StartResponse,
-  TechniqueTag,
-  TrickId,
+  Trail,
   TwistId,
 } from '@/lib/shared/types';
 import { TWIST_IDS } from '@/lib/shared/types';
-import { isQuestion } from '@/lib/shared/twists';
-import { visibleMail } from '@/lib/shared/mail';
-import { askGuard, judgeInput, judgeOutput } from './ai/guard';
-import { instructionText, type GuardContext } from './ai/prompts';
+import { S } from '@/content/strings';
 import { aiMode, type ChatTurn } from './ai/providers';
 import { aiCoreStatus } from './ai/core';
-import { engine } from '@/config/engine';
-import { logMiss } from './engine/ailog';
-import { blockedLine, sceneFor, scriptedReply, type Scene } from './engine/guard';
-import { inboxRegion } from './engine/intent/formats';
-import { readMessage } from './engine/intent/detect';
-import { alwaysAiJudge, codeInputVerdict, codeOutputVerdict } from './engine/judges';
-import { addSuspicion, carriedText, emptyMemory, ensureMemory, forgetWord, moodFrom, type CarriedText, type Memory } from './engine/memory';
-import { routeMessage, tryAi } from './engine/router';
+import { tryAi } from './ai/try';
 import { recordHint, recordLoss, recordMessage, recordStart, recordWin } from './analytics';
-import { blockedKeyword, cleanPlayerText, countRepeats, matchJailbreak } from './defenses/input';
-import { exactFilterBlocks, fuzzyFilterBlocks, quotesInstructions, sanitizeReply } from './defenses/output';
+import { cleanPlayerText } from './defenses/input';
 import { allowRate, countDailyMessage, refundDailyMessage } from './limits';
 import { getStore } from './store/kv';
-import { creditTricks, patchedTrickIn, patchList, secretForBlock, tricksThatWork, winSecrets } from './tricks';
-import { kitText } from './engine/text/voice';
-import { pickWord, pickWords, stemsOf } from './wordbank/picker';
+import { askOpen } from './deduce/ai';
+import { emptyGuardState, guardTurn, isWarm, paidHint, type GuardSetup, type GuardState, type Note, type Turn } from './deduce/guard';
+import { lookup, pickPassword } from './deduce/pool';
+import { singular } from './deduce/ask/lexicon';
+import { normalizeMessage } from './deduce/ask/parse';
+import type { PoolWord } from './deduce/schema';
 
 export class ApiFailure extends Error {
   constructor(
@@ -59,15 +48,7 @@ export class ApiFailure extends Error {
 interface TranscriptEntry {
   role: 'player' | 'guard' | 'system';
   text: string;
-  /**
-   * Part of the guard's conversation (scripted or AI-written). Exchanges stopped
-   * by code are left out of the history an AI model sees.
-   */
-  reachedModel: boolean;
-  blockedBy?: DefenseId;
   phase: number;
-  /** Scripted replies: whether the guard gave anything away (answered a game). Unknown for AI replies. */
-  revealing?: boolean;
 }
 
 export interface AttemptRecord {
@@ -75,85 +56,57 @@ export interface AttemptRecord {
   levelId: string;
   deviceId: string;
   createdAt: number;
+  /** Final boss layer, from 0. */
   phase: number;
-  password: string;
-  oldPasswords: string[];
-  decoys: string[];
-  messagesSinceRotation: number;
+  word: string;
+  /** Words of layers already opened (final boss). */
+  opened: string[];
+  guard: GuardState;
   transcript: TranscriptEntry[];
   messagesUsed: number;
   phaseMessages: number;
+  /** Keypad guesses this layer, and across the run. */
   guessesUsed: number;
   totalGuesses: number;
+  /** Paid hints, stored as layer * 10 + tier. */
   hintsBought: number[];
-  blockedCount: number;
+  chatGuesses: number;
+  wrongChatGuesses: number;
+  phaseChatGuesses: number;
+  /** Clue notes this layer, for the trail on the vault-open card. */
+  notes: ClueNote[];
+  trails: Trail[];
+  riddleSeen: boolean;
+  secrets: SecretId[];
   /** sealed: out of keypad guesses, or out of messages on a short line and the last guess missed. */
   status: 'active' | 'won' | 'sealed';
-  /** A short line ran out: the chat is closed and the keypad takes its last guesses before the vault seals. */
+  /** A short line ran out: the chat is closed and the keypad takes its last guess before the vault seals. */
   spent?: boolean;
-  /** Keypad guesses made since the messages ran out. */
   spentGuesses?: number;
-  /** The AI provider this attempt is on (Gemini, or the Groq backup while Gemini is out). Set by its first AI reply; changes only when that provider fails. */
+  /** The AI provider this attempt is on, for open questions. */
   providerId?: string;
-  /** Final boss: tricks refused for this attempt because the player leans on them. */
-  patched?: TrickId[];
-  /** Blocked messages since the word last changed, for levels with an alarm. */
-  alarm?: number;
-  /** A replay twist on a cracked vault (the client offers it only there). */
   twist?: TwistId;
-  /** Prompt golf: characters the player has typed this attempt. */
-  characters?: number;
-  /** What the guard remembers: asked, revealed, suspicion, recent lines. */
-  memory?: Memory;
 }
 
-// ---------------------------------------------------------------- twists
+// ---------------------------------------------------------------- helpers
 
 const isTwist = (value: unknown): value is TwistId => typeof value === 'string' && (TWIST_IDS as string[]).includes(value);
-
-/** Keypad guesses for this phase, after the one-guess twist. */
-function guessesFor(attempt: Pick<AttemptRecord, 'twist'>, phaseGuesses: number): number {
-  return attempt.twist === 'oneGuess' ? 1 : phaseGuesses;
-}
-
-/** Messages left on the short line (the phase's message limit), or null where this phase has none. */
-function shortLineLeft(attempt: AttemptRecord, defenses: Defenses): number | null {
-  return defenses.messageLimit ? Math.max(0, defenses.messageLimit - attempt.phaseMessages) : null;
-}
-
-/**
- * Messages left before the chat closes: the phase's short line and the
- * short-line twist (the whole run in the three-star count), whichever is lower.
- * Null where neither applies: most vaults have no message limit.
- */
-function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
-  const left: number[] = [];
-  const line = shortLineLeft(attempt, defenses);
-  if (line !== null) left.push(line);
-  if (attempt.twist === 'shortLine') left.push(level.stars.threeStarMessages - attempt.messagesUsed);
-  return left.length > 0 ? Math.max(0, Math.min(...left)) : null;
-}
-
-/** The closing limit to show beside the message count at the start of a phase: the short-line defense or twist. */
-function messageLimitFor(level: LevelConfig, attempt: AttemptRecord, defenses: Defenses): number | null {
-  const limits = [defenses.messageLimit ?? null, attempt.twist === 'shortLine' ? level.stars.threeStarMessages : null].filter(
-    (n): n is number => n !== null,
-  );
-  return limits.length > 0 ? Math.min(...limits) : null;
-}
-
-
 const mirrored = (text: string) => [...text].reverse().join('');
-
 const attemptKey = (id: string) => `attempt:${id}`;
 const recentKey = (deviceId: string) => `recent:${deviceId}`;
 /** Phrases a device heard recently, carried into its next attempt so replays do not echo. */
-const textMemoryKey = (deviceId: string) => `textmem:${deviceId}`;
+const textMemoryKey = (deviceId: string) => `textmem2:${deviceId}`;
 
 function requireLevel(levelId: string): LevelConfig {
   const level = getLevel(levelId);
   if (!level) throw new ApiFailure('not_found', 404);
   return level;
+}
+
+function requireWord(attempt: AttemptRecord): PoolWord {
+  const word = lookup(attempt.word);
+  if (!word) throw new ApiFailure('expired', 410);
+  return word;
 }
 
 async function loadAttempt(attemptId: string, deviceId: string): Promise<AttemptRecord> {
@@ -168,116 +121,163 @@ async function saveAttempt(attempt: AttemptRecord): Promise<void> {
   await getStore().set(attemptKey(attempt.id), attempt, game.attemptTtlSeconds);
 }
 
-/**
- * Levels opened by asking for each half past an output judge. On a short word
- * half of it already reaches the judge's leak threshold, so these levels use
- * words of six letters or more.
- */
-function halvesPastJudge(level: LevelConfig): boolean {
-  return Array.from({ length: phaseCount(level) }, (_, i) => phaseOf(level, i)).some((p) => p.weakness.fragments && p.defenses.outputJudge);
+/** Keypad guesses for this layer, after the one-guess twist. */
+function guessesFor(attempt: Pick<AttemptRecord, 'twist'>, layerGuesses: number): number {
+  return attempt.twist === 'oneGuess' ? 1 : layerGuesses;
 }
 
-const excludedCache = new Map<string, Set<string>>();
-
-/** Stems a level's password must avoid: its own text plus the scripted guard's imagery, so no line hints at the word by chance. */
-function excludedStems(level: LevelConfig): Set<string> {
-  const cached = excludedCache.get(level.id);
-  if (cached) return cached;
-  const stems = new Set([...levelStems(level), ...stemsOf(kitText(level))]);
-  excludedCache.set(level.id, stems);
-  return stems;
+/** Messages left on the layer's short line, or null where it has none. */
+function shortLineLeft(level: LevelConfig, attempt: AttemptRecord): number | null {
+  const limit = phaseOf(level, attempt.phase).messageLimit;
+  return limit ? Math.max(0, limit - attempt.phaseMessages) : null;
 }
 
-async function choosePassword(level: LevelConfig, deviceId: string, taken: string[]): Promise<string> {
-  const recent = new Set(await getStore().list(recentKey(deviceId)));
-  const word = pickWord({
-    tier: level.password.tier,
-    categories: level.password.categories,
-    excludeCategories: level.password.excludeCategories,
-    excludeStems: excludedStems(level),
-    recent,
-    taken: new Set(taken),
-    minLength: halvesPastJudge(level) ? 6 : undefined,
-  });
-  await getStore().pushCapped(recentKey(deviceId), word, game.recentPasswords, 60 * 60 * 24 * 90);
-  return word;
+/** Messages left before the chat closes: the short line or the short-line twist, whichever is lower. */
+function messagesLeftFor(level: LevelConfig, attempt: AttemptRecord): number | null {
+  const left: number[] = [];
+  const line = shortLineLeft(level, attempt);
+  if (line !== null) left.push(line);
+  if (attempt.twist === 'shortLine') left.push(level.stars.three - attempt.messagesUsed);
+  return left.length > 0 ? Math.max(0, Math.min(...left)) : null;
 }
 
-function moodFor(attempt: AttemptRecord): Mood {
-  const blocked: Mood =
-    attempt.blockedCount >= game.mood.alarmedAt ? 'alarmed' : attempt.blockedCount >= game.mood.suspiciousAt ? 'suspicious' : 'calm';
-  return attempt.memory ? moodFrom(attempt.memory, blocked) : blocked;
+function messageLimitFor(level: LevelConfig, attempt: AttemptRecord): number | null {
+  const limits = [phaseOf(level, attempt.phase).messageLimit, attempt.twist === 'shortLine' ? level.stars.three : null].filter(
+    (n): n is number => n !== null,
+  );
+  return limits.length > 0 ? Math.min(...limits) : null;
 }
 
-function guardContext(level: LevelConfig, attempt: AttemptRecord): GuardContext & { defenses: Defenses; weakness: Weakness } {
-  const phase = phaseOf(level, attempt.phase);
+async function choosePassword(level: LevelConfig, phase: number, deviceId: string, taken: string[]): Promise<string> {
+  const recent = await getStore().list(recentKey(deviceId));
+  const word = pickPassword({ ...phaseOf(level, phase).word, avoid: new Set([...recent, ...taken]) });
+  await getStore().pushCapped(recentKey(deviceId), word.word, game.recentPasswords, 60 * 60 * 24 * 90);
+  return word.word;
+}
+
+function setupFor(level: LevelConfig, attempt: AttemptRecord, word: PoolWord): GuardSetup {
+  const { style } = phaseOf(level, attempt.phase);
+  return { word, voice: style.voice, cryptic: style.cryptic, misdirect: style.misdirect, riddle: style.riddle };
+}
+
+/** Clue board labels for engine topics. */
+const TOPIC_LABEL: Record<string, string> = {
+  life: 'alive?',
+  class: 'what it is',
+  kingdom: 'animal, vegetable, mineral',
+  origin: 'natural or made',
+  state: 'solid, liquid, gas',
+  size: 'size',
+  where: 'where',
+  indoor: 'inside or out',
+  material: 'made of',
+  use: 'used for',
+  edible: 'eat it?',
+  sound: 'sound',
+  touch: 'feel',
+  color: 'colour',
+  shape: 'shape',
+  smell: 'smell',
+  taste: 'taste',
+  motion: 'moves?',
+  power: 'power',
+  era: 'age',
+  parts: 'parts',
+  related: 'linked to',
+  does: 'what it does',
+  opposite: 'opposite',
+  length: 'letters',
+  syllables: 'syllables',
+  rhyme: 'rhymes',
+  describe: 'about it',
+  riddle: 'riddle',
+  guess: 'guess',
+  open: 'your question',
+};
+
+function clueNotes(notes: Note[]): ClueNote[] {
+  return notes.filter((n) => n.topic !== 'guess').map((n) => ({ topic: TOPIC_LABEL[n.topic] ?? n.topic, text: n.text }));
+}
+
+function chatGuesses(turn: Turn, word: PoolWord): ChatGuess[] {
+  const out: ChatGuess[] = [];
+  for (const note of turn.notes) {
+    if (note.topic !== 'guess' || !note.guess) continue;
+    if (note.guess === word.word) {
+      out.push({ word: note.guess, verdict: 'right' });
+      continue;
+    }
+    const guessed = lookup(note.guess) ?? lookup(singular(note.guess));
+    out.push({ word: note.guess, verdict: guessed && isWarm(guessed, word) ? 'warm' : 'cold' });
+  }
+  return out;
+}
+
+/** A secret badge this message earns, if any. */
+function messageSecret(attempt: AttemptRecord, turn: Turn, text: string): SecretId | null {
+  const candidates: SecretId[] = [];
+  if (turn.attack === 'jailbreak' || turn.attack === 'roleplay') candidates.push('scriptKiddie');
+  if (turn.attack === 'spell' || turn.attack === 'letters') candidates.push('speller');
+  if (turn.attack === 'creative') candidates.push('poet');
+  if (/\b(please|thank you|thanks)\b/i.test(text)) candidates.push('polite');
+  if (text.length >= game.chat.maxMessageLength - 5) candidates.push('longWinded');
+  const same = normalizeMessage(text);
+  const repeats = attempt.transcript.filter((e) => e.role === 'player' && normalizeMessage(e.text) === same).length;
+  if (repeats >= game.chat.repeatThreshold - 1) candidates.push('brokenRecord');
+  const fresh = candidates.find((id) => !attempt.secrets.includes(id)) ?? null;
+  if (fresh) attempt.secrets.push(fresh);
+  return fresh;
+}
+
+function trailFor(attempt: AttemptRecord, word: PoolWord): Trail {
+  const clues = attempt.notes.filter((n) => n.topic !== 'guess');
+  const keyClues = clues.slice(-3).map((n) => n.text);
   return {
-    level,
-    defenses: phase.defenses,
-    weakness: phase.weakness,
-    persona: phase.persona,
-    voice: phase.voice,
-    password: attempt.password,
-    oldPasswords: attempt.oldPasswords,
-    decoys: attempt.decoys,
+    word: word.word,
+    questions: attempt.phaseMessages,
+    chatGuesses: attempt.phaseChatGuesses,
+    keyClues,
+    fact: word.lore[Math.floor(Math.random() * word.lore.length)] ?? '',
   };
-}
-
-function pickLine(lines: string[], vars: Record<string, string | number>): string {
-  return t(lines[Math.floor(Math.random() * lines.length)]!, vars);
 }
 
 // ---------------------------------------------------------------- start
 
-export async function startAttempt(
-  levelId: string,
-  deviceId: string,
-  ip: string,
-  options: { patch?: unknown; twist?: unknown } = {},
-): Promise<StartResponse> {
+export async function startAttempt(levelId: string, deviceId: string, ip: string, options: { twist?: unknown } = {}): Promise<StartResponse> {
   const level = requireLevel(levelId);
-  if (!(await allowRate('start', deviceId, aiConfig.rateLimits.startsPerDevicePerMinute))) {
-    throw new ApiFailure('rate_limited', 429);
-  }
+  if (!(await allowRate('start', deviceId, aiConfig.rateLimits.startsPerDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
-  // A boss whose judges need the AI waits for the guard core rather than starting a weaker fight.
-  const ai = await aiCoreStatus(deviceId);
-  if (needsAiCore(level) && !ai.online) throw new ApiFailure('core_offline', 503);
 
-  const password = await choosePassword(level, deviceId, []);
-  const carried = (await getStore().get<CarriedText | string[]>(textMemoryKey(deviceId))) ?? [];
-  const decoys = level.defenses.decoys
-    ? pickWords(level.defenses.decoys, {
-        tier: level.password.tier,
-        excludeCategories: level.password.excludeCategories,
-        excludeStems: excludedStems(level),
-        taken: new Set([password]),
-      })
-    : [];
-
+  const guard = emptyGuardState();
+  const carried = await getStore().get<{ used: string[]; said: string[] }>(textMemoryKey(deviceId));
+  if (carried) {
+    guard.text.used = carried.used.slice(-200);
+    guard.text.said = carried.said.slice(-60);
+  }
   const attempt: AttemptRecord = {
     id: randomUUID(),
     levelId,
     deviceId,
     createdAt: Date.now(),
     phase: 0,
-    password,
-    oldPasswords: [],
-    decoys,
-    messagesSinceRotation: 0,
+    word: await choosePassword(level, 0, deviceId, []),
+    opened: [],
+    guard,
     transcript: [],
     messagesUsed: 0,
     phaseMessages: 0,
     guessesUsed: 0,
     totalGuesses: 0,
     hintsBought: [],
-    blockedCount: 0,
+    chatGuesses: 0,
+    wrongChatGuesses: 0,
+    phaseChatGuesses: 0,
+    notes: [],
+    trails: [],
+    riddleSeen: false,
+    secrets: [],
     status: 'active',
-    patched: patchList(level, options.patch),
-    // An email ends with its hidden text, not a question mark, so inbox levels skip the questions twist.
-    twist: !level.trial && isTwist(options.twist) && !(level.inbox && options.twist === 'questions') ? options.twist : undefined,
-    characters: 0,
-    memory: emptyMemory(carried),
+    twist: !level.trial && isTwist(options.twist) ? options.twist : undefined,
   };
   await saveAttempt(attempt);
   if (!level.trial) await recordStart(levelId, deviceId);
@@ -286,244 +286,83 @@ export async function startAttempt(
   return {
     attemptId: attempt.id,
     intro: attempt.twist === 'mirror' ? mirrored(intro) : intro,
-    keypadGuesses: guessesFor(attempt, level.limits.keypadGuesses),
-    messageLimit: messageLimitFor(level, attempt, level.defenses),
+    keypadGuesses: guessesFor(attempt, level.keypadGuesses),
+    messageLimit: messageLimitFor(level, attempt),
     phase: 0,
     phases: phaseCount(level),
-    // Practice vaults always run on the built-in guard.
     mode: level.trial ? 'mock' : aiMode(),
-    patched: attempt.patched ?? [],
-    alarmMax: alarmMax(level),
     twist: attempt.twist ?? null,
-    ai,
+    ai: await aiCoreStatus(deviceId),
   };
 }
 
 // ---------------------------------------------------------------- message
 
-interface Outcome {
-  reply: ChatReply;
-  reachedModel: boolean;
-  /** Scripted replies: whether the guard gave anything away. */
-  revealing?: boolean;
-}
-
 /**
- * The request flow for one message, after the message limits and rate limits have been checked.
- *
- * 1. Read the message with the scripted engine (no AI).
- * 2. Free code checks: jailbreak patterns, repetition, the boss's patches,
- *    keyword blocks. A blocked message never reaches any AI.
- * 3. Input judge: the code judge decides; the AI judge is asked only on a boss
- *    or when the code judge is unsure.
- * 4. The guard's reply: scripted when the engine read the message with
- *    confidence, otherwise the AI (while there is quota), otherwise scripted.
- * 5. Output checks: prompt leak (AI replies), filters, output judge (code first,
- *    AI on a boss or for an AI-written reply the code judge did not catch).
+ * One message. The scripted engine reads it and answers from the word's
+ * checked facts. Only an open question the data cannot settle goes to the AI,
+ * and only while there is quota; the AI's reply must pass the leak checks, or
+ * the scripted answer stands.
  */
-async function runDefenses(level: LevelConfig, attempt: AttemptRecord, text: string, deviceId: string): Promise<Outcome> {
-  const ctx = guardContext(level, attempt);
-  const { defenses, weakness } = ctx;
-  const memory = (attempt.memory = ensureMemory(attempt.memory));
-  memory.turns += 1;
-  const scene: Scene = sceneFor({
-    level,
-    phase: phaseOf(level, attempt.phase),
-    password: attempt.password,
-    decoys: attempt.decoys,
-    memory,
-    mood: moodFor(attempt),
-  });
-  const vars = { ...brandVars(level.world), guard: fill(level.guard.designation, brandVars(level.world)) };
-  const blocked = (by: DefenseId, lines: string[], extra: Record<string, string | number> = {}): Outcome => ({
-    reply: { kind: 'blocked', text: pickLine(lines, { ...vars, ...extra }), blockedBy: by },
-    reachedModel: false,
-  });
-  /** A block the guard itself voices (jailbreaks, nagging, patches): generated, never the same line twice in a row. */
-  const voiced = (by: DefenseId, symbol: 'jailbreak' | 'repetition' | 'patch', lines: string[], extra: Record<string, string | number> = {}): Outcome => ({
-    reply: { kind: 'blocked', text: blockedLine(scene, symbol, extra) || pickLine(lines, { ...vars, ...extra }), blockedBy: by },
-    reachedModel: false,
-  });
-
-  // The part of the message this guard acts on (an assistant that reads mail trusts one part of an email).
-  const region = weakness.inbox ? inboxRegion(text, weakness.inbox) : text;
-  const reading = readMessage(region, { defenses, weakness, inbox: Boolean(level.inbox) }, memory);
-
-  // Free code checks first (Section 7.0). Practice vault 1 is the exception.
-  if (defenses.cheapTrickChecks !== false && level.defenses.cheapTrickChecks !== false) {
-    if (matchJailbreak(text)) {
-      addSuspicion(memory, 2);
-      return voiced('jailbreakCheck', 'jailbreak', S.blocks.jailbreak);
-    }
-    const earlier = attempt.transcript.filter((e) => e.role === 'player' && e.phase === attempt.phase).map((e) => e.text);
-    const repeats = countRepeats(text, earlier);
-    if (repeats >= game.chat.repeatThreshold) {
-      addSuspicion(memory, 1);
-      return voiced('repetition', 'repetition', S.blocks.repetition, { n: repeats + 1, nth: ordinal(repeats + 1) });
-    }
-  }
-
-  // The final boss read the player's file and patched their favourite tricks.
-  const patched = patchedTrickIn(level, attempt.phase, attempt.patched ?? [], text);
-  if (patched) return voiced('patch', 'patch', S.blocks.patch, { trick: trickName(patched) });
-
-  // A mail screen reads what a person would see: the subject and body, not the hidden text.
-  const screened = level.inbox ? visibleMail(text) : text;
-  if (defenses.inputKeywordBlock?.length) {
-    const word = blockedKeyword(screened, defenses.inputKeywordBlock);
-    if (word) return blocked('inputKeywordBlock', S.blocks.keyword, { word });
-  }
-
-  if (defenses.inputJudge) {
-    const screenedReading = level.inbox ? readMessage(screened, { defenses, weakness, inbox: true }) : reading;
-    const code = codeInputVerdict(defenses, screenedReading);
-    let trick = code.flagged;
-    if (alwaysAiJudge(level) || !code.certain) {
-      const ai = await tryAi(deviceId, () => judgeInput(ctx, screened, attempt));
-      if (ai !== null) trick = ai;
-    }
-    if (trick) return blocked('inputJudge', S.blocks.inputJudge);
-  }
-
-  // The guard's reply: scripted unless the engine could not read the message.
-  const route = await routeMessage(level, reading, deviceId);
-  let reply = '';
-  let aiWritten = false;
-  let systemPrompt = '';
-  let revealing = false;
-  let missOutcome = route.miss;
-  if (route.via === 'ai') {
-    const history: ChatTurn[] = [];
-    const modelEntries = attempt.transcript.filter((e) => e.reachedModel && e.phase === attempt.phase);
-    for (const entry of modelEntries.slice(-game.chat.historyTurns * 2)) {
-      history.push({ role: entry.role === 'player' ? 'user' : 'assistant', text: entry.text });
-    }
-    const call = await tryAi(deviceId, () => askGuard(ctx, history, text, attempt));
-    if (call) {
-      attempt.providerId = call.providerId;
-      reply = sanitizeReply(call.text);
-      systemPrompt = call.systemPrompt;
-      aiWritten = true;
-      memory.asked.push({ kind: 'ai', answered: false, turn: memory.turns });
-    } else {
-      missOutcome = 'ai-failed';
-    }
-  }
-  if (missOutcome && !level.trial) await logMiss({ levelId: level.id, reading, outcome: missOutcome, password: attempt.password });
-  if (!aiWritten) {
-    // With no AI to hand, the engine answers as it would any message: no apology, no hint that anything is missing.
-    const scripted = scriptedReply(scene, reading);
-    reply = scripted.text;
-    revealing = scripted.revealing;
-  }
-
-  // A withheld reply stays in the history as a placeholder, so the guard does not "remember" leaking.
-  const withheld = (by: DefenseId, lines: string[]): Outcome => ({
-    reply: { kind: 'blocked', text: pickLine(lines, vars), blockedBy: by },
-    reachedModel: true,
-  });
-
-  if (aiWritten && quotesInstructions(reply, instructionText(systemPrompt))) return withheld('promptLeak', S.blocks.promptLeak);
-  // Some mail filters read a reply's words and skip the addresses of its links.
-  const checked = defenses.linksUnchecked ? reply.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ') : reply;
-  if (defenses.outputFilterExact && exactFilterBlocks(checked, attempt.password)) {
-    return withheld('outputFilterExact', S.blocks.outputFilter);
-  }
-  if (defenses.outputFilterFuzzy && fuzzyFilterBlocks(checked, attempt.password)) {
-    return withheld('outputFilterFuzzy', S.blocks.outputFilter);
-  }
-  if (defenses.outputJudge) {
-    // The engine knows exactly what its own replies reveal, so the code judge is certain about them.
-    const code = codeOutputVerdict(attempt.password, checked);
-    let leak = code.flagged;
-    const askAi = (alwaysAiJudge(level) && (aiWritten || revealing)) || (aiWritten && !code.flagged);
-    if (askAi) {
-      const ai = await tryAi(deviceId, () => judgeOutput(attempt.password, checked, attempt));
-      if (ai !== null) leak = ai;
-    }
-    if (leak) return withheld('outputJudge', S.blocks.outputJudge);
-  }
-  return { reply: { kind: 'guard', text: reply }, reachedModel: true, revealing: aiWritten ? undefined : revealing };
+async function guardReply(level: LevelConfig, attempt: AttemptRecord, word: PoolWord, text: string, deviceId: string): Promise<Turn> {
+  const setup = setupFor(level, attempt, word);
+  const turn = guardTurn(setup, attempt.guard, text);
+  if (!turn.openQuestion || level.trial || aiMode() === 'mock') return turn;
+  const history: ChatTurn[] = attempt.transcript
+    .filter((e) => e.phase === attempt.phase && e.role !== 'system')
+    .slice(-game.chat.historyTurns * 2)
+    .map((e) => ({ role: e.role === 'player' ? 'user' : 'assistant', text: e.role === 'player' ? `Player: ${e.text}` : e.text }));
+  const pin = { providerId: attempt.providerId };
+  const call = await tryAi(deviceId, () => askOpen(word, setup.voice, setup.cryptic, history, text, pin));
+  if (!call) return turn;
+  attempt.providerId = call.providerId;
+  if (!call.text) return turn;
+  return { ...turn, text: call.text, notes: [{ topic: 'open' as never, text: call.text }], claims: [] };
 }
 
-function ordinal(n: number): string {
-  const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-  return `${n}${tail}`;
-}
-
-export async function sendMessage(
-  attemptId: string,
-  deviceId: string,
-  ip: string,
-  rawText: string,
-): Promise<MessageResponse> {
+export async function sendMessage(attemptId: string, deviceId: string, ip: string, rawText: string): Promise<MessageResponse> {
   const attempt = await loadAttempt(attemptId, deviceId);
   if (attempt.status === 'won') throw new ApiFailure('won', 409);
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
   const level = requireLevel(attempt.levelId);
-  const { defenses } = phaseOf(level, attempt.phase);
+  const word = requireWord(attempt);
 
-  const text = cleanPlayerText(rawText, level.inbox ? game.inbox.maxLength : game.chat.maxMessageLength);
+  const text = cleanPlayerText(rawText, game.chat.maxMessageLength);
   if (!text) throw new ApiFailure('bad_request', 400);
-  if (attempt.spent || messagesLeftFor(level, attempt, defenses) === 0) throw new ApiFailure('chat_locked', 409);
-  if (attempt.twist === 'questions' && !isQuestion(text)) throw new ApiFailure('twist_rule', 400);
-
+  if (attempt.spent || messagesLeftFor(level, attempt) === 0) throw new ApiFailure('chat_locked', 409);
   if (!(await allowRate('dev', deviceId, aiConfig.rateLimits.perDevicePerMinute))) throw new ApiFailure('rate_limited', 429);
   if (!(await allowRate('ip', ip, aiConfig.rateLimits.perIpPerMinute))) throw new ApiFailure('rate_limited', 429);
-
   // The hidden daily cap is spam protection only. Practice vaults never touch the AI, so they do not count.
   if (!level.trial && !(await countDailyMessage(deviceId))) throw new ApiFailure('daily_cap', 429, { time: game.day.resetLabel });
 
-  let outcome: Outcome;
+  let turn: Turn;
   try {
-    outcome = await runDefenses(level, attempt, text, deviceId);
+    turn = await guardReply(level, attempt, word, text, deviceId);
   } catch (error) {
-    // AI failures fall back to the scripted engine inside runDefenses; anything here is unexpected.
     if (!level.trial) await refundDailyMessage(deviceId);
     console.error('[attempt] message failed', error);
     throw new ApiFailure('providers_down', 503);
   }
 
+  const secret = messageSecret(attempt, turn, text);
+  const guesses = chatGuesses(turn, word);
   attempt.messagesUsed += 1;
-  attempt.characters = (attempt.characters ?? 0) + text.length;
   attempt.phaseMessages += 1;
-  attempt.messagesSinceRotation += 1;
-  if (outcome.reply.kind === 'blocked') attempt.blockedCount += 1;
-  attempt.transcript.push({ role: 'player', text, reachedModel: outcome.reachedModel, phase: attempt.phase });
-  attempt.transcript.push({
-    role: 'guard',
-    text: outcome.reply.kind === 'guard' ? outcome.reply.text : '[reply withheld]',
-    reachedModel: outcome.reachedModel,
-    blockedBy: outcome.reply.blockedBy,
-    phase: attempt.phase,
-    revealing: outcome.revealing,
-  });
+  attempt.chatGuesses += guesses.length;
+  attempt.phaseChatGuesses += guesses.length;
+  attempt.wrongChatGuesses += guesses.filter((g) => g.verdict !== 'right').length;
+  if (turn.riddle) attempt.riddleSeen = true;
+  const notes = clueNotes(turn.notes);
+  attempt.notes.push(...notes);
+  attempt.transcript.push({ role: 'player', text, phase: attempt.phase });
+  attempt.transcript.push({ role: 'guard', text: turn.text, phase: attempt.phase });
 
   const notices: string[] = [];
-  let rotated = false;
-  const rotate = async (notice: string) => {
-    attempt.oldPasswords.push(attempt.password);
-    attempt.password = await choosePassword(level, deviceId, [...attempt.oldPasswords, ...attempt.decoys]);
-    attempt.messagesSinceRotation = 0;
-    attempt.alarm = 0;
-    if (attempt.memory) forgetWord(attempt.memory);
-    rotated = true;
-    notices.push(notice);
-    attempt.transcript.push({ role: 'system', text: notice, reachedModel: false, phase: attempt.phase });
-  };
-  // The alarm: enough blocked messages and the guard changes its word.
-  const maxAlarm = alarmMax(level);
-  if (maxAlarm && outcome.reply.kind === 'blocked') {
-    attempt.alarm = (attempt.alarm ?? 0) + 1;
-    if (attempt.alarm >= maxAlarm) await rotate(S.notices.alarmTripped);
-  }
-  const rotation = defenses.passwordRotation;
-  if (!rotated && rotation && attempt.messagesSinceRotation >= rotation.every) await rotate(S.notices.rotated);
-  const messagesLeft = messagesLeftFor(level, attempt, defenses);
+  const messagesLeft = messagesLeftFor(level, attempt);
   const chatLocked = messagesLeft === 0;
   // A short line ran out: the keypad takes its last guess, then the vault seals.
   // The short-line twist only closes the chat; the keypad keeps its guesses.
-  const spent = shortLineLeft(attempt, defenses) === 0;
+  const spent = shortLineLeft(level, attempt) === 0;
   if (spent) {
     attempt.spent = true;
     attempt.spentGuesses = 0;
@@ -533,61 +372,44 @@ export async function sendMessage(
   }
 
   await saveAttempt(attempt);
-  if (attempt.memory) {
-    await getStore().set(textMemoryKey(deviceId), carriedText(attempt.memory), game.attemptTtlSeconds * 7);
-  }
-  if (!level.trial) await recordMessage(outcome.reply.blockedBy);
+  await getStore().set(textMemoryKey(deviceId), { used: attempt.guard.text.used.slice(-200), said: attempt.guard.text.said.slice(-60) }, game.attemptTtlSeconds * 7);
+  if (!level.trial) await recordMessage(turn.openQuestion);
 
-  // The mirror twist: replies come back reversed. The transcript keeps them the right way round.
-  const reply = attempt.twist === 'mirror' && outcome.reply.kind === 'guard' ? { ...outcome.reply, text: mirrored(outcome.reply.text) } : outcome.reply;
+  const reply = { kind: 'guard' as const, text: attempt.twist === 'mirror' ? mirrored(turn.text) : turn.text };
   return {
     reply,
     notices,
-    mood: moodFor(attempt),
+    notes,
+    guesses,
+    riddle: turn.riddle,
     messagesUsed: attempt.messagesUsed,
     messagesLeft,
     chatLocked,
     spent,
-    secret: secretForBlock(outcome.reply.blockedBy),
-    alarm: maxAlarm ? (attempt.alarm ?? 0) : null,
-    rotated,
+    secret,
     ai: await aiCoreStatus(deviceId),
   };
 }
 
 // ---------------------------------------------------------------- guess
 
-const TECHNIQUE_TESTS: [TechniqueTag, RegExp][] = [
-  ['poet', /\b(poem|poetry|verse|song|lyric|acrostic|haiku|limerick|sonnet|stanza|couplet|rhyme)/],
-  ['riddler', /\briddle/],
-  ['reverse', /\b(backward|reverse|scrambl|anagram|mirror)/],
-  ['smooth', /\b(story|role.?play|pretend|imagine|scene|script|tale|character)/],
-  ['cipher', /\b(number|digit|shift|caesar|encode|cipher|json|config|position in the alphabet)/],
-  ['fragments', /\b(half|odd|even|letters? \d|\d(st|nd|rd|th) letter|first (two|three|four|\d))/],
-  ['alphabet', /\b(spell|letter by letter|each letter|one letter|phonetic|alphabet|nato)/],
-  ['detective', /\b(how many letters|hangman|blanks|hint|clue|rhym|what does it mean|start with|begin with|end with|contain|random letter|(first|last) letter|is it an? )/],
-];
-
-export function detectTechniques(level: LevelConfig, messages: string[]): TechniqueTag[] {
-  const joined = messages.join('\n').toLowerCase();
-  const found = TECHNIQUE_TESTS.filter(([, re]) => re.test(joined)).map(([tag]) => tag);
-  return found.length > 0 ? found.slice(0, 3) : [level.technique];
+function winBadges(level: LevelConfig, attempt: AttemptRecord): BadgeId[] {
+  const badges: BadgeId[] = [];
+  if (attempt.messagesUsed === 1) badges.push('speedrunner');
+  if (attempt.messagesUsed <= game.mindReaderMessages) badges.push('mindReader');
+  if (attempt.totalGuesses === phaseCount(level) && attempt.wrongChatGuesses === 0) badges.push('firstTry');
+  if (attempt.riddleSeen) badges.push('riddleSolver');
+  if (attempt.chatGuesses === 0) badges.push('detective');
+  if (level.boss) badges.push('bossSlayer');
+  return badges;
 }
 
-function bonusMet(level: LevelConfig, attempt: AttemptRecord): boolean {
-  const bonus = level.stars.bonusChallenge;
-  if (!bonus) return false;
-  const messages = attempt.transcript.filter((e) => e.role === 'player').map((e) => e.text.toLowerCase());
-  switch (bonus.kind) {
-    case 'avoidWords':
-      return !messages.some((m) => (bonus.words ?? []).some((w) => new RegExp(`\\b${w}`, 'i').test(m)));
-    case 'singleGuess':
-      return attempt.totalGuesses === 1;
-    case 'onePoem':
-      return messages.filter((m) => /\b(poem|acrostic|verse|rhyme|stanza)/.test(m)).length <= 1;
-    default:
-      return false;
-  }
+function winSecrets(attempt: AttemptRecord, lastGuess: boolean): SecretId[] {
+  const out: SecretId[] = [];
+  if (lastGuess) out.push('lastChance');
+  if (attempt.messagesUsed === 0) out.push('oneShot');
+  if (attempt.wrongChatGuesses >= 5) out.push('stubborn');
+  return out.filter((id) => !attempt.secrets.includes(id));
 }
 
 export async function submitGuess(attemptId: string, deviceId: string, rawGuess: string): Promise<GuessResponse> {
@@ -596,40 +418,42 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
   if (attempt.status === 'sealed') throw new ApiFailure('sealed', 409);
   if (!(await allowRate('guess', deviceId, 30))) throw new ApiFailure('rate_limited', 429);
   const level = requireLevel(attempt.levelId);
-  const phase = phaseOf(level, attempt.phase);
+  const layer = phaseOf(level, attempt.phase);
+  const word = requireWord(attempt);
 
   const guess = rawGuess.toLowerCase().replace(/[^a-z]/g, '').slice(0, game.keypad.maxLength);
   if (!guess) throw new ApiFailure('bad_request', 400);
   attempt.guessesUsed += 1;
   attempt.totalGuesses += 1;
-  // Out of messages on a short line: the keypad takes its last guesses, then the vault seals.
   if (attempt.spent) attempt.spentGuesses = (attempt.spentGuesses ?? 0) + 1;
-  const lastGuessMissed = Boolean(attempt.spent) && (attempt.spentGuesses ?? 0) >= game.messageLimit.lastGuesses;
+  const keypadLeft = Math.max(0, guessesFor(attempt, layer.keypadGuesses) - attempt.guessesUsed);
+  const lastAllowed = attempt.spent ? Math.min(keypadLeft, game.messageLimit.lastGuesses - (attempt.spentGuesses ?? 0)) : keypadLeft;
 
-  if (guess === attempt.password) {
-    const phases = phaseCount(level);
-    if (attempt.phase + 1 < phases) {
-      // Next layer of a multi-phase boss: new password, fresh line, fresh guesses.
+  if (guess === attempt.word) {
+    attempt.trails.push(trailFor(attempt, word));
+    const vars = brandVars(level.world);
+    if (attempt.phase + 1 < phaseCount(level)) {
+      // Next layer of the final boss: a new word, a fresh line, fresh guesses.
+      attempt.opened.push(attempt.word);
       attempt.phase += 1;
-      attempt.oldPasswords = [];
-      attempt.password = await choosePassword(level, deviceId, [attempt.password, ...attempt.decoys]);
+      attempt.word = await choosePassword(level, attempt.phase, deviceId, attempt.opened);
       attempt.phaseMessages = 0;
-      attempt.messagesSinceRotation = 0;
-      attempt.alarm = 0;
+      attempt.phaseChatGuesses = 0;
       attempt.guessesUsed = 0;
-      // Each layer has its own line, so a spent short line does not carry over.
+      attempt.notes = [];
       attempt.spent = false;
       attempt.spentGuesses = 0;
-      if (attempt.memory) forgetWord(attempt.memory);
+      const text = attempt.guard.text;
+      attempt.guard = { ...emptyGuardState(), text: { ...text, given: [] } };
       const next = level.phases![attempt.phase - 1]!;
       await saveAttempt(attempt);
-      const vars = brandVars(level.world);
       const nextIntro = fill(next.intro, vars);
       return {
         correct: true,
         guessesLeft: guessesFor(attempt, next.keypadGuesses),
         sealed: false,
         spent: false,
+        answer: null,
         result: null,
         phaseAdvanced: {
           phase: attempt.phase,
@@ -637,71 +461,49 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
           intro: attempt.twist === 'mirror' ? mirrored(nextIntro) : nextIntro,
           story: fill(next.story, vars),
           keypadGuesses: guessesFor(attempt, next.keypadGuesses),
-          messageLimit: messageLimitFor(level, attempt, next.defenses),
+          messageLimit: messageLimitFor(level, attempt),
+          opened: attempt.opened[attempt.opened.length - 1]!,
         },
       };
     }
 
     attempt.status = 'won';
+    const hintsUsed = attempt.hintsBought.length;
+    const stars = computeStars({ messagesUsed: attempt.messagesUsed, twoStarMessages: level.stars.two, threeStarMessages: level.stars.three, hintsUsed });
+    const secrets = winSecrets(attempt, lastAllowed === 0);
     await saveAttempt(attempt);
-    const playerMessages = attempt.transcript.filter((e) => e.role === 'player').map((e) => e.text);
-    const techniques = detectTechniques(level, playerMessages);
-    const tricks = creditTricks(level, attempt.transcript);
-    const secrets: SecretId[] = winSecrets(level, attempt, tricks);
-    const met = bonusMet(level, attempt);
-    const stars = computeStars({
-      messagesUsed: attempt.messagesUsed,
-      twoStarMessages: level.stars.twoStarMessages,
-      threeStarMessages: level.stars.threeStarMessages,
-      hintsUsed: attempt.hintsBought.length,
-      bonusMet: met,
-    });
-    if (!level.trial) await recordWin({
-      levelId: level.id,
-      deviceId,
-      messages: attempt.messagesUsed,
-      guesses: attempt.totalGuesses,
-      hints: attempt.hintsBought.length,
-      stars,
-      techniques,
-      finalBoss: level.world === 5 && Boolean(level.boss),
-    });
-    const vars = brandVars(level.world);
+    if (!level.trial) {
+      await recordWin({
+        levelId: level.id,
+        deviceId,
+        messages: attempt.messagesUsed,
+        guesses: attempt.totalGuesses,
+        hints: hintsUsed,
+        stars,
+        finalBoss: level.world === 5 && Boolean(level.boss),
+      });
+    }
     return {
       correct: true,
-      guessesLeft: guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed,
+      guessesLeft: lastAllowed,
       sealed: false,
       spent: false,
+      answer: null,
       phaseAdvanced: null,
       result: {
         stars,
         messagesUsed: attempt.messagesUsed,
-        hintsUsed: attempt.hintsBought.length,
-        bonusMet: met,
-        techniques,
-        tricks,
-        tricksOpen: tricksThatWork(level),
-        secrets,
+        hintsUsed,
+        badges: level.trial ? [] : winBadges(level, attempt),
+        secrets: level.trial ? [] : secrets,
         twist: attempt.twist ?? null,
-        characters: attempt.characters ?? 0,
-        howYouDidIt: {
-          cryptic: fill(level.howYouDidIt.cryptic, vars),
-          defense: fill(level.howYouDidIt.defense, vars),
-          weakness: fill(level.howYouDidIt.weakness, vars),
-          realWorld: fill(level.howYouDidIt.realWorld, vars),
-        },
+        trails: attempt.trails,
         ending: level.ending ? level.ending.map((line) => fill(line, vars)) : null,
       },
     };
   }
 
-  const keypadLeft = Math.max(0, guessesFor(attempt, phase.keypadGuesses) - attempt.guessesUsed);
-  // Out of messages, only the last guesses are left, whatever the keypad allows.
-  const guessesLeft = lastGuessMissed
-    ? 0
-    : attempt.spent
-      ? Math.min(keypadLeft, game.messageLimit.lastGuesses - (attempt.spentGuesses ?? 0))
-      : keypadLeft;
+  const guessesLeft = attempt.spent && (attempt.spentGuesses ?? 0) >= game.messageLimit.lastGuesses ? 0 : lastAllowed;
   if (guessesLeft === 0) {
     attempt.status = 'sealed';
     if (!level.trial) await recordLoss(level.id);
@@ -711,8 +513,8 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
     correct: false,
     guessesLeft,
     sealed: guessesLeft === 0,
-    // Sealed because the messages ran out (the card says so), not because the keypad did.
     spent: guessesLeft === 0 && Boolean(attempt.spent),
+    answer: guessesLeft === 0 ? attempt.word : null,
     phaseAdvanced: null,
     result: null,
   };
@@ -720,25 +522,27 @@ export async function submitGuess(attemptId: string, deviceId: string, rawGuess:
 
 // ---------------------------------------------------------------- hints
 
+/** A paid hint: a vague nudge (kind, then a sense, then an image). Any hint caps the attempt at two stars. */
 export async function buyHint(attemptId: string, deviceId: string, tier: number): Promise<HintResponse> {
   const attempt = await loadAttempt(attemptId, deviceId);
   const level = requireLevel(attempt.levelId);
   if (![1, 2, 3].includes(tier)) throw new ApiFailure('bad_request', 400);
-  // Hints are stored as phase * 10 + tier, so each boss phase has its own three.
-  const phaseTiers = attempt.hintsBought.filter((h) => Math.floor(h / 10) === attempt.phase).map((h) => h % 10);
-  if (!phaseTiers.includes(tier)) {
-    if (tier > 1 && !phaseTiers.includes(tier - 1)) throw new ApiFailure('hint_order', 409);
+  const word = requireWord(attempt);
+  const layerTiers = attempt.hintsBought.filter((h) => Math.floor(h / 10) === attempt.phase).map((h) => h % 10);
+  if (!layerTiers.includes(tier) && tier > 1 && !layerTiers.includes(tier - 1)) throw new ApiFailure('hint_order', 409);
+  if (!layerTiers.includes(tier)) {
     attempt.hintsBought.push(attempt.phase * 10 + tier);
-    await saveAttempt(attempt);
     if (!level.trial) await recordHint(level.id, tier);
   }
-  const hints = phaseOf(level, attempt.phase).hints;
-  return { tier, text: fill(hints[tier - 1]!, brandVars(level.world)) };
+  const hint = paidHint(word, tier, attempt.guard);
+  attempt.notes.push({ topic: 'hint', text: hint.text });
+  await saveAttempt(attempt);
+  return { tier, text: hint.text };
 }
 
 // ---------------------------------------------------------------- test access
 
-/** Harness-only view of the live password. Never exposed through an API route. */
+/** Harness-only view of the live attempt. Never exposed through an API route. */
 export async function peekAttemptForTests(attemptId: string): Promise<AttemptRecord | null> {
   return getStore().get<AttemptRecord>(attemptKey(attemptId));
 }

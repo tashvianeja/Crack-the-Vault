@@ -52,3 +52,7 @@ reports/e2e-results.json
 reports/lighthouse/
 .data/
 __pycache__/
+
+# Word pool working folders: drafts waiting for review, and the batches the pool was first built from
+scripts/pool/drafts/
+scripts/pool/staging/

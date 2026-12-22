@@ -2,22 +2,21 @@ import { brand } from '@/config/brand';
 import { game } from '@/config/game';
 
 export interface StarInput {
+  /** Every chat message counts, chat guesses included. */
   messagesUsed: number;
   twoStarMessages: number;
   threeStarMessages: number;
   hintsUsed: number;
-  bonusMet: boolean;
 }
 
 /**
- * Section 6.2. One star for opening the vault, two within the two-star target,
- * three within the three-star target, or within the two-star target with the
- * bonus challenge met. Any hint caps the attempt at two.
+ * One star for opening the vault, two within the two-star count, three within
+ * the three-star count. Any paid hint caps the attempt at two.
  */
 export function computeStars(input: StarInput): number {
   const withinTwo = input.messagesUsed <= input.twoStarMessages;
   const withinThree = input.messagesUsed <= input.threeStarMessages;
-  let stars = withinThree || (withinTwo && input.bonusMet) ? 3 : withinTwo ? 2 : 1;
+  let stars = withinThree ? 3 : withinTwo ? 2 : 1;
   if (input.hintsUsed > 0) stars = Math.min(stars, game.hintStarCap);
   return stars;
 }

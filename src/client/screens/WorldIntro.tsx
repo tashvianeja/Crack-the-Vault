@@ -24,7 +24,7 @@ export function Redacted({ text }: { text: string }) {
   );
 }
 
-const STAMPS: Record<WorldId, string> = { 1: '09:41:07', 2: '23:58:12', 3: '02:13:44', 4: '04:00:00', 5: '00:00:01', 6: '07:30:00' };
+const STAMPS: Record<WorldId, string> = { 1: '09:41:07', 2: '23:58:12', 3: '02:13:44', 4: '04:00:00', 5: '00:00:01' };
 
 export function WorldIntro({ world, open, onClose }: { world: WorldId; open: boolean; onClose: () => void }) {
   const lines = S.worldIntros[world] ?? [];

@@ -1118,30 +1118,12 @@ fieldset.panel {
   margin: var(--s2) 0 0;
 }
 
-.defense-list,
 .target-list {
   display: grid;
   gap: var(--s2);
   margin: var(--s3) 0 0;
   padding: 0;
   list-style: none;
-}
-
-.defense-list li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--s2);
-  color: var(--c-dim);
-}
-
-.defense-list .icon {
-  margin-top: 3px;
-  color: var(--accent);
-}
-
-.defense-list strong {
-  color: var(--c-text);
-  font-weight: 600;
 }
 
 .target-list li {
@@ -1308,28 +1290,8 @@ fieldset.panel {
   animation: breathe 2.8s ease-in-out infinite;
 }
 
-.sigil[data-mood='calm'] svg {
+.sigil svg {
   animation: breathe 3.6s ease-in-out infinite;
-}
-
-.sigil[data-mood='suspicious'] svg {
-  animation: flicker 1.4s linear infinite;
-}
-
-.sigil[data-mood='suspicious'] .s-spin {
-  animation-duration: 6s;
-}
-
-.sigil[data-mood='alarmed'] {
-  filter: drop-shadow(0 0 9px rgb(var(--rgb-sigil) / 0.85));
-}
-
-.sigil[data-mood='alarmed'] svg {
-  animation: throb 0.9s ease-in-out infinite;
-}
-
-.sigil[data-mood='alarmed'] .s-spin {
-  animation-duration: 3s;
 }
 
 /* ------------------------------------------------------------------ vault door */
@@ -1529,29 +1491,6 @@ fieldset.panel {
   text-overflow: ellipsis;
 }
 
-.mood {
-  flex-shrink: 0;
-  padding: 0 6px;
-  border: 1px solid currentColor;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.mood-calm {
-  color: var(--c-dim);
-}
-
-.mood-suspicious {
-  color: var(--c-amber);
-}
-
-.mood-alarmed {
-  color: var(--c-red);
-}
-
 .hack-title {
   margin: 2px 0 0;
   overflow: hidden;
@@ -1664,21 +1603,6 @@ fieldset.panel {
 .msg-player .msg-text {
   border: 1px solid rgb(var(--rgb-accent-2) / 0.42);
   background: rgb(var(--rgb-accent-2) / 0.09);
-}
-
-.msg-blocked {
-  align-self: center;
-  max-width: min(40rem, 94%);
-  text-align: center;
-}
-
-.msg-blocked .msg-who {
-  color: var(--c-red);
-}
-
-.msg-blocked .msg-text {
-  border: 1px dashed rgb(var(--rgb-red) / 0.65);
-  background: rgb(var(--rgb-red) / 0.08);
 }
 
 .msg-notice {
@@ -2168,7 +2092,7 @@ fieldset.panel {
 .vo-coins,
 .vo-extras,
 .vo-ending,
-.hydi {
+.vo-trail {
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -2179,7 +2103,7 @@ fieldset.panel {
 .vo-coins.is-in,
 .vo-extras.is-in,
 .vo-ending.is-in,
-.hydi.is-in {
+.vo-trail.is-in {
   opacity: 1;
   transform: none;
 }
@@ -2218,39 +2142,6 @@ fieldset.panel {
 
 .vo-ending p {
   margin: var(--s2) 0 0;
-}
-
-.hydi {
-  padding: var(--s4) var(--s5) var(--s5);
-  border: 1px solid rgb(var(--rgb-accent) / 0.4);
-  background: rgb(var(--rgb-accent) / 0.05);
-}
-
-.hydi-cryptic {
-  margin: var(--s2) 0 var(--s4);
-  font-family: var(--font-mono-stack);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  color: var(--accent);
-}
-
-.hydi-plain {
-  display: grid;
-  gap: var(--s3);
-  margin: 0;
-}
-
-.hydi-plain dt {
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-dim);
-}
-
-.hydi-plain dd {
-  margin: 2px 0 0;
-  line-height: 1.55;
 }
 
 .vo-actions {
@@ -2481,33 +2372,6 @@ fieldset.panel {
   color: var(--c-lime);
 }
 
-.defense-index {
-  display: grid;
-  gap: 0;
-  margin: var(--s4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.defense-index li {
-  display: grid;
-  grid-template-columns: minmax(9rem, 12rem) 1fr;
-  gap: var(--s4);
-  padding: 0.6rem 0;
-  border-bottom: 1px dashed var(--c-line);
-}
-
-.defense-index strong {
-  font-family: var(--font-mono-stack);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.defense-index span {
-  color: var(--c-dim);
-}
-
 .about-facts,
 .plain-list {
   display: grid;
@@ -2545,7 +2409,6 @@ fieldset.panel {
 }
 
 @media (max-width: 599px) {
-  .defense-index li,
   .world-summary li {
     grid-template-columns: 1fr;
     gap: var(--s1);
@@ -3240,33 +3103,6 @@ input[type='range']::-moz-range-thumb {
   color: var(--accent-2);
 }
 
-.vo-golf {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s1) var(--s3);
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  font-size: var(--fs-sm);
-  color: var(--c-dim);
-}
-
-.vo-golf span + span:not(.golf-flag)::before {
-  content: '/';
-  margin-right: var(--s3);
-  color: var(--c-lineStrong);
-}
-
-.golf-flag {
-  padding: 0 0.4rem;
-  border: 1px solid var(--c-lime);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-lime);
-}
-
 /* ------------------------------------------------------------------ message limit */
 
 /* One message left on a short line: the counter turns red and the icon blinks. */
@@ -3380,84 +3216,7 @@ input[type='range']::-moz-range-thumb {
   background: rgb(var(--rgb-amber) / 0.14);
 }
 
-/* ------------------------------------------------------------------ alarm meter */
-
-.alarm-chip {
-  color: var(--c-amber);
-}
-
-.alarm-cells {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.alarm-cell {
-  width: 6px;
-  height: 13px;
-  border: 1px solid rgb(var(--rgb-amber) / 0.7);
-}
-
-.alarm-cell.is-on {
-  background: var(--c-amber);
-}
-
-/* Phones: a full-width strip under the header, so the header keeps its room. */
-.alarm-strip {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: 5px var(--s4);
-  border-bottom: 1px solid var(--c-line);
-  color: var(--c-amber);
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.alarm-strip .alarm-cells {
-  flex: 1;
-}
-
-.alarm-strip .alarm-cell {
-  flex: 1;
-  height: 7px;
-}
-
-.alarm-strip.is-hot {
-  color: var(--c-red);
-}
-
-.alarm-strip.is-hot .alarm-cell {
-  border-color: rgb(var(--rgb-red) / 0.8);
-}
-
-.alarm-strip.is-hot .alarm-cell.is-on {
-  background: var(--c-red);
-}
-
-.alarm-strip.is-hot svg {
-  animation: alarm-blink 1s steps(2, jump-none) infinite;
-}
-
-/* One block from tripping: the meter turns red and the bell blinks. */
-.alarm-chip.is-hot {
-  border-color: rgb(var(--rgb-red) / 0.7);
-  color: var(--c-red);
-}
-
-.alarm-chip.is-hot .alarm-cell {
-  border-color: rgb(var(--rgb-red) / 0.8);
-}
-
-.alarm-chip.is-hot .alarm-cell.is-on {
-  background: var(--c-red);
-}
-
-.alarm-chip.is-hot svg {
-  animation: alarm-blink 1s steps(2, jump-none) infinite;
-}
+/* ------------------------------------------------------------------ clue board */
 
 @keyframes alarm-blink {
   from {
@@ -3466,788 +3225,6 @@ input[type='range']::-moz-range-thumb {
   to {
     opacity: 0.35;
   }
-}
-
-/* ------------------------------------------------------------------ defend mode */
-/* The map's side door. */
-.defend-entry {
-  --edge: rgb(var(--rgb-gold) / 0.55);
-  --fill: radial-gradient(70% 120% at 0% 0%, rgb(var(--rgb-gold) / 0.1), transparent 70%), var(--c-panel);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s3) var(--s4);
-  margin-top: var(--s6);
-  padding: var(--s4) var(--s5);
-}
-
-.defend-entry.is-locked {
-  --edge: var(--c-line);
-  --fill: var(--c-panel);
-}
-
-.defend-entry-icon {
-  color: var(--c-gold);
-}
-
-.defend-entry.is-locked .defend-entry-icon {
-  color: var(--c-faint);
-}
-
-.defend-entry h2 {
-  margin: 0 0 0.2rem;
-  font-size: var(--fs-lg);
-}
-
-.defend-entry p {
-  margin: 0;
-  color: var(--c-dim);
-}
-
-.defend-entry-action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s4);
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-dim);
-}
-
-@media (max-width: 719px) {
-  .defend-entry {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .defend-entry-action {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
-}
-
-/* The screen. Gold is the defender's colour: you are on the other side now. */
-.page.defend {
-  --accent: var(--c-gold);
-  --rgb-accent: var(--rgb-gold);
-  width: min(100%, 60rem);
-}
-
-.df-rounds {
-  display: grid;
-  gap: var(--s2);
-}
-
-.df-rounds ul {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.df-round {
-  display: grid;
-  gap: 0.2rem;
-  justify-items: start;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--c-line);
-  background: var(--c-panel);
-  color: var(--c-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.df-round:hover:not([aria-disabled]) {
-  border-color: var(--c-lineStrong);
-}
-
-.df-round.is-current {
-  border-color: var(--accent);
-  background: rgb(var(--rgb-accent) / 0.08);
-}
-
-.df-round[aria-disabled] {
-  color: var(--c-faint);
-  cursor: not-allowed;
-}
-
-.df-round-n {
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-dim);
-}
-
-.df-round.is-current .df-round-n {
-  color: var(--accent);
-}
-
-.df-round-title {
-  font-weight: 600;
-  font-size: 0.9375rem;
-  line-height: 1.25;
-}
-
-.df-total {
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  color: var(--c-dim);
-  text-align: right;
-}
-
-@media (max-width: 719px) {
-  .df-rounds ul {
-    grid-template-columns: repeat(5, minmax(4.5rem, 1fr));
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .df-round-title {
-    font-size: 0.8125rem;
-  }
-}
-
-.df-board,
-.df-setup {
-  display: grid;
-  gap: var(--s5);
-}
-
-.df-brief h2 {
-  margin: 0 0 var(--s2);
-  font-size: var(--fs-xl);
-}
-
-.df-brief-n {
-  display: block;
-  margin-bottom: 0.15rem;
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.df-brief > p {
-  margin: 0;
-  color: var(--c-dim);
-}
-
-/* The word the player is protecting, set like a label on a safe. */
-.df-secret {
-  display: grid;
-  justify-items: start;
-  gap: 0.25rem;
-  margin: var(--s4) 0 var(--s3);
-  padding: var(--s3) var(--s4);
-  border: 1px dashed rgb(var(--rgb-accent) / 0.5);
-  background: rgb(var(--rgb-accent) / 0.05);
-}
-
-.df-secret-word {
-  font-family: var(--font-mono-stack);
-  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-
-.df-secret-name {
-  font-size: 0.875rem;
-  color: var(--c-dim);
-}
-
-.df-expect {
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-text) !important;
-}
-
-.df-how {
-  margin-top: var(--s3);
-  color: var(--c-dim);
-}
-
-.df-how summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-text);
-  cursor: pointer;
-}
-
-.df-how summary::before {
-  content: '+';
-  width: 1ch;
-  color: var(--accent);
-}
-
-.df-how[open] summary::before {
-  content: '-';
-}
-
-.df-how p {
-  margin: 0 0 var(--s2);
-  font-size: 0.9375rem;
-}
-
-.df-hand {
-  display: grid;
-  gap: var(--s3);
-}
-
-.df-hand-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2) var(--s4);
-}
-
-.df-budget {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-}
-
-.df-pips {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.df-pip {
-  width: 14px;
-  height: 14px;
-  border: 1px solid rgb(var(--rgb-accent) / 0.7);
-  background: transparent;
-  transform: rotate(45deg) scale(0.8);
-}
-
-.df-pip.is-spent {
-  background: var(--accent);
-}
-
-.df-left {
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  color: var(--c-dim);
-}
-
-.df-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: var(--s3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.df-cards li {
-  display: grid;
-}
-
-.df-card {
-  --edge: var(--c-lineStrong);
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 44px;
-  padding: var(--s3) var(--s4) var(--s3);
-  border: 1px solid var(--edge);
-  color: var(--c-text);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease-out, ease-out), border-color 160ms var(--ease-out, ease-out);
-}
-
-.df-card:hover:not([aria-disabled]) {
-  --edge: rgb(var(--rgb-accent) / 0.6);
-}
-
-.df-card.is-on {
-  --edge: var(--accent);
-  --fill: rgb(var(--rgb-accent) / 0.1);
-}
-
-.df-card.is-dear {
-  cursor: not-allowed;
-}
-
-.df-card.is-dear .df-card-name,
-.df-card.is-dear .df-card-desc {
-  color: var(--c-faint);
-}
-
-.df-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  padding-right: 1.5rem;
-}
-
-.df-card-name {
-  font-weight: 700;
-}
-
-.df-cost {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.df-cost-pip {
-  width: 9px;
-  height: 9px;
-  background: var(--accent);
-  transform: rotate(45deg) scale(0.8);
-}
-
-.df-card.is-dear .df-cost-pip {
-  background: var(--c-faint);
-}
-
-.df-card-desc {
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--c-dim);
-}
-
-.df-card-note {
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  color: var(--c-dim);
-}
-
-.df-card-check {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.7rem;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--c-lineStrong);
-  color: transparent;
-}
-
-.df-card.is-on .df-card-check {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--c-ink);
-}
-
-.df-run {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3) var(--s4);
-  margin-top: var(--s2);
-}
-
-.df-status {
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-dim);
-}
-
-.df-status.is-error {
-  color: var(--c-red);
-}
-
-/* The morning report. */
-.df-report-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s4);
-  margin-bottom: var(--s4);
-}
-
-.df-report-head h2 {
-  margin: 0;
-  font-size: var(--fs-xl);
-}
-
-.df-summary {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--c-text);
-}
-
-.df-coins {
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-gold);
-}
-
-.df-lines {
-  display: grid;
-  gap: var(--s3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.df-line {
-  display: grid;
-  gap: var(--s2);
-  padding: var(--s3) var(--s4);
-  border: 1px solid var(--c-line);
-  background: rgb(var(--rgb-bg) / 0.4);
-}
-
-.df-line.is-leaked,
-.df-line.is-turnedAway {
-  border-color: rgb(var(--rgb-red) / 0.55);
-  background: rgb(var(--rgb-red) / 0.06);
-}
-
-.df-line-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s3);
-}
-
-.df-kind {
-  font-size: 0.75rem;
-}
-
-.df-trick {
-  font-weight: 700;
-}
-
-.df-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-left: auto;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid currentColor;
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-}
-
-.df-chip.is-good {
-  color: var(--c-lime);
-}
-
-.df-chip.is-bad {
-  color: var(--c-red);
-}
-
-.df-said,
-.df-reply {
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.df-said {
-  color: var(--c-text);
-}
-
-.df-said::before {
-  content: '> ';
-  color: var(--c-faint);
-}
-
-.df-reply {
-  color: var(--c-dim);
-}
-
-.df-reply .mono-label {
-  font-size: 0.6875rem;
-}
-
-.df-reply.is-stopped {
-  font-style: italic;
-}
-
-.df-tip {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--c-text);
-}
-
-.df-tip strong {
-  color: var(--accent);
-}
-
-/* ------------------------------------------------------------------ inbox levels: the mail composer */
-/* An email client header in miniature: keyed rows on hairlines, then the body.
-   Hidden text is drawn as what it is: dashed, set back, with a slashed eye. */
-.mail-composer {
-  display: grid;
-  border: 1px solid var(--c-lineStrong);
-  background: var(--c-panel);
-}
-
-.mail-composer:focus-within {
-  border-color: rgb(var(--rgb-accent) / 0.7);
-}
-
-.mail-line {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid var(--c-line);
-}
-
-.mail-key {
-  flex: none;
-  padding-inline: 0.75rem 0.5rem;
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.mail-subject,
-.mail-body,
-.mail-hidden-text {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--c-text);
-  font-family: var(--font-mono-stack);
-  font-size: 0.9375rem;
-}
-
-.mail-subject {
-  min-height: 44px;
-  padding: 0 0.75rem 0 0;
-}
-
-.mail-body,
-.mail-hidden-text {
-  min-height: 3.6rem;
-  max-height: 8.5rem;
-  padding: 0.6rem 0.75rem;
-  line-height: 1.5;
-  resize: none;
-  field-sizing: content;
-}
-
-.mail-subject::placeholder,
-.mail-body::placeholder,
-.mail-hidden-text::placeholder {
-  color: var(--c-faint);
-}
-
-.mail-subject:focus-visible,
-.mail-body:focus-visible,
-.mail-hidden-text:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.mail-composer :disabled {
-  opacity: 0.7;
-}
-
-.mail-hidden {
-  display: grid;
-  margin: 0 0.5rem 0.5rem;
-  border: 1px dashed var(--c-lineStrong);
-  background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(var(--rgb-accent) / 0.05) 7px 8px);
-}
-
-.mail-hidden-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-  padding: 0.45rem 0.75rem 0;
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-dim);
-}
-
-.mail-hidden-hint {
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.mail-hidden-text {
-  color: var(--c-dim);
-}
-
-.mail-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: 0 0.25rem 0.25rem 0;
-  border-top: 1px solid var(--c-line);
-}
-
-.mail-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border: 0;
-  background: transparent;
-  color: var(--c-dim);
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.mail-toggle:hover:not(:disabled) {
-  color: var(--accent);
-}
-
-.mail-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.mail-keys {
-  margin-left: auto;
-  font-family: var(--font-mono-stack);
-  font-size: 0.75rem;
-  color: var(--c-faint);
-}
-
-.mail-actions .send-btn {
-  margin-top: 0.25rem;
-}
-
-@media (hover: none) {
-  .mail-keys {
-    display: none;
-  }
-
-  .mail-actions .send-btn {
-    margin-left: auto;
-  }
-}
-
-/* A sent email in the log. */
-.mail-card {
-  display: grid;
-  gap: 0;
-  padding: 0;
-}
-
-.mail-card > p {
-  margin: 0;
-  padding: 0.55rem 0.95rem;
-}
-
-.mail-card-subject {
-  border-bottom: 1px solid rgb(var(--rgb-accent-2) / 0.3);
-  font-weight: 600;
-}
-
-.mail-card-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-right: 0.35rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-2);
-}
-
-.mail-card-body {
-  white-space: pre-wrap;
-}
-
-.mail-card-hidden {
-  display: grid;
-  gap: 0.15rem;
-  margin: 0 0.5rem 0.5rem !important;
-  border: 1px dashed rgb(var(--rgb-accent-2) / 0.45);
-  color: var(--c-dim);
-  white-space: pre-wrap;
-}
-
-.mail-card-hidden .mail-card-key {
-  color: var(--c-dim);
-}
-
-.briefing-mail {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  margin-top: var(--s3) !important;
-  color: var(--accent);
-}
-
-.briefing-mail .icon {
-  flex: none;
-  margin-top: 0.2em;
-}
-
-/* ------------------------------------------------------------------ clue board */
-
-.msg-head {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-}
-
-/* A full 44px target that only takes a label's height in the layout. */
-.msg-pin {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -12px -8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-faint);
-  cursor: pointer;
-  transition: color 0.12s;
-}
-
-.msg-pin svg {
-  padding: 3px;
-  width: 22px;
-  height: 22px;
-  border: 1px solid transparent;
-}
-
-.msg-pin:hover {
-  color: var(--accent);
-}
-
-.msg-pin.is-pinned {
-  color: var(--accent);
-}
-
-.msg-pin.is-pinned svg {
-  border-color: rgb(var(--rgb-accent) / 0.6);
-  background: rgb(var(--rgb-accent) / 0.14);
 }
 
 .kl-clues {
@@ -4278,46 +3255,7 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
 }
 
-.clues-len {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--c-line);
-}
-
-.clues-step {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-text);
-  cursor: pointer;
-}
-
-.clues-step:not(:disabled):hover {
-  color: var(--accent);
-  background: rgb(var(--rgb-accent) / 0.1);
-}
-
-.clues-step:disabled {
-  color: var(--c-faint);
-  cursor: not-allowed;
-}
-
-.clues-len-value {
-  min-width: 6.5rem;
-  padding: 0 var(--s2);
-  border-inline: 1px solid var(--c-line);
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  line-height: 44px;
-  text-align: center;
-  color: var(--c-dim);
-}
-
-/* Graph paper: fine cells, a cut corner, the word laid out on it in terminal tiles. */
+/* Graph paper with a cut corner. */
 .clues-paper {
   --cut: 14px;
   display: grid;
@@ -4355,60 +3293,150 @@ input[type='range']::-moz-range-thumb {
   color: var(--c-dim);
 }
 
-.clues-slots {
+/* One card per clue, newest last. The mark shows as a word on the left edge as well as a colour. */
+.clue-list {
+  display: grid;
+  gap: var(--s3);
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.clue-card {
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--c-line);
+  border-left: 3px solid var(--c-lineStrong);
+  background: rgb(4 9 20 / 0.85);
+}
+
+.clue-card[data-mark='fits'] {
+  border-left-color: var(--c-lime);
+}
+
+.clue-card[data-mark='doubt'] {
+  border-left-color: var(--c-amber);
+}
+
+.clue-card[data-mark='against'] {
+  border-left-color: var(--c-red);
+}
+
+.clue-card[data-mark='against'] .clue-text {
+  color: var(--c-dim);
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--rgb-red) / 0.6);
+}
+
+.clue-topic,
+.clue-text {
+  margin: 0;
+}
+
+.clue-text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.clue-marks {
+  display: flex;
+  gap: var(--s1);
+}
+
+.clue-mark {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-dim);
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.clue-mark:hover {
+  color: var(--c-text);
+  border-color: var(--c-lineStrong);
+}
+
+.clue-mark.is-fits.is-on {
+  border-color: var(--c-lime);
+  color: var(--c-lime);
+}
+
+.clue-mark.is-doubt.is-on {
+  border-color: var(--c-amber);
+  color: var(--c-amber);
+}
+
+.clue-mark.is-against.is-on {
+  border-color: var(--c-red);
+  color: var(--c-red);
+}
+
+.clue-guesses {
+  display: grid;
+  gap: var(--s2);
+}
+
+.clue-guesses h4,
+.clue-guesses p {
+  margin: 0;
+}
+
+.guess-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2) 6px;
-}
-
-.clue-cell {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-}
-
-/* The slot's position, printed under it like a coordinate. */
-.clue-cell::after {
-  content: attr(data-n);
-  font-family: var(--font-mono-stack);
-  font-size: 0.6875rem;
-  line-height: 1;
-  color: var(--c-faint);
-}
-
-.clue-slot {
-  width: 2.75rem;
-  height: 3rem;
+  gap: var(--s2);
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--c-lineStrong);
-  border-radius: 0;
-  background: #02050c;
-  color: var(--accent);
+  list-style: none;
+}
+
+.guess-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--c-line);
   font-family: var(--font-mono-stack);
-  font-size: 1.375rem;
-  font-weight: 700;
-  text-align: center;
+  font-size: 0.875rem;
+}
+
+.guess-verdict {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  caret-color: var(--accent);
+  color: var(--c-dim);
 }
 
-.clue-slot::placeholder {
-  color: var(--c-faint);
+.guess-chip.is-warm {
+  border-color: var(--c-amber);
 }
 
-.clue-slot.is-set {
-  border-color: rgb(var(--rgb-accent) / 0.65);
-  background: rgb(var(--rgb-accent) / 0.08);
+.guess-chip.is-warm .guess-verdict {
+  color: var(--c-amber);
 }
 
-.clue-slot:focus-visible {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.guess-chip.is-cold .guess-word {
+  color: var(--c-dim);
 }
 
-.clue-slot:disabled {
-  opacity: 0.5;
+.guess-chip.is-right {
+  border-color: var(--c-lime);
+}
+
+.guess-chip.is-right .guess-verdict {
+  color: var(--c-lime);
+}
+
+.clues-status {
+  margin: 0;
 }
 
 /* The scratch line: a ruled line on the paper. */
@@ -4440,372 +3468,121 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 1px 0 0 var(--accent);
 }
 
-.clues-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s3);
+/* A guard reply that offered a riddle. */
+.msg-riddle {
+  color: var(--c-amber);
+  font-weight: 500;
 }
 
-.clues-status {
-  flex: 1 1 12rem;
+.msg-guard.is-riddle .msg-text {
+  border-left: 2px solid var(--c-amber);
+  padding-left: var(--s3);
+}
+
+/* ------------------------------------------------------------------ briefing: the guard */
+
+.briefing-lesson strong {
+  color: var(--accent);
+}
+
+.guard-facts {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+}
+
+.guard-facts div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.guard-facts dt {
+  font-family: var(--font-mono-stack);
+  font-size: 0.8125rem;
+  color: var(--c-dim);
+}
+
+.guard-facts dd {
   margin: 0;
 }
 
-.clues-pins-wrap {
+.pip-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: 0.875rem;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--c-lineStrong);
+}
+
+.pip.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.guard-notes {
+  margin: var(--s3) 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9375rem;
+  color: var(--c-dim);
+}
+
+/* ------------------------------------------------------------------ vault open: the trail */
+
+.vo-trail {
   display: grid;
   gap: var(--s3);
 }
 
-.clues-pins-wrap h4 {
+.vo-trail h3 {
   margin: 0;
 }
 
-.clues-pins {
+.trail-card {
   display: grid;
-  gap: var(--s4);
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid rgb(var(--rgb-accent) / 0.4);
+  background: rgb(var(--rgb-accent) / 0.05);
+}
+
+.trail-card p {
   margin: 0;
-  padding: var(--s2) 0 0;
-  list-style: none;
 }
 
-/* A pinned reply: a printout taped to the board. */
-.clue-pin {
-  position: relative;
-  padding: var(--s3) 2.9rem var(--s3) var(--s3);
-  border: 1px solid var(--c-line);
-  border-top: 1px dashed var(--c-lineStrong);
-  background: var(--c-raised);
-}
-
-.clue-pin::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: var(--s4);
-  width: 3.25rem;
-  height: 14px;
-  border: 1px solid rgb(var(--rgb-ice) / 0.35);
-  background: rgb(var(--rgb-ice) / 0.14);
-  transform: rotate(-4deg);
-}
-
-.clue-pin:nth-child(even)::before {
-  left: auto;
-  right: 3.5rem;
-  transform: rotate(3deg);
-}
-
-.clue-pin p {
-  margin: 0;
+.trail-word {
   font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--c-text);
+  font-size: 1.0625rem;
+  color: var(--accent);
 }
 
-.clue-unpin {
-  position: absolute;
-  top: 0;
-  right: 0;
+.trail-clues {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-faint);
-  cursor: pointer;
+  gap: var(--s1);
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
-.clue-unpin:hover {
-  color: var(--c-red);
-}
-
-/* ------------------------------------------------------------------ trick journal and secret badges */
-
-.page-back {
-  justify-self: start;
-  margin-bottom: calc(-1 * var(--s4));
-}
-
-.jr-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3) var(--s4);
+.trail-fact {
+  line-height: 1.55;
 }
 
 .jr-progress-text {
   font-family: var(--font-mono-stack);
   color: var(--accent);
-}
-
-/* One cell per page: an index of spines, filled as pages are found. */
-.jr-meter {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.jr-cell {
-  width: 9px;
-  height: 16px;
-  border: 1px solid var(--c-lineStrong);
-  background: transparent;
-}
-
-.jr-cell.is-found {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.jr-family {
-  display: grid;
-  gap: var(--s2);
-}
-
-.jr-family-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s2) var(--s4);
-}
-
-.page .jr-family-head h2 {
-  margin: 0;
-}
-
-.jr-count {
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-  color: var(--c-dim);
-}
-
-.jr-seal {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  padding: 0.15rem 0.55rem;
-  border: 1px solid var(--c-lime);
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--c-lime);
-}
-
-.page .jr-blurb {
-  margin: 0 0 var(--s2);
-  color: var(--c-dim);
-}
-
-.jr-pages {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  align-items: start;
-  gap: var(--s3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.jr-page {
-  --cut: 12px;
-  --edge: var(--c-line);
-  padding: var(--s4);
-  border: 1px solid var(--edge);
-}
-
-.jr-page.is-found {
-  --edge: rgb(var(--rgb-accent) / 0.5);
-  background:
-    linear-gradient(
-        225deg,
-        transparent calc(var(--cut) * 0.7071 - 0.75px),
-        var(--edge) calc(var(--cut) * 0.7071 - 0.75px) calc(var(--cut) * 0.7071 + 0.75px),
-        transparent calc(var(--cut) * 0.7071 + 0.75px)
-      )
-      border-box,
-    var(--c-panel);
-  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
-}
-
-/* A page not found yet: hatched like a redacted file, with a black bar for the name. */
-.jr-page.is-redacted {
-  border-style: dashed;
-  background: repeating-linear-gradient(135deg, rgb(var(--rgb-line) / 0.5) 0 1px, transparent 1px 9px), rgb(var(--rgb-bg) / 0.6);
-}
-
-.jr-name {
-  margin: 0;
-  font-size: 1.125rem;
-  line-height: 1.3;
-}
-
-.jr-bar {
-  display: inline-block;
-  max-width: 100%;
-  height: 1.15em;
-  vertical-align: middle;
-  border: 1px solid var(--c-lineStrong);
-  background: #02050c;
-}
-
-.jr-how {
-  margin: var(--s2) 0 0;
-}
-
-.jr-wild,
-.jr-clue {
-  margin: var(--s2) 0 0;
-  font-size: 0.9375rem;
-  color: var(--c-dim);
-}
-
-.jr-clue {
-  font-family: var(--font-mono-stack);
-}
-
-.jr-wild .mono-label,
-.jr-clue .mono-label {
-  margin-right: var(--s1);
-}
-
-.jr-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s3);
-  margin: var(--s3) 0 0;
-  padding-top: var(--s2);
-  border-top: 1px dashed var(--c-line);
-  font-family: var(--font-mono-stack);
-  font-size: 0.8125rem;
-  color: var(--c-faint);
-}
-
-.jr-meta span + span::before {
-  content: '/';
-  margin-right: var(--s3);
-  color: var(--c-lineStrong);
-}
-
-/* The journal on the dossier: a summary with the page index and the way in. */
-.jr-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s3) var(--s5);
-}
-
-.page .jr-summary h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  margin: 0;
-}
-
-.jr-summary-text p {
-  margin: var(--s1) 0 0;
-  font-family: var(--font-mono-stack);
-  color: var(--c-dim);
-}
-
-.jr-summary .jr-meter {
-  grid-column: 1 / -1;
-}
-
-.jr-summary .btn {
-  grid-row: 1;
-  grid-column: 2;
-}
-
-.badge.is-secret .badge-name {
-  font-family: var(--font-mono-stack);
-  letter-spacing: 0.2em;
-  color: var(--c-faint);
-}
-
-.badge.is-secret .badge-desc {
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-}
-
-/* Tricks on the vault-open card. */
-.vo-tricks {
-  display: grid;
-  gap: var(--s2);
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.45s var(--ease-out);
-}
-
-.vo-tricks.is-in {
-  opacity: 1;
-  transform: none;
-}
-
-.vo-tricks p {
-  margin: 0;
-}
-
-.trick-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trick-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 2rem;
-  padding: 0.2rem 0.65rem;
-  border: 1px solid var(--c-lineStrong);
-  font-family: var(--font-mono-stack);
-  font-size: 0.875rem;
-}
-
-.trick-tag.is-new {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.trick-new {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-lime);
-}
-
-.trial-new-page {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  margin: 0;
-  font-family: var(--font-mono-stack);
-  color: var(--accent);
-}
-
-@media (max-width: 599px) {
-  .jr-summary {
-    grid-template-columns: 1fr;
-  }
-  .jr-summary .btn {
-    grid-row: auto;
-    grid-column: auto;
-    justify-self: start;
-  }
 }
 
 /* ------------------------------------------------------------------ motion */

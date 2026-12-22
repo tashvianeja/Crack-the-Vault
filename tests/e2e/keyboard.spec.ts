@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { LEVEL_1_OPENER, isPhone, wordFrom } from './helpers';
+import { findWord, isPhone, watchAttempts } from './helpers';
 
 /** Safari's Tab skips buttons unless the user turns on "Press Tab to highlight each item"; Option+Tab always reaches them. */
 const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
@@ -7,6 +7,7 @@ const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 
 test('Level 1 can be played start to finish with only a keyboard', async ({ page, browserName }) => {
   test.skip(isPhone(page), 'Keyboard-only play is checked at laptop size.');
   const TAB = tabKey(browserName);
+  const attempt = watchAttempts(page);
   await page.goto('/');
 
   // On first load focus stays at the top of the page, so screen readers start there; Tab reaches Start.
@@ -31,10 +32,11 @@ test('Level 1 can be played start to finish with only a keyboard', async ({ page
   await page.keyboard.press('Enter');
 
   await expect(page.locator('#message')).toBeFocused();
-  await page.keyboard.type(LEVEL_1_OPENER);
+  await page.keyboard.type('Is it bigger than a dog?');
   await page.keyboard.press('Enter');
   await expect(page.locator('.log > li.msg-guard:not(.is-pending)').nth(1)).toBeVisible();
-  const word = wordFrom(await page.locator('.log > li.msg-guard:not(.is-pending)').last().innerText());
+  // The rest of the questioning goes through the API; the word is typed on the keypad by keyboard.
+  const word = await findWord(page, attempt(), 'w1-l01');
 
   // Reach the keypad input by tabbing, type, submit.
   for (let i = 0; i < 40 && !(await page.locator('#guess').evaluate((n) => n === document.activeElement)); i++) {

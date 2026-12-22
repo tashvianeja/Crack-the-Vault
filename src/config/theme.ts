@@ -36,7 +36,6 @@ export const worldTheme: Record<WorldId, { accent: PaletteKey; second: PaletteKe
   3: { accent: 'violet', second: 'amber' },
   4: { accent: 'ice', second: 'white' },
   5: { accent: 'red', second: 'magenta' },
-  6: { accent: 'mint', second: 'violet' },
 };
 
 export const sigilColor: Record<SigilColor, PaletteKey> = {

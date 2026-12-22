@@ -27,6 +27,7 @@ const SELECTORS: Record<CoachTarget, string[]> = {
   keypad: ['.vault-panel .keypad', '.keypad-launch'],
   intel: ['.vault-panel .vp-intel', '.keypad-launch'],
   hud: ['.hack-hud'],
+  clues: ['.clue-board', '.clue-launch'],
 };
 
 function findTarget(target: CoachTarget): HTMLElement | null {

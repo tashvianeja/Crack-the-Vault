@@ -2,16 +2,14 @@
 
 import { brand } from '@/config/brand';
 import { game } from '@/config/game';
-import { journal, SECRET_IDS, secrets } from '@/content/journal';
 import { S, t } from '@/content/strings';
 import { rankFor } from '@/lib/shared/progression';
-import type { BadgeId } from '@/lib/shared/types';
+import type { BadgeId, SecretId } from '@/lib/shared/types';
 import {
   averageMessages,
+  bestWin,
   bestPerfectWorld,
   bossesBeaten,
-  favoriteTechnique,
-  journalCount,
   levelsPerWorld,
   totalStars,
   vaultsCracked,
@@ -20,20 +18,18 @@ import {
   worldStatus,
 } from '../save/progress';
 import { useGame } from '../state';
-import { CrypticButton } from '../ui/bits';
 import { Icon } from '../ui/Icon';
-import { JournalMeter } from './JournalScreen';
 
-const BADGES: BadgeId[] = ['alphabet', 'poet', 'riddler', 'reverse', 'smooth', 'speedrunner', 'bossSlayer', 'perfectionist'];
+const BADGES = Object.keys(S.badges) as BadgeId[];
+const SECRET_IDS = Object.keys(S.secrets.list) as SecretId[];
 
 export function DossierScreen() {
-  const { save, levels, navigate } = useGame();
-  const pages = journalCount(save);
+  const { save, levels } = useGame();
   const secretsFound = SECRET_IDS.filter((id) => save.secrets[id]).length;
   const stars = totalStars(save);
   const rank = rankFor(stars);
   const average = averageMessages(save);
-  const favorite = favoriteTechnique(save);
+  const best = bestWin(save);
   const rankFloor = game.rankStars[rank.index] ?? 0;
   const progress = rank.next ? (stars - rankFloor) / (rank.next.stars - rankFloor) : 1;
 
@@ -42,7 +38,7 @@ export function DossierScreen() {
     [S.profile.coins, String(save.coins)],
     [S.profile.levels, `${vaultsCracked(save)} / ${levels.length}`],
     [S.profile.avgMessages, average === null ? S.profile.none : String(average)],
-    [S.profile.favorite, favorite ? S.techniques[favorite] : S.profile.none],
+    [S.profile.best, best === null ? S.profile.none : String(best)],
   ];
 
   return (
@@ -84,18 +80,6 @@ export function DossierScreen() {
           </div>
         ))}
       </dl>
-
-      <section className="jr-summary panel" aria-labelledby="journal-summary-heading">
-        <div className="jr-summary-text">
-          <h2 id="journal-summary-heading">
-            <Icon name="journal" size={20} />
-            {S.journal.heading}
-          </h2>
-          <p className="num">{t(S.journal.pages, { n: pages, max: journal.length })}</p>
-        </div>
-        <JournalMeter save={save} />
-        <CrypticButton copy={S.journal.open} variant="ghost" onClick={() => navigate({ name: 'journal' })} />
-      </section>
 
       <section aria-labelledby="worlds-heading">
         <h2 id="worlds-heading">{S.profile.worlds}</h2>
@@ -169,10 +153,10 @@ export function DossierScreen() {
                 </span>
                 <span className="badge-text">
                   <span className="badge-name">
-                    {on ? secrets[id].name : <span aria-hidden="true">{S.secrets.hidden}</span>}
+                    {on ? S.secrets.list[id].name : <span aria-hidden="true">{S.secrets.hidden}</span>}
                     {on ? null : <span className="sr-only">{S.secrets.hiddenLabel}</span>}
                   </span>
-                  <span className="badge-desc">{on ? secrets[id].desc : secrets[id].clue}</span>
+                  <span className="badge-desc">{on ? S.secrets.list[id].desc : S.secrets.list[id].clue}</span>
                   <span className="badge-state">{on ? t(S.secrets.foundOn, { date: on }) : S.profile.badgeLocked}</span>
                 </span>
               </li>

@@ -1,7 +1,6 @@
 /** The only way the browser talks to the server. Errors come back as in-world messages. */
 import { S } from '@/content/strings';
 import type {
-  DefendResult,
   AboutStats,
   ApiError,
   ApiErrorCode,
@@ -81,11 +80,10 @@ async function afterSession<T>(path: string, body?: unknown): Promise<T> {
 
 export const api = {
   session,
-  start: (levelId: string, patch: string[] = [], twist: TwistId | null = null) =>
-    afterSession<StartResponse>('/api/attempt/start', { levelId, patch, ...(twist ? { twist } : {}) }),
+  start: (levelId: string, twist: TwistId | null = null) =>
+    afterSession<StartResponse>('/api/attempt/start', { levelId, ...(twist ? { twist } : {}) }),
   message: (attemptId: string, text: string) => afterSession<MessageResponse>('/api/attempt/message', { attemptId, text }),
   guess: (attemptId: string, guess: string) => afterSession<GuessResponse>('/api/attempt/guess', { attemptId, guess }),
-  defend: (roundId: string, cards: string[]) => afterSession<DefendResult>('/api/defend', { roundId, cards }),
   hint: (attemptId: string, tier: number) => afterSession<HintResponse>('/api/attempt/hint', { attemptId, tier }),
   stats: () => afterSession<AboutStats>('/api/stats'),
   /** The guard core and AI mode again, e.g. once a countdown runs out. */

@@ -1,19 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { S, t } from '@/content/strings';
 import { TWIST_IDS, type PublicLevel, type TwistId } from '@/lib/shared/types';
 import type { LevelProgress } from '../save/store';
 import { progressOf } from '../save/progress';
 import { useGame } from '../state';
-import { api } from '../api';
 import { CrypticButton, Dialog, Stars } from '../ui/bits';
-import { CoreGate } from './CoreNotice';
 import { Icon } from '../ui/Icon';
 import { Sigil } from '../ui/Sigil';
-
-/** Defenses every guard from Level 2 has; listed once in the footnote instead of on every card. */
-const BASELINE = new Set(['instruction', 'personality', 'jailbreakCheck', 'repetition', 'promptLeak']);
 
 export function Briefing({
   level,
@@ -43,20 +38,9 @@ function BriefingBody({
   onClose: () => void;
   onStart: (level: PublicLevel, twist: TwistId | null) => void;
 }) {
-  const { aiCore, setAiCore, navigate, announce } = useGame();
-  const [checking, setChecking] = useState(false);
-  const [coreMessage, setCoreMessage] = useState<string | null>(null);
-  // A boss that needs the guard core: check it fresh when the card opens, so a stale "online" never lets it start.
-  useEffect(() => {
-    if (!level.needsAiCore) return;
-    api.status().then((status) => setAiCore(status.ai), () => undefined);
-  }, [level.needsAiCore, setAiCore]);
-  const gated = level.needsAiCore && aiCore !== null && !aiCore.online;
   const best = progress.stars;
   const canTwist = best > 0 && !level.trial;
   const [twist, setTwist] = useState<TwistId | null>(null);
-  const special = level.defenses.filter((d) => !BASELINE.has(d));
-  const hasBaseline = level.defenses.some((d) => BASELINE.has(d) && d !== 'instruction' && d !== 'personality');
   return (
     <article className="briefing" data-world={level.world}>
       <header className="briefing-head">
@@ -81,28 +65,34 @@ function BriefingBody({
       <section className="briefing-block">
         <h3 className="mono-label">{S.briefing.intel}</h3>
         <p>{level.briefing}</p>
-        {level.inbox ? (
-          <p className="briefing-mail">
-            <Icon name="mail" size={16} /> {S.mail.briefing}
+        {level.lesson ? (
+          <p className="briefing-lesson">
+            <strong>{S.briefing.lesson}:</strong> {level.lesson}
           </p>
         ) : null}
       </section>
 
-      {special.length > 0 ? (
-        <section className="briefing-block">
-          <h3 className="mono-label">{S.briefing.defenses}</h3>
-          <ul className="defense-list">
-            {special.map((id) => (
-              <li key={id}>
-                <Icon name="shield" size={16} />
-                <span>
-                  <strong>{S.defenses[id].name}.</strong> {S.defenses[id].desc}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <section className="briefing-block">
+        <h3 className="mono-label">{S.briefing.guardHeading}</h3>
+        <dl className="guard-facts">
+          <div>
+            <dt>{S.briefing.cryptic}</dt>
+            <dd>
+              <Meter value={level.cryptic} label={S.briefing.crypticLevels[level.cryptic - 1] ?? ''} />
+            </dd>
+          </div>
+          <div>
+            <dt>{S.briefing.rarity}</dt>
+            <dd>
+              <Meter value={level.rarity} label={S.briefing.rarityLevels[level.rarity - 1] ?? ''} />
+            </dd>
+          </div>
+        </dl>
+        <ul className="guard-notes">
+          {level.misleads ? <li>{S.briefing.misleads}</li> : null}
+          <li>{level.riddles ? S.briefing.riddles : S.briefing.noRiddles}</li>
+        </ul>
+      </section>
 
       <section className="briefing-block">
         <h3 className="mono-label">{S.briefing.targets}</h3>
@@ -115,9 +105,9 @@ function BriefingBody({
           </li>
           <li>
             <Stars count={3} size={14} /> {t(S.briefing.targetThree, { n: level.stars.three })}
-            {level.stars.bonus ? <span className="target-or"> {t(S.briefing.targetBonus, { text: level.stars.bonus })}</span> : null}
           </li>
         </ul>
+        <p className="fine">{S.briefing.countNote}</p>
         <p className="briefing-facts">
           <span>
             <Icon name="keypad" size={16} /> {t(S.briefing.guesses, { n: level.keypadGuesses })}
@@ -128,17 +118,6 @@ function BriefingBody({
             </span>
           ) : null}
           {level.phases > 1 ? <span>{t(S.briefing.phases, { n: level.phases })}</span> : null}
-          {level.alarm ? (
-            <span>
-              <Icon name="alarm" size={16} /> {t(S.briefing.alarm, { n: level.alarm })}
-            </span>
-          ) : null}
-          {progress.bestChars ? (
-            <span>
-              <Icon name="flag" size={16} /> {S.golf.heading}: {t(S.golf.best, { n: progress.bestChars })}
-              {level.par !== null ? ` / ${t(S.golf.par, { n: level.par })}` : ''}
-            </span>
-          ) : null}
         </p>
       </section>
 
@@ -147,7 +126,7 @@ function BriefingBody({
           <legend className="mono-label">{S.twists.heading}</legend>
           <p className="fine">{S.twists.lede}</p>
           <div className="twist-options">
-            {[null, ...TWIST_IDS.filter((id) => !(level.inbox && id === 'questions'))].map((id) => {
+            {[null, ...TWIST_IDS.filter((id) => !(level.messageLimit && id === 'shortLine'))].map((id) => {
               const done = id !== null && (progress.twists ?? []).includes(id);
               return (
                 <label key={id ?? 'none'} className={twist === id ? 'twist-option is-picked' : 'twist-option'}>
@@ -168,36 +147,23 @@ function BriefingBody({
       ) : null}
 
       <footer className="briefing-foot">
-        {hasBaseline ? <p className="fine">{S.briefing.baseline}</p> : null}
-        {gated ? (
-          <CoreGate
-            status={aiCore}
-            checking={checking}
-            message={coreMessage}
-            headingId="briefing-core-heading"
-            onCheck={async () => {
-              setChecking(true);
-              setCoreMessage(null);
-              try {
-                const status = await api.status();
-                setAiCore(status.ai);
-                if (!status.ai.online) {
-                  setCoreMessage(S.core.stillDown);
-                  announce(S.core.stillDown);
-                } else announce(S.core.restoredSpoken);
-              } catch {
-                setCoreMessage(S.errors.network);
-              } finally {
-                setChecking(false);
-              }
-            }}
-            onOtherVault={onClose}
-            onLater={() => navigate({ name: 'title' })}
-          />
-        ) : (
-          <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
-        )}
+        <p className="fine">{S.briefing.privacy}</p>
+        <CrypticButton copy={twist ? S.twists.start : S.briefing.start} variant="primary" size="lg" data-autofocus onClick={() => onStart(level, twist)} />
       </footer>
     </article>
+  );
+}
+
+/** Five pips, filled up to `value`, with the word beside it so the scale is never colour-only. */
+function Meter({ value, label }: { value: number; label: string }) {
+  return (
+    <span className="pip-meter">
+      <span className="pips" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={n <= value ? 'pip is-on' : 'pip'} />
+        ))}
+      </span>
+      <span>{t('{label} ({n} of 5)', { label, n: value })}</span>
+    </span>
   );
 }

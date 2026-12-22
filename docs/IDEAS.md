@@ -1,5 +1,7 @@
 # Ideas to make Crack the Vault more fun
 
+> **Note (2026-12-22, branch `deduction`):** these notes were written for the prompt-injection version of the game. The deduction redesign removed the trick journal, Defend mode, the inbox levels, prompt golf and the alarm meter, and rebuilt the clue board and replay twists. Ideas about sharing, a daily vault and social play still apply.
+
 Research notes for the next version. The players in mind are older kids (10 to 12), teens and young adults. Nothing here is built yet. Ideas 10 to 19 are a second round, added after the first read. Each idea says what it is, why it should work for these players, how it fits the code as it is now, and what to watch out for.
 
 ## What the research says

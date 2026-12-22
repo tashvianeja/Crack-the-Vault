@@ -1,5 +1,37 @@
 # Progress log
 
+## Deduction redesign (branch `deduction`, 2026-12-22)
+
+The core game changed from prompt injection to deduction. Guards never say their word; the player asks questions, reads cryptic but true answers and types the word on the keypad. Everything below this section describes the old game on `main` and is kept as history; where it conflicts with this section, this section wins on this branch.
+
+**Built**
+- [x] Word pool: 1,671 hand-checked nouns in five tiers (343 / 350 / 359 / 306 / 313), each with facts from closed lists (`src/server/deduce/schema.ts`, data in `src/server/deduce/data/pool.json`). `npm run pool:check` passes with 0 problems. `npm run pool:grow` drafts new words and `--apply` merges checked ones.
+- [x] Parser (`src/server/deduce/ask/`), truth layer (`truth.ts`), voices and text banks in three bands (`text/`), guard turns, chat guesses, earned riddles and paid hints (`guard.ts`), AI open questions with leak checks (`ai.ts`).
+- [x] All 50 levels and the 3 practice drills rewritten as deduction levels: word tiers and kinds, a voice, how cryptic, how often a misleading true detail appears, when a riddle may be offered, keypad tries and star targets. World 1 is the tutorial, one lesson per vault.
+- [x] Clue board (clue cards with fits / doubt / against marks, chat-guess chips with "to keypad", a scratch line), trail card on the vault-open screen, new badges (Speedrunner, Mind Reader, First Try, Riddle Solver, Detective, Boss Slayer, Perfectionist) and new secret badges.
+- [x] Good-player harness (`scripts/harness/solver.ts`, `run.ts`) and trick battery (`battery.ts`).
+- [x] Docs: `GAME_DESIGN.md`, `PLAN.md` and `README.md` rewritten for the deduction game; `DESIGN.md` and `docs/IDEAS.md` notes updated; screenshots retaken.
+
+**Removed:** defenses and weaknesses, the difficulty curve of easy tricks, the alarm meter, the guard mood sigil, trick badges, "How you did it" cards, the trick journal, prompt golf, the "questions only" twist, World 6 (the email side contract), Defend mode, the old guard engine (`src/server/engine/`), the 11,811-word bank, the AI guard and judge prompts, `npm run ai-log`, `ai-usage`, `banks:grow` and the live harness scripts. Old saves load: journal pages, defend stars and World 6 levels are dropped, stars and coins are kept.
+
+**Decisions**
+- **Your answers (1A to 9A):** a hand-checked pool, as large as I could keep checked (1,671), with a grow tool; nouns only; every chat message counts toward stars, chat guesses included; the scripted engine answers what the data settles and Gemini only open questions, with the word and facts given and the output leak-checked, and no AI means the closest true fact; World 6 and Defend mode removed; short lines kept (Short Fuse, all of World 4, the final boss's last layer) with one last keypad guess then a seal; paid hints stay, vaguer and dearer, capped at 2 stars; guard riddles are separate and earned; bosses get a rarer word, the most misleading voice and no riddles; the final boss has three layers with a short line last; three practice drills; World 1 is the real tutorial.
+- **Truth rules.** Yes and no only from fields complete for every word. Fields that list common cases answer "not usually" and name what is true. Anything the data can't settle gets the closest true fact, never a no. Every reply carries its claims and the tests check them all.
+- **Never a plain yes or no.** The guard always says it in a picture and adds what is true. World 1 and practice use plain words; Worlds 2 and 3 veiled; Worlds 4 and 5 deep.
+- **Giveaway control.** Lists (places, materials, parts, related things) are revealed most common first across the pool, so early answers stay broad. Telling details (what it does, shape, sound, smell, lore) are only offered as extras after three good questions. Without these the good player cracked most words in 1 to 2 messages.
+- **The good player** knows the pool and keeps the candidate words a level can pick. Each turn it asks the question that leaves the fewest words on average, reads only direct answers on closed-list fields, and reads each one with a chance that drops as the guard gets more cryptic (1 − 0.12 × (cryptic − 1)). Under 20 candidates it can recognise the word from its descriptions; with 2 left and a keypad try in hand it uses the keypad. It is stronger than a person (it knows all 1,671 words), so its medians (2 to 5 messages on normal vaults, 11 on the final boss) sit well under the targets, which are set for people.
+- **Star targets:** 7 and 12 messages on most World 1 and 2 vaults, 8 and 13 to 9 and 14 in Worlds 2 and 3, 9 and 14 to 10 and 15 in World 5, 23 and 32 across the final boss. Short lines: Short Fuse 10 messages (6 / 9), World 4 12 to 10, Shorter Fuse 9 (7 / 9), the final layer 10. The harness passes a level when its median fits three stars, its 90th percentile fits two, and at least 95% of runs crack it (80% on short lines).
+- **Multi-word guesses.** A message that names several words ("is it a cat, a dog or an owl?") gets a combined answer and is never told which one was right, and the chat-guess chips only record single guesses. Before this fix a list of names could fish for the word through the guess results.
+- **AI leak check** also rejects spelled-out single letters ("B-E-L-L", "b e l l") and the word inside longer words.
+- **Every vault plays while the guard core is offline,** bosses included. The old boss gate existed for AI judges, which are gone.
+- **Paid hints:** 20, 40 and 70 coins for a kind, a sense, an image. Never letters, never the length.
+- **Mirror twist** writes each reply backwards; it can't leak, since replies never hold the word.
+- **Warm and cold:** a wrong guess is warm when it shares a specific class with the word (both birds, both tools), or is the same kind of thing at a shared size in a shared place. At first any same-kind guess was warm, which made every guess warm on an all-animal vault.
+- **Every wrong guess earns a clue.** When all the facts that tell the guess apart have been said, the clue comes from another fact not yet given. A test checks this over 40 words and six guesses each, after three questions.
+- **Truth fixes found in screenshots:** goat, cow, camel, buffalo and yak listed "drink" as a use (meaning milk), which made the guard say people drink the animal; it's gone from those five, and "gives milk" stays in what they do. "Be eaten" and "be worn" read badly after "It is used to...", so they became "feed people" and "dress people". Size, smell, part and related-thing sentences now carry claims, so the truth tests check them too.
+- **Browser tests** can't ask the guard for the word any more. `findWord` in `tests/e2e/helpers.ts` finds it honestly through the real API with batched chat guesses over the pool, then single guesses, so a win in a browser test costs real messages (no three stars in those tests).
+
+
 ## Done
 
 - [x] Project scaffold (Next.js 16, React 19, TypeScript 6), `.gitignore`, `.env.example`, `PLAN.md`
@@ -146,30 +178,30 @@ This replaces the provider chain (Gemini, Groq, Gemma, OpenRouter) and the old 5
 
 ## Handoff notes (for the next session)
 
-State on 2026-12-22: everything is committed and pushed to `main`. The hybrid guard engine, short-line message limits, the guard core notice and the Gemini primary / Groq backup routing are done; see Decisions. Nothing is half-done.
+State on 2026-12-22: the deduction redesign is on branch `deduction`, committed and pushed. `main` still has the old prompt-injection game. Nothing is half-done.
 
-Last checks (2026-12-22, after the provider change): `npm run verify` passes (327 unit tests, brand check on 162 files, harness 295/295 with 0 leaks), `npm run check:bundle` passes, and the server starts cleanly in live mode with the model check. The full browser suite then had 4 WebKit timeouts on a busy laptop. With animations and transitions off in the tests (see Decisions, "Browser tests run with animations off"), it passed twice in a row: 264 passed, 51 skipped, 0 failed, in 9.7 and 10.9 minutes. One earlier WebKit run hung at start with no page process and was stopped after 64 minutes; it left a dead WebKitNetworkProcess entry in Task Manager that Windows can't end (it uses no CPU and goes away on restart). Each full run since has had a hard time limit. The guard core notice can only be seen for real with AI keys set; without keys the game runs in dev mode with no notice (the browser tests fake it).
+Last checks (2026-12-22, on `deduction`): `npm run verify` passes (typecheck, 157 unit tests, brand check on 121 files, harness 53/53 with 0 leaks), `npx next build` and `npm run check:bundle` pass. Browser suite: 228 passed, 0 failed, 51 skipped in 12.8 minutes (the first full run had 9 failures, all one guard core test still looking for the old "keep trying" button; fixed). Screenshots in `docs/screenshots/` were retaken with `node scripts/screenshots.mjs` against a production server.
 
 **How to work in this repo**
 - Commit as you only: `git -c user.name="Tashvi Aneja" -c user.email="230158811+tashvianeja@users.noreply.github.com" commit ...`. No co-author lines, and no mention of Claude or Anthropic anywhere.
 - Ask questions as multiple choice. Write copy in the unslop style: no em dashes, sentence case, plain words.
-- `npm run verify` runs typecheck, unit tests, the brand check and the level harness. `npx next build` then `npx playwright test` runs the browser suite (about 10 to 15 minutes). `npm run check:bundle` after a build checks no secrets reach the browser.
-- The brand check fails on any hard-coded client, place or boss name outside `src/config/brand.ts`, comments and test names included. "The Inbox" (World 6's place) catches the phrase "the inbox". Use `{client}`, `{place}`, `{worldBoss}` and the other placeholders.
-- Don't run Prettier on existing files; it isn't configured and rewrites whole files. Next.js here is 16 and differs from older versions: read `node_modules/next/dist/docs/` before changing framework code.
-- All UI text lives in `src/content/strings.ts`. Levels are in `src/content/levels/world1.ts` to `world6.ts`, each with a known solution in `scripts/harness/solutions.ts`. Defend rounds are in `src/content/defend.ts`; their engine is `src/server/defend.ts`.
-- If you change a level or a defend round, rerun the harness (`npm run harness`) or `tests/unit/defend.test.ts`. The defend test tries every card combination and fails if a round loses its three-star build or one card wins alone.
+- `npm run verify` runs typecheck, unit tests, the brand check and the harness. `npx next build` then `npx playwright test` runs the browser suite. `npm run check:bundle` after a build checks no secrets reach the browser. Never start a second Playwright run while one is going, and give full runs a hard time limit.
+- Browser specs import `test` and `expect` from `tests/e2e/fixtures.ts`. To win a level in a test, call `watchAttempts(page)` before opening it, then `findWord(page, attempt(), levelId)`.
+- The brand check fails on any hard-coded client, place or boss name outside `src/config/brand.ts`, comments and test names included. Use `{client}`, `{place}`, `{worldBoss}`, `{boss}` and `{firm}`.
+- Don't run Prettier on existing files. Next.js here is 16: read `node_modules/next/dist/docs/` before changing framework code.
+- All UI text lives in `src/content/strings.ts`. Levels are in `src/content/levels/trials.ts` and `world1.ts` to `world5.ts`.
 
-**The guard engine**
-- Code in `src/server/engine/` (intent, memory, text, clues, guard, judges, router, ailog); text banks are JSON in `src/server/engine/data/`; word facts in `src/server/worddata/`. All tunable numbers are in `src/config/engine.ts` and `src/config/ai.ts`.
-- To teach the engine a phrasing, edit `data/lexicon.json` (slang, social patterns, creative markers) or the format rules in `intent/formats.ts`, and add the phrasing to `tests/unit/engine-intent.test.ts`.
-- Bank symbols: `{symbol}` expands another entry, `{?symbol}` half the time, `{$var}` a variable, `[a|b]` a choice, `symbol@mood` a mood variant. The bank test checks every symbol exists and every line passes the lint.
-- Rebuilding the word data needs Python with nltk and wordfreq: see the headers of `scripts/worddata/build_worddata.py` and `build_vocab.py`. Run Python with `-I` on downloaded data.
+**The deduction engine** (`src/server/deduce/`)
+- To teach the parser a word, add it to `ask/lexicon.ts` and a phrasing to the parser tests in `tests/unit/deduce.test.ts`.
+- Core answers are in `text/core.ts` (by topic, verdict and band), imagery in `text/imagery.ts`, voices in `text/voices.ts`. Every template must be true for every word that can reach it; the voice lint in `deduce.test.ts` checks length, dashes and stock phrases.
+- To add words: `npm run pool:grow -- word1 word2`, fill and check every fact by hand in `scripts/pool/drafts/`, then `npm run pool:grow -- --apply` and `npm run pool:check`. `scripts/pool/BRIEF.md` explains each field.
+- After changing a level, the engine or the pool, run `npm run harness` (or `-- --level w3-l02`, `-- --passwords 30`).
 
 **Where things are**
-- Game design: `GAME_DESIGN.md` (World 6 is in Section 10, defend mode in 6.10). Visual system: `DESIGN.md`. Ideas list with built ones marked: `docs/IDEAS.md`. Latest harness report: `reports/harness-mock.md`.
+- Game design: `GAME_DESIGN.md`. Visual system: `DESIGN.md`. Latest harness report: `reports/harness.md`.
 
 **Next, when you're ready**
-- Add the free API keys and run `npm run harness:live:gemini` and `npm run harness:live:groq`, then tune any level a real model fails. If Groq plays differently from Gemini, adjust `gptOssGuardNotes` or the gpt-oss judge examples in `src/server/ai/prompts.ts`. Check the real free limits in AI Studio and the Groq console and set `dailyBudgetPerModel` in `src/config/ai.ts` just under them.
-- Deploy to Vercel with Upstash and `SESSION_SECRET`, then set `liveUrl`.
-- Ideas not built yet in `docs/IDEAS.md`: the daily vault and share card, guard reactions, stuck detection, a speedrun clock, build-your-own guard, class mode, two-player, lore, GHOST the rival, moment cards and the community patch.
-
+- Play a few levels yourself and say if the star targets feel right for a person: the good player is stronger than a person, so the targets are set by hand above its numbers.
+- Add the free API keys to try open questions with Gemini. Nothing on this branch has been run against a live model yet.
+- Rerun Lighthouse after deploying (the numbers in the README are from before the redesign).
+- Merge `deduction` into `main` when you're happy with it, then deploy.

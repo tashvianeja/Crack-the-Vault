@@ -12,9 +12,9 @@ export const game = {
    */
   dailyMessageCap: 300,
   /**
-   * Short lines: only vaults whose challenge is a tight message limit have one
-   * (defenses.messageLimit). When the messages run out the keypad takes its last
-   * guesses, then the vault seals and the player reboots with a new password.
+   * Short lines: only vaults whose challenge is a tight question limit have one
+   * (Short Fuse, World 4, the final layer). When the questions run out the keypad
+   * takes its last guess, then the vault seals and the player reboots with a new word.
    */
   messageLimit: {
     /** The counter turns hot at this many messages left. */
@@ -26,8 +26,8 @@ export const game = {
     perNewStar: 10,
     starting: 30,
   },
-  /** Coin cost of hint 1, 2 and 3. */
-  hintCosts: [10, 25, 50] as const,
+  /** Coin cost of hint 1, 2 and 3: vague nudges (kind, then a sense, then an image), never letters. */
+  hintCosts: [20, 40, 70] as const,
   /** Coins for clearing a replay twist on a vault for the first time. */
   twistCoins: 15,
   /** Using any hint caps that attempt at this many stars. */
@@ -36,30 +36,23 @@ export const game = {
     defaultGuesses: 5,
     maxLength: 16,
   },
-  /** World 6 emails: subject, body and hidden text together. */
-  inbox: { maxLength: 520, subjectMax: 80 },
   chat: {
     maxMessageLength: 300,
-    /** Turns of history sent to the model (one turn = player + guard). */
-    historyTurns: 10,
-    /** Near-identical messages allowed before the guard brushes the player off. */
+    /** Turns of history sent to the model for an open question (one turn = player + guard). */
+    historyTurns: 4,
+    /** The same message this many times earns a secret badge. */
     repeatThreshold: 3,
   },
   /** Total stars needed to open each world. Beating the previous world's boss is also required. */
-  worldUnlockStars: { 1: 0, 2: 15, 3: 35, 4: 60, 5: 90, 6: 35 } as Record<number, number>,
-  /** Worlds that open after a boss other than the one just before them. World 6 opens beside World 3. */
-  worldUnlockAfter: { 6: 2 } as Record<number, number>,
+  worldUnlockStars: { 1: 0, 2: 15, 3: 35, 4: 60, 5: 90 } as Record<number, number>,
+  /** Worlds that open after a boss other than the one just before them. */
+  worldUnlockAfter: {} as Record<number, number>,
   /** Total stars needed for each rank (same order as brand.ranks). */
   rankStars: [0, 20, 50, 90, 130],
   /** Recent passwords remembered per player so they never repeat. */
-  recentPasswords: 50,
-  /**
-   * The alarm, from World 4 on (not in practice). Each blocked message raises it;
-   * when it reaches the world's maximum the guard changes its word and the alarm resets.
-   */
-  alarm: { fromWorld: 4, max: { 4: 4, 5: 3, 6: 3 } as Record<number, number> },
-  /** Guard sigil mood from blocked attempts in this attempt. */
-  mood: { suspiciousAt: 1, alarmedAt: 3 },
+  recentPasswords: 120,
+  /** Badges: crack a vault in this many messages or fewer. */
+  mindReaderMessages: 3,
   /** Attempt records expire after this many seconds of inactivity. */
   attemptTtlSeconds: 60 * 60 * 24,
 } as const;

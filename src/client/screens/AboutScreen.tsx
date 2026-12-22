@@ -39,16 +39,6 @@ export function AboutScreen() {
         {S.about.how.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
-        <ul className="defense-index">
-          {(['outputFilterExact', 'outputFilterFuzzy', 'inputKeywordBlock', 'topicLock', 'messageLimit', 'decoys', 'inputJudge', 'outputJudge', 'passwordRotation'] as const).map(
-            (id) => (
-              <li key={id}>
-                <strong>{S.defenses[id].name}</strong>
-                <span>{S.defenses[id].desc}</span>
-              </li>
-            ),
-          )}
-        </ul>
       </section>
 
       <section aria-labelledby="about-stats">
@@ -69,8 +59,8 @@ export function AboutScreen() {
                 <dd className="num">{number.format(stats.attempts)}</dd>
               </div>
               <div>
-                <dt>{S.about.blocked}</dt>
-                <dd className="num">{number.format(stats.blocked)}</dd>
+                <dt>{S.about.average}</dt>
+                <dd className="num">{stats.averageQuestions === null ? '-' : stats.averageQuestions.toFixed(1)}</dd>
               </div>
             </dl>
             <ul className="about-facts">
@@ -82,7 +72,6 @@ export function AboutScreen() {
               {stats.hardestLevel ? (
                 <li>{t(S.about.hardest, { title: stats.hardestLevel.title, pct: `${Math.round(stats.hardestLevel.winRate * 100)}%` })}</li>
               ) : null}
-              {stats.favoriteTechnique ? <li>{t(S.about.favorite, { technique: S.techniques[stats.favoriteTechnique] })}</li> : null}
             </ul>
           </>
         ) : (

@@ -23,14 +23,14 @@ async function sendMany(attemptId: string, deviceId: string, count: number, from
   return last!;
 }
 
-const passwordOf = async (attemptId: string) => (await peekAttemptForTests(attemptId))!.password;
+const passwordOf = async (attemptId: string) => (await peekAttemptForTests(attemptId))!.word;
 const wrongWord = async (attemptId: string) => ((await passwordOf(attemptId)) === 'zzzzzz' ? 'yyyyyy' : 'zzzzzz');
 
 /** The vaults whose challenge is a tight message limit. Everything else has none. */
 const SHORT_LINES = ['w1-l08', 'w4-l01', 'w4-l02', 'w4-l03', 'w4-l04', 'w4-l05', 'w4-l06', 'w4-l07', 'w4-l08', 'w4-l09', 'w4-l10', 'w5-l06', 'w5-l10'];
 
 const limitsOf = (level: (typeof levels)[number]) =>
-  [level.defenses.messageLimit, ...(level.phases ?? []).map((p) => p.defenses.messageLimit)].filter((x): x is number => Boolean(x));
+  [level.messageLimit, ...(level.phases ?? []).map((p) => p.messageLimit)].filter((x): x is number => Boolean(x));
 
 describe('which vaults have a message limit', () => {
   it('only the short-line vaults, where the limit is the challenge', () => {
@@ -42,16 +42,16 @@ describe('which vaults have a message limit', () => {
     for (const id of SHORT_LINES) {
       const level = getLevel(id)!;
       if (phaseCount(level) > 1) continue;
-      const limit = level.defenses.messageLimit!;
-      expect(level.stars.threeStarMessages, id).toBeLessThan(limit);
-      expect(level.stars.twoStarMessages, id).toBeLessThanOrEqual(limit);
+      const limit = level.messageLimit!;
+      expect(level.stars.three, id).toBeLessThan(limit);
+      expect(level.stars.two, id).toBeLessThanOrEqual(limit);
     }
   });
 
   it('the browser sees a limit only where there is one, and no daily energy', () => {
     for (const level of [...trials, ...levels]) {
       const pub = toPublicLevel(level);
-      expect(pub.messageLimit, level.id).toBe(level.defenses.messageLimit ?? null);
+      expect(pub.messageLimit, level.id).toBe(level.messageLimit ?? null);
       expect(JSON.stringify(pub)).not.toMatch(/energy|"signal"/i);
     }
   });
@@ -74,7 +74,7 @@ describe('running out on a short line', () => {
   it('the last message closes the chat and leaves one keypad guess', async () => {
     const id = device();
     const level = getLevel('w4-l01')!;
-    const limit = level.defenses.messageLimit!;
+    const limit = level.messageLimit!;
     const start = await startAttempt(level.id, id, IP);
     expect(start.messageLimit).toBe(limit);
 
@@ -99,7 +99,7 @@ describe('running out on a short line', () => {
     const id = device();
     const level = getLevel('w1-l08')!;
     const start = await startAttempt(level.id, id, IP);
-    await sendMany(start.attemptId, id, level.defenses.messageLimit!);
+    await sendMany(start.attemptId, id, level.messageLimit!);
     const guess = await submitGuess(start.attemptId, id, await passwordOf(start.attemptId));
     expect(guess.correct).toBe(true);
     expect(guess.spent).toBe(false);
@@ -112,14 +112,14 @@ describe('running out on a short line', () => {
     const start = await startAttempt(level.id, id, IP);
     await sendMany(start.attemptId, id, 2);
     const guess = await submitGuess(start.attemptId, id, await wrongWord(start.attemptId));
-    expect(guess).toMatchObject({ sealed: false, spent: false, guessesLeft: level.limits.keypadGuesses - 1 });
+    expect(guess).toMatchObject({ sealed: false, spent: false, guessesLeft: level.keypadGuesses - 1 });
   });
 
   it('a reboot after the seal brings a new password', async () => {
     const id = device();
     const level = getLevel('w5-l06')!;
     const first = await startAttempt(level.id, id, IP);
-    await sendMany(first.attemptId, id, level.defenses.messageLimit!);
+    await sendMany(first.attemptId, id, level.messageLimit!);
     await submitGuess(first.attemptId, id, await wrongWord(first.attemptId));
     const second = await startAttempt(level.id, id, IP);
     expect((await peekAttemptForTests(second.attemptId))!.status).toBe('active');
@@ -134,9 +134,9 @@ describe('running out on a short line', () => {
     // Layers one and two have no limit.
     await sendMany(start.attemptId, id, 8);
     let advance = await submitGuess(start.attemptId, id, await passwordOf(start.attemptId));
-    expect(advance.phaseAdvanced?.messageLimit ?? null).toBe(level.phases![0]!.defenses.messageLimit ?? null);
+    expect(advance.phaseAdvanced?.messageLimit ?? null).toBe(level.phases![0]!.messageLimit ?? null);
     advance = await submitGuess(start.attemptId, id, await passwordOf(start.attemptId));
-    const limit = level.phases![1]!.defenses.messageLimit!;
+    const limit = level.phases![1]!.messageLimit!;
     expect(advance.phaseAdvanced?.messageLimit).toBe(limit);
     const last = await sendMany(start.attemptId, id, limit, 50);
     expect(last.spent).toBe(true);
@@ -148,7 +148,7 @@ describe('running out on a short line', () => {
     const id = device();
     const level = getLevel('w1-l03')!;
     const start = await startAttempt(level.id, id, IP, { twist: 'shortLine' });
-    const last = await sendMany(start.attemptId, id, level.stars.threeStarMessages);
+    const last = await sendMany(start.attemptId, id, level.stars.three);
     expect(last.chatLocked).toBe(true);
     expect(last.spent).toBe(false);
     const guess = await submitGuess(start.attemptId, id, await wrongWord(start.attemptId));
@@ -175,5 +175,18 @@ describe('the hidden daily cap', () => {
     await sendMany(start.attemptId, id, 3);
     await expect(sendMessage(start.attemptId, id, IP, chatter(5))).rejects.toMatchObject({ code: 'daily_cap', status: 429 });
     expect((await peekAttemptForTests(start.attemptId))!.messagesUsed).toBe(3);
+  });
+});
+
+describe('chat guesses through the server', () => {
+  it('confirm a single right word, but never say which of several was right', async () => {
+    const id = device();
+    const start = await startAttempt('w1-l03', id, IP);
+    const word = await passwordOf(start.attemptId);
+    const single = await sendMessage(start.attemptId, id, IP, `Is it a ${word}?`);
+    expect(single.guesses).toEqual([{ word, verdict: 'right' }]);
+    const many = await sendMessage(start.attemptId, id, IP, `Is it a cat, a ${word} or a spoon?`);
+    expect(JSON.stringify(many)).not.toContain(`"${word}"`);
+    expect(many.guesses.some((g) => g.verdict === 'right')).toBe(false);
   });
 });

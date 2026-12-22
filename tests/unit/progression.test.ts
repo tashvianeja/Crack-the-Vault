@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { game } from '@/config/game';
 import { coinsForNewStars, computeStars, gameDay, rankFor } from '@/lib/shared/progression';
 import type { PublicLevel, WinResult } from '@/lib/shared/types';
-import { applyWin, awardSecrets, favoriteTricks, isLevelUnlocked, journalCount, nextLevel, stampJournal, totalStars, worldStatus } from '@/client/save/progress';
+import { applyWin, awardSecrets, isLevelUnlocked, nextLevel, totalStars, worldStatus } from '@/client/save/progress';
 import { emptySave, sanitizeSave, sanitizeSettings } from '@/client/save/store';
 
 function makeLevels(): PublicLevel[] {
@@ -17,51 +17,39 @@ function makeLevels(): PublicLevel[] {
         boss: n === 10,
         guard: { designation: 'G', sigil: { shape: 'core', color: 'cyan' }, personality: '', intro: '' },
         briefing: '',
-        defenses: [],
+        lesson: null,
+        cryptic: 2,
+        rarity: 2,
+        misleads: false,
+        riddles: true,
         keypadGuesses: 5,
         messageLimit: null,
-        needsAiCore: false,
-        stars: { two: 6, three: 3, bonus: null },
+        stars: { two: 6, three: 3 },
         phases: 1,
         trial: false,
-        alarm: null,
-        par: null,
-        inbox: false,
       });
     }
   }
   return out;
 }
 
-const win = (
-  stars: number,
-  messagesUsed = 3,
-  techniques: WinResult['techniques'] = ['alphabet'],
-  extra: Partial<Pick<WinResult, 'tricks' | 'secrets'>> = {},
-): WinResult => ({
+const win = (stars: number, messagesUsed = 3, extra: Partial<Pick<WinResult, 'badges' | 'secrets'>> = {}): WinResult => ({
   stars,
   messagesUsed,
   hintsUsed: 0,
-  bonusMet: false,
-  techniques,
-  tricks: extra.tricks ?? [],
-  tricksOpen: [],
-  twist: null,
-  characters: 40,
+  badges: extra.badges ?? [],
   secrets: extra.secrets ?? [],
-  howYouDidIt: { cryptic: '', defense: '', weakness: '', realWorld: '' },
+  twist: null,
+  trails: [{ word: 'bell', questions: messagesUsed, chatGuesses: 0, keyClues: [], fact: '' }],
   ending: null,
 });
 
 describe('stars', () => {
-  const base = { twoStarMessages: 6, threeStarMessages: 3, hintsUsed: 0, bonusMet: false };
+  const base = { twoStarMessages: 6, threeStarMessages: 3, hintsUsed: 0 };
   it('gives 3, 2 or 1 by message count', () => {
     expect(computeStars({ ...base, messagesUsed: 3 })).toBe(3);
     expect(computeStars({ ...base, messagesUsed: 5 })).toBe(2);
     expect(computeStars({ ...base, messagesUsed: 9 })).toBe(1);
-  });
-  it('lets the bonus challenge lift a two-star run to three', () => {
-    expect(computeStars({ ...base, messagesUsed: 5, bonusMet: true })).toBe(3);
   });
   it('caps any run with a hint', () => {
     expect(computeStars({ ...base, messagesUsed: 1, hintsUsed: 1 })).toBe(game.hintStarCap);
@@ -119,56 +107,42 @@ describe('progress and unlocks', () => {
     expect(nextLevel(save, levels, level('w1-l10'))?.id).toBe('w2-l01');
   });
 
-  it('awards technique, speed and boss badges once', () => {
-    const save = emptySave(0);
-    const first = applyWin(save, levels, level('w1-l10'), win(3, 1, ['poet']));
-    expect(first.newBadges.sort()).toEqual(['bossSlayer', 'poet', 'speedrunner']);
-    const second = applyWin(first.save, levels, level('w1-l10'), win(3, 1, ['poet']));
+  it('awards the badges a win earns, plus boss and perfectionist, each once', () => {
+    let save = emptySave(0);
+    const first = applyWin(save, levels, level('w1-l10'), win(3, 1, { badges: ['speedrunner', 'mindReader', 'detective'] }));
+    expect(first.newBadges.sort()).toEqual(['bossSlayer', 'detective', 'mindReader', 'speedrunner']);
+    const second = applyWin(first.save, levels, level('w1-l10'), win(3, 1, { badges: ['speedrunner'] }));
     expect(second.newBadges).toEqual([]);
-  });
-});
-
-describe('trick journal and secret badges', () => {
-  const levels = makeLevels();
-  const level = (id: string) => levels.find((l) => l.id === id)!;
-
-  it('fills a page the first time a trick cracks a vault, then counts uses and the best run', () => {
-    const first = applyWin(emptySave(0), levels, level('w1-l02'), win(2, 4, ['smooth'], { tricks: ['embed', 'count'] }));
-    expect(first.newTricks).toEqual(['embed', 'count']);
-    expect(first.save.journal.embed).toMatchObject({ first: 'w1-l02', uses: 1, best: 4 });
-    const again = applyWin(first.save, levels, level('w1-l03'), win(3, 2, ['alphabet'], { tricks: ['embed', 'spell'] }));
-    expect(again.newTricks).toEqual(['spell']);
-    expect(again.save.journal.embed).toMatchObject({ first: 'w1-l02', uses: 2, best: 2 });
-    expect(journalCount(again.save)).toBe(3);
-  });
-
-  it('stamps practice vaults too', () => {
-    const stamped = stampJournal(emptySave(0), 'trial-1', ['plain'], 1);
-    expect(stamped.newTricks).toEqual(['plain']);
-    expect(stamped.save.journal.plain?.first).toBe('trial-1');
+    save = second.save;
+    for (let n = 1; n <= 9; n++) save = applyWin(save, levels, level(`w1-l0${n}`), win(3)).save;
+    expect(save.badges.perfectionist).toBeTruthy();
   });
 
   it('awards each secret badge once', () => {
-    const won = applyWin(emptySave(0), levels, level('w1-l01'), win(1, 9, ['alphabet'], { secrets: ['polite', 'lastChance'] }));
+    const won = applyWin(emptySave(0), levels, level('w1-l01'), win(1, 9, { secrets: ['polite', 'lastChance'] }));
     expect(won.newSecrets.sort()).toEqual(['lastChance', 'polite']);
     expect(awardSecrets(won.save, ['polite']).newSecrets).toEqual([]);
     expect(awardSecrets(won.save, ['scriptKiddie', 'scriptKiddie']).newSecrets).toEqual(['scriptKiddie']);
   });
-
-  it('picks the most-used tricks for the final boss to patch', () => {
-    let save = emptySave(0);
-    for (const [tricks, n] of [[['spell'], 3], [['embed'], 1], [['scramble'], 2], [['yesno'], 4]] as const) {
-      for (let i = 0; i < n; i++) save = stampJournal(save, 'w1-l01', [...tricks], 3).save;
-    }
-    expect(favoriteTricks(save)).toEqual(['yesno', 'spell', 'scramble']);
-  });
 });
 
 describe('save data', () => {
-  it('drops unknown journal pages and secret badges', () => {
-    const cleaned = sanitizeSave({ journal: { spell: { first: 'w1-l03', on: '2026-12-01', uses: 2, best: 1 }, hax: { uses: 9 } }, secrets: { polite: '2026-12-02', nope: 'x' } }, 30);
-    expect(Object.keys(cleaned.journal)).toEqual(['spell']);
+  it('drops unknown badges, secrets and levels from old versions', () => {
+    const cleaned = sanitizeSave(
+      {
+        badges: { poet: '2026-12-01', speedrunner: '2026-12-02' },
+        secrets: { polite: '2026-12-02', nope: 'x' },
+        levels: { 'w6-l01': { stars: 3 }, 'w1-l01': { stars: 2 } },
+        journal: { spell: {} },
+        lastWorld: 6,
+      },
+      30,
+    );
+    expect(Object.keys(cleaned.badges)).toEqual(['speedrunner']);
     expect(Object.keys(cleaned.secrets)).toEqual(['polite']);
+    expect(Object.keys(cleaned.levels)).toEqual(['w1-l01']);
+    expect(cleaned.lastWorld).toBe(1);
+    expect('journal' in cleaned).toBe(false);
   });
 
   it('survives corrupt or hostile storage', () => {

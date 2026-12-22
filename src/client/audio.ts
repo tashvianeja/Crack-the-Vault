@@ -28,8 +28,8 @@ interface Ambient {
 }
 
 /** Low drone root per client, in Hz. Each world sits on its own note. */
-const WORLD_ROOT: Record<WorldId, number> = { 1: 55, 2: 49, 3: 46.25, 4: 41.2, 5: 43.65, 6: 51.91 };
-const WORLD_CUTOFF: Record<WorldId, number> = { 1: 520, 2: 420, 3: 360, 4: 640, 5: 300, 6: 560 };
+const WORLD_ROOT: Record<WorldId, number> = { 1: 55, 2: 49, 3: 46.25, 4: 41.2, 5: 43.65 };
+const WORLD_CUTOFF: Record<WorldId, number> = { 1: 520, 2: 420, 3: 360, 4: 640, 5: 300 };
 
 class AudioEngine {
   private ctx: AudioContext | null = null;

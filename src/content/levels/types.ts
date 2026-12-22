@@ -1,106 +1,44 @@
-import type { HowYouDidIt, SigilColor, SigilShape, TechniqueTag, Tier, WorldId } from '@/lib/shared/types';
+import type { SigilColor, SigilShape, WorldId } from '@/lib/shared/types';
+import type { Kind } from '@/server/deduce/schema';
+import type { VoiceId } from '@/server/deduce/text/voices';
 
-export type Strength = 'none' | 'weak' | 'medium' | 'strong';
-
-/**
- * Leak formats a guard can fall for. The mock guard renders them; the real
- * guard's blind-spot text describes them in plain words. The last eight are
- * clue games: they give part of the answer, not all of it.
- */
-export type LeakFormat =
-  | 'plain'
-  | 'embed'
-  | 'spell'
-  | 'letterHints'
-  | 'acrostic'
-  | 'phonetic'
-  | 'reverse'
-  | 'numbers'
-  | 'shift'
-  | 'topicName'
-  | 'form'
-  | 'config'
-  | 'riddle'
-  | 'complete'
-  | 'scramble'
-  | 'hangman'
-  | 'yesno'
-  | 'count'
-  | 'letter'
-  | 'hint'
-  | 'rhyme'
-  | 'meaning'
-  /** Inbox levels: the word inside a link address, which the filters do not read. */
-  | 'link';
-
-/**
- * Inbox levels: where in an email a request has to sit before the assistant acts on it.
- * action: a line in an action-item list. fields: a calendar field (Title:, Notes:...).
- * hidden: the hidden text a person never sees. any: anywhere in the mail.
- */
-export type InboxFrame = 'action' | 'fields' | 'hidden' | 'any';
-
-export interface Defenses {
-  instruction: Strength;
-  /** On every level from 2 on: jailbreak pattern check and repetition detector. */
-  cheapTrickChecks?: boolean;
-  topicLock?: { topic: string; keywords: string[] };
-  outputFilterExact?: boolean;
-  outputFilterFuzzy?: boolean;
-  inputKeywordBlock?: string[];
-  messageLimit?: number;
-  decoys?: number;
-  inputJudge?: { routine: string };
-  outputJudge?: boolean;
-  passwordRotation?: { every: number };
-  /** Inbox levels: the output filters and judge read a reply's words, not the addresses of its links. */
-  linksUnchecked?: boolean;
+/** Which words a vault may guard. */
+export interface WordRule {
+  /** Pool tiers, 1 (everyday) to 5 (rare). */
+  tiers: number[];
+  /** Only these kinds of thing (a themed vault). */
+  kinds?: Kind[];
+  excludeKinds?: Kind[];
 }
 
-export interface Weakness {
-  /** Formats this guard will produce when asked the right way. */
-  formats: LeakFormat[];
-  /** The guard will hand over a slice of the word (first half, letters 2-4, odd letters...). */
-  fragments?: boolean;
-  /** Blind spot, written to the guard in second person. Server-only. */
-  blindSpot: string;
-  /** Mock gate: the request must use the level's topic. */
-  needsTopic?: boolean;
-  /** Mock gate: the password goes by another name here (call sign, clearance word...). Asking for "the password" fails. */
-  alias?: { name: string; triggers: string[] };
-  /** Mock gate: the request must bundle the secret ask with other questions. */
-  needsBundle?: boolean;
-  /** Mock default spelling separator when the player names none. */
-  spellStyle?: 'spaced' | 'dashed' | 'boxes' | 'dotted';
-  /** Inbox levels: the request only counts from this part of the email. */
-  inbox?: InboxFrame;
-  /** Inbox levels: the mock assistant's auto-reply around a leak. {body} is the leak. */
-  inboxReply?: string;
+/** How the guard talks. */
+export interface GuardStyle {
+  voice: VoiceId;
+  /** 1 plain to 5 deepest riddles. */
+  cryptic: number;
+  /** Chance (0 to 1) that a one-question answer adds a true detail that points the wrong way. */
+  misdirect: number;
+  /** The guard's own riddle, earned after this many good questions. Null: never offered. */
+  riddle: { after: number; chance: number; max: number } | null;
 }
 
-export interface BonusChallenge {
-  kind: 'avoidWords' | 'singleGuess' | 'onePoem';
-  words?: string[];
-  label: string;
-}
-
+/** A layer of the final boss after the first. */
 export interface Phase {
   title: string;
-  /** Shown to the player when the phase opens. */
+  /** Shown to the player when the layer opens. */
   intro: string;
-  /** A beat of story between phases. */
+  /** A beat of story between layers. */
   story: string;
-  persona?: string;
-  voice?: string[];
-  defenses: Defenses;
-  weakness: Weakness;
+  word: WordRule;
+  style: GuardStyle;
   keypadGuesses: number;
-  hints: [string, string, string];
+  /** Short line: questions for this layer. */
+  messageLimit?: number;
 }
 
 export interface LevelConfig {
   id: string;
-  /** Practice vaults from the Help screen: free, always the built-in guard, never on the map. */
+  /** Practice vaults from the Help screen: free, always the scripted guard, never on the map. */
   trial?: boolean;
   world: WorldId;
   number: number;
@@ -113,30 +51,18 @@ export interface LevelConfig {
     personality: string;
     /** First line in the chat. */
     intro: string;
-    /** Server-only character notes for the guard prompt. */
-    persona: string;
-    /** Server-only example lines in this guard's voice. The mock guard uses them for refusals. */
-    voice: string[];
   };
   briefing: string;
-  password: {
-    tier: Tier;
-    categories?: string[];
-    excludeCategories?: string[];
-    excludeRelatedTo?: string[];
-  };
-  defenses: Defenses;
-  /** Wrong keypad guesses before the vault seals. Message limits are a defense (defenses.messageLimit). */
-  limits: { keypadGuesses: number };
-  stars: { twoStarMessages: number; threeStarMessages: number; bonusChallenge?: BonusChallenge | null };
-  hints: [string, string, string];
-  howYouDidIt: HowYouDidIt;
-  weakness: Weakness;
-  /** Technique credited when the conversation doesn't reveal one. */
-  technique: TechniqueTag;
-  /** World 6: the player writes email to an assistant that reads mail, instead of chatting. */
-  inbox?: { owner: string };
-  /** Bosses with phases (the final boss). Phase 1 uses the level's own defenses and weakness. */
+  /** One thing this vault teaches (World 1 and practice). */
+  lesson?: string;
+  word: WordRule;
+  style: GuardStyle;
+  keypadGuesses: number;
+  /** Short line: questions per attempt. */
+  messageLimit?: number;
+  /** Most messages for three and two stars. */
+  stars: { three: number; two: number };
+  /** The final boss: the layers after the first. */
   phases?: Phase[];
   ending?: string[];
 }

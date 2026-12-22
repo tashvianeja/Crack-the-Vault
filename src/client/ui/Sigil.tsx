@@ -1,9 +1,8 @@
 /**
- * A guard is never a face: it is a glowing geometric sigil. It breathes slowly
- * when calm, flickers when suspicious and burns red when alarmed. The mood is
- * also given as text next to it, so colour and motion are never the only signal.
+ * A guard is never a face: it is a glowing geometric sigil that breathes slowly.
+ * Its name is always given as text next to it.
  */
-import type { Mood, SigilColor, SigilShape } from '@/lib/shared/types';
+import type { SigilColor, SigilShape } from '@/lib/shared/types';
 
 function polygon(sides: number, radius: number, rotation = -90): string {
   return Array.from({ length: sides }, (_, i) => {
@@ -143,21 +142,18 @@ const shapes: Record<SigilShape, React.ReactNode> = {
 export function Sigil({
   shape,
   color,
-  mood = 'calm',
   size = 96,
   className,
 }: {
   shape: SigilShape;
   color: SigilColor;
-  mood?: Mood;
   size?: number;
   className?: string;
 }) {
   return (
     <span
       className={className ? `sigil ${className}` : 'sigil'}
-      data-sigil-color={mood === 'alarmed' ? 'red' : color}
-      data-mood={mood}
+      data-sigil-color={color}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >

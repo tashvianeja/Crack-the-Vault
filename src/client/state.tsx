@@ -14,9 +14,7 @@ export type Route =
   | { name: 'dossier' }
   | { name: 'about' }
   | { name: 'settings' }
-  | { name: 'help' }
-  | { name: 'journal' }
-  | { name: 'defend' };
+  | { name: 'help' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -24,7 +22,7 @@ export function parseHash(hash: string): Route {
   switch (head) {
     case 'map': {
       const world = Number(arg);
-      return [1, 2, 3, 4, 5, 6].includes(world) ? { name: 'map', world: world as WorldId } : { name: 'map' };
+      return [1, 2, 3, 4, 5].includes(world) ? { name: 'map', world: world as WorldId } : { name: 'map' };
     }
     case 'play':
       if (!arg || !/^[a-z0-9-]{1,20}$/.test(arg)) return { name: 'map' };
@@ -33,8 +31,6 @@ export function parseHash(hash: string): Route {
     case 'about':
     case 'settings':
     case 'help':
-    case 'journal':
-    case 'defend':
       return { name: head };
     default:
       return { name: 'title' };

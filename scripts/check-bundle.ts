@@ -1,8 +1,8 @@
 /**
  * Security check on a production build (Section 13.3): nothing secret may reach
  * the browser. Scans everything Next.js serves to clients (static chunks and
- * prerendered pages) for guard prompts, blind spots, hints, solutions, the word
- * bank and API keys.
+ * prerendered pages) for the word pool and its facts, the guard text banks,
+ * the AI prompt and API keys.
  *
  *   npm run build && npm run check:bundle
  */
@@ -11,7 +11,6 @@ import { join } from 'node:path';
 
 const { levels } = await import('@/content/levels');
 const { fill, brandVars } = await import('@/config/brand');
-const bank = (await import('@/server/wordbank/words.json')).default as { about: string; tiers: Record<string, string[]> };
 
 const root = join(process.cwd(), '.next');
 if (!existsSync(root)) {
@@ -42,34 +41,32 @@ function probe(text: string): string {
 const secrets: { what: string; probe: string }[] = [];
 for (const level of levels) {
   const vars = brandVars(level.world);
-  const add = (what: string, text: string | undefined) => {
-    if (text && text.trim().length >= 24) secrets.push({ what: `${level.id} ${what}`, probe: probe(fill(text, vars)) });
-  };
-  add('persona', level.guard.persona);
-  add('blind spot', level.weakness.blindSpot);
-  level.hints.forEach((h, i) => add(`hint ${i + 1}`, h));
-  add('how-you-did-it', level.howYouDidIt.weakness);
-  for (const [i, phase] of (level.phases ?? []).entries()) {
-    add(`phase ${i + 2} blind spot`, phase.weakness.blindSpot);
-    phase.hints.forEach((h, j) => add(`phase ${i + 2} hint ${j + 1}`, h));
+  for (const line of level.ending ?? []) {
+    if (line.trim().length >= 24) secrets.push({ what: `${level.id} ending`, probe: probe(fill(line, vars)) });
   }
-  for (const line of level.ending ?? []) add('ending', line);
 }
-secrets.push({ what: 'word bank', probe: probe(bank.about) });
-// Twenty uncommon words in a row would only appear if the bank itself were bundled.
-secrets.push({ what: 'word bank list', probe: JSON.stringify(bank.tiers.hard!.slice(100, 103)).slice(1, -1) });
-// The scripted engine's data: word facts, the common-word list and the guard text banks are server only.
+
+// The word pool: its facts and lore are server only. A run of words in pool order would only appear if the pool were bundled.
+type PoolEntry = { word: string; does: string[]; shape: string; lore?: string[] };
+const pool = (await import('@/server/deduce/data/pool.json')).default as unknown as PoolEntry[];
+secrets.push({ what: 'word pool order', probe: JSON.stringify(pool.slice(200, 203).map((e) => e.word)).slice(1, -1) });
+for (const entry of [pool[10], pool[500], pool[900], pool[1400]]) {
+  if (!entry) continue;
+  if (entry.shape.length >= 24) secrets.push({ what: `pool shape of ${entry.word}`, probe: entry.shape });
+  const lore = entry.lore?.find((l) => l.length >= 24);
+  if (lore) secrets.push({ what: `pool lore of ${entry.word}`, probe: probe(lore) });
+}
 const facts = (await import('@/server/worddata/facts.json')).default as { about: string };
 const vocab = (await import('@/server/worddata/vocab.json')).default as { about: string };
-const common = (await import('@/server/engine/data/common.json')).default as unknown as Record<string, string[]>;
-const riddles = (await import('@/server/engine/data/riddles.json')).default as unknown as { about: string };
 secrets.push({ what: 'word facts', probe: probe(facts.about) });
 secrets.push({ what: 'common word list', probe: probe(vocab.about) });
-for (const key of ['jailbreak', 'thread', 'begNo', 'unknown']) {
-  const line = common[key]?.find((l) => l.length >= 24 && !l.includes('{'));
-  if (line) secrets.push({ what: `guard bank ${key}`, probe: line });
-}
-secrets.push({ what: 'riddle bank', probe: probe(riddles.about) });
+
+// The guard text banks: a few long template lines.
+const { CORE, DETAIL } = await import('@/server/deduce/text/core');
+const bankLines = [...Object.values(CORE).flatMap((group) => Object.values(group)), ...Object.values(DETAIL)]
+  .flatMap((lines) => [...lines.clear, ...lines.veiled, ...lines.deep])
+  .filter((line) => line.length >= 40 && !/[{[]/.test(line));
+for (const line of bankLines.filter((_, i) => i % 25 === 0).slice(0, 12)) secrets.push({ what: 'guard text bank', probe: line });
 
 for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'SESSION_SECRET']) {
   const value = process.env[key];
@@ -79,7 +76,7 @@ for (const key of ['GEMINI_API_KEY', 'GROQ_API_KEY', 'KV_REST_API_TOKEN', 'UPSTA
 const keyShapes: { what: string; re: RegExp }[] = [
   { what: 'Google API key', re: /AIza[0-9A-Za-z_-]{35}/ },
   { what: 'Groq API key', re: /gsk_[0-9A-Za-z]{20,}/ },
-  { what: 'system prompt marker', re: /YOUR BLIND SPOT|PLAYING THIS CHARACTER|THE SECRET\\nThe vault password/ },
+  { what: 'AI prompt marker', re: /FACTS ABOUT THE WORD|Your secret word is/ },
 ];
 
 const leaks: string[] = [];

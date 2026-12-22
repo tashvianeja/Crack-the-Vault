@@ -7,7 +7,7 @@ async function noSideScroll(page: Page, label: string) {
   expect(scroll, `${label}: page scrolls sideways`).toBeLessThanOrEqual(width + 1);
 }
 
-const routes = ['/', '/#/map', '/#/dossier', '/#/journal', '/#/settings', '/#/about', '/#/map/5'];
+const routes = ['/', '/#/map', '/#/dossier', '/#/settings', '/#/about', '/#/map/5'];
 
 test('no sideways scrolling at the project size', async ({ page }) => {
   for (const route of routes) {

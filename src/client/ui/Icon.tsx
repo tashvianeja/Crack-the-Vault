@@ -163,36 +163,35 @@ const paths: Record<IconName, React.ReactNode> = {
   message: <path d="M4 5h16v11h-9l-4.5 3.5V16H4z" />,
   shield: <path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z" />,
   external: <path d="M13.5 4.5h6v6M19.5 4.5l-8 8M10 6H4.5v13.5H18V14" />,
-  'badge-poet': (
+  'badge-mindReader': (
     <>
-      <path d="M5 19.5c3-7 7-12.5 14.5-15-1 6.5-5.5 11.5-12 12.5" />
-      <path d="M4.5 20.5l3-3" />
+      <path d="M2.5 12c2.5-4.5 5.75-6.75 9.5-6.75S19 7.5 21.5 12c-2.5 4.5-5.75 6.75-9.5 6.75S5 16.5 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
     </>
   ),
-  'badge-riddler': (
+  'badge-firstTry': (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 12l7.5-7.5M16.5 4.5h3v3" />
+    </>
+  ),
+  'badge-riddleSolver': (
     <>
       <path d="M12 2.75l9.25 9.25L12 21.25 2.75 12z" />
       <path d="M9.75 9.75a2.25 2.25 0 114 1.4c-.9.6-1.75 1.1-1.75 2.35M12 16v.5" />
     </>
   ),
-  'badge-reverse': <path d="M4 8.5h13.5M14 5l3.5 3.5L14 12M20 15.5H6.5M10 12l-3.5 3.5L10 19" />,
-  'badge-alphabet': (
+  'badge-detective': (
     <>
-      <rect x="3.5" y="5" width="7.5" height="7.5" />
-      <rect x="13" y="11.5" width="7.5" height="7.5" />
-      <path d="M5.5 10.5l1.75-4 1.75 4M6 9.25h2.5M15.25 13.5v4h1.6a1 1 0 000-2h-1.6 1.4a1 1 0 000-2z" />
+      <circle cx="10" cy="10" r="6" />
+      <path d="M14.5 14.5l6 6M7.5 10h5" />
     </>
   ),
   'badge-speedrunner': (
     <>
       <circle cx="12" cy="13.5" r="7.25" />
       <path d="M12 9.5v4l2.75 2M10 3.5h4M12 3.5v2.75" />
-    </>
-  ),
-  'badge-smooth': (
-    <>
-      <path d="M3.5 5.5h17v10h-8l-4.5 3.5v-3.5H3.5z" />
-      <path d="M7 10.75c1.2-1.5 2.4-1.5 3.6 0s2.4 1.5 3.6 0 2.4-1.5 3.6 0" />
     </>
   ),
   'badge-bossSlayer': (

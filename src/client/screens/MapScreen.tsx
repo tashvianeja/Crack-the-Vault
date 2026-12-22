@@ -8,7 +8,6 @@ import type { PublicLevel, WorldId } from '@/lib/shared/types';
 import { audio } from '../audio';
 import {
   currentLevel,
-  defendUnlocked,
   isLevelUnlocked,
   levelsPerWorld,
   progressOf,
@@ -21,7 +20,6 @@ import {
 import { useGame } from '../state';
 import { CrypticButton, Stars, VisuallyHidden } from '../ui/bits';
 import { Icon } from '../ui/Icon';
-import { defendRounds } from '@/content/defend';
 import { Briefing } from './Briefing';
 import { WorldIntro } from './WorldIntro';
 
@@ -144,7 +142,6 @@ export function MapScreen({ world }: { world: WorldId }) {
         )}
       </div>
 
-      <DefendEntry />
 
       <WorldIntro world={world} open={introOpen} onClose={closeIntro} />
       <Briefing
@@ -283,34 +280,5 @@ function SealedWorld({
         ) : null}
       </ul>
     </div>
-  );
-}
-
-/** Defend mode: a side door off the map, open once the first boss is beaten. */
-function DefendEntry() {
-  const { save, navigate } = useGame();
-  const open = defendUnlocked(save);
-  const stars = defendRounds.reduce((n, r) => n + (save.defend[r.id] ?? 0), 0);
-  return (
-    <aside className={open ? 'defend-entry' : 'defend-entry is-locked'} aria-labelledby="defend-entry-heading">
-      <Icon name={open ? 'shield' : 'lock'} size={28} className="defend-entry-icon" />
-      <div className="defend-entry-body">
-        <h2 id="defend-entry-heading">{S.defend.entryHeading}</h2>
-        <p>{open ? S.defend.entryBody : t(S.defend.entryLocked, { boss: brand.worlds[1].boss })}</p>
-      </div>
-      {open ? (
-        <div className="defend-entry-action">
-          <span className="num">{t(S.defend.stars, { n: stars, max: defendRounds.length * 3 })}</span>
-          <CrypticButton
-            copy={S.defend.open}
-            variant="primary"
-            onClick={() => {
-              audio.play('select');
-              navigate({ name: 'defend' });
-            }}
-          />
-        </div>
-      ) : null}
-    </aside>
   );
 }

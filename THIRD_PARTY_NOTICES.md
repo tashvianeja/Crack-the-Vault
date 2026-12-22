@@ -1,6 +1,6 @@
 # Third-party notices
 
-The word data in `src/server/wordbank/words.json` and `src/server/worddata/*.json` is built from the sources below. Their licences ask for these notices to travel with copies of the data.
+The word data in `src/server/worddata/*.json` is built from the sources below. The pool tools use it for syllables and common words. Their licences ask for these notices to travel with copies of the data.
 
 ## WordNet 3.0
 

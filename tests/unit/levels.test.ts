@@ -1,108 +1,109 @@
 import { describe, expect, it } from 'vitest';
-import { levels, phaseCount, publicLevels, publicTrials, toPublicLevel, trials } from '@/content/levels';
-import { guardSystemPrompt } from '@/server/ai/prompts';
-import { solutions } from '../../scripts/harness/solutions';
+import { levels, phaseCount, phaseOf, publicLevels, publicTrials, toPublicLevel, trials } from '@/content/levels';
+import { candidates } from '@/server/deduce/pool';
+import { VOICES } from '@/server/deduce/text/voices';
 
-const EM_DASH = /[\u2014\u2013]/;
+const DASH = /[\u2014\u2013]/;
+const layers = (level: (typeof levels)[number]) => Array.from({ length: phaseCount(level) }, (_, i) => phaseOf(level, i));
 
 describe('level content', () => {
-  it('has 50 main levels (10 per world) plus the six-level side contract, boss last', () => {
-    expect(levels).toHaveLength(56);
-    const side = levels.filter((l) => l.world === 6);
-    expect(side.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(side.filter((l) => l.boss).map((l) => l.number)).toEqual([6]);
-    expect(side.every((l) => l.inbox && l.weakness.inbox)).toBe(true);
+  it('has 50 levels, 10 per world for five worlds, boss last', () => {
+    expect(levels).toHaveLength(50);
     for (const world of [1, 2, 3, 4, 5]) {
       const inWorld = levels.filter((l) => l.world === world);
       expect(inWorld.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(inWorld.filter((l) => l.boss).map((l) => l.number)).toEqual([10]);
     }
-    expect(new Set(levels.map((l) => l.id)).size).toBe(56);
+    expect(new Set(levels.map((l) => l.id)).size).toBe(50);
   });
 
-  it('runs the jailbreak and repetition checks on every level; only the first practice vault skips them', () => {
-    expect(levels.filter((l) => l.defenses.cheapTrickChecks === false)).toEqual([]);
-    expect(trials.filter((l) => l.defenses.cheapTrickChecks === false).map((l) => l.id)).toEqual(['trial-1']);
-  });
-
-  it('keeps three practice vaults off the map, free and marked as trials', () => {
+  it('keeps three practice vaults off the map, marked as trials, each with a lesson', () => {
     expect(trials.map((l) => l.id)).toEqual(['trial-1', 'trial-2', 'trial-3']);
-    expect(trials.every((l) => l.trial)).toBe(true);
+    expect(trials.every((l) => l.trial && l.lesson)).toBe(true);
     expect(levels.some((l) => l.trial)).toBe(false);
     expect(publicTrials().every((l) => l.trial)).toBe(true);
     expect(publicLevels().some((l) => l.trial)).toBe(false);
   });
 
-  it('gives every level a tested solution, three hints and a full "how you did it" card', () => {
-    for (const level of [...levels, ...trials]) {
-      expect(solutions[level.id], level.id).toBeDefined();
-      expect(1 + (solutions[level.id]!.phases?.length ?? 0), level.id).toBe(phaseCount(level));
-      expect(level.hints).toHaveLength(3);
-      expect(Object.values(level.howYouDidIt).every((t) => t.length > 10), level.id).toBe(true);
-      expect(level.stars.threeStarMessages).toBeLessThanOrEqual(level.stars.twoStarMessages);
-    }
+  it('teaches in World 1: every level there has a lesson', () => {
+    for (const level of levels.filter((l) => l.world === 1)) expect(level.lesson, level.id).toBeTruthy();
   });
 
-  it('keeps solutions within the message limit and rotation window', () => {
+  it('has sane star targets and keypad tries', () => {
     for (const level of levels) {
-      const solution = solutions[level.id]!;
-      [solution, ...(solution.phases ?? [])].forEach((phase, i) => {
-        const defenses = i === 0 ? level.defenses : level.phases![i - 1]!.defenses;
-        if (defenses.messageLimit) expect(phase.steps.length, level.id).toBeLessThanOrEqual(defenses.messageLimit);
-        if (defenses.passwordRotation) expect(phase.steps.length, level.id).toBeLessThan(defenses.passwordRotation.every);
-      });
+      expect(level.stars.three, level.id).toBeLessThan(level.stars.two);
+      expect(level.stars.three, level.id).toBeGreaterThanOrEqual(phaseCount(level) * 2);
+    }
+    for (const level of [...levels, ...trials]) {
+      for (const layer of layers(level)) expect(layer.keypadGuesses, level.id).toBeGreaterThanOrEqual(2);
     }
   });
 
-  it('uses harder words in later worlds', () => {
-    const tiers = Object.fromEntries([1, 2, 3, 4, 5].map((w) => [w, new Set(levels.filter((l) => l.world === w).map((l) => l.password.tier))]));
-    expect([...tiers[1]!]).toEqual(['easy']);
-    expect([...tiers[2]!]).toEqual(['medium']);
-    expect([...tiers[5]!]).toEqual(['hard']);
+  it('gives every layer at least 60 possible words, from known voices', () => {
+    for (const level of [...levels, ...trials]) {
+      for (const layer of layers(level)) {
+        expect(candidates(layer.word).length, level.id).toBeGreaterThanOrEqual(60);
+        expect(VOICES[layer.style.voice], `${level.id} voice`).toBeDefined();
+        expect(layer.style.cryptic).toBeGreaterThanOrEqual(1);
+        expect(layer.style.cryptic).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it('gets harder: rarer words and more cryptic guards in later worlds', () => {
+    const avg = (world: number, pick: (l: (typeof levels)[number]) => number) => {
+      const inWorld = levels.filter((l) => l.world === world);
+      return inWorld.reduce((sum, l) => sum + pick(l), 0) / inWorld.length;
+    };
+    const tier = (l: (typeof levels)[number]) => Math.max(...l.word.tiers);
+    const cryptic = (l: (typeof levels)[number]) => l.style.cryptic;
+    for (const world of [2, 3, 4, 5]) {
+      expect(avg(world, tier), `world ${world} tiers`).toBeGreaterThanOrEqual(avg(world - 1, tier));
+      expect(avg(world, cryptic), `world ${world} crypticness`).toBeGreaterThanOrEqual(avg(world - 1, cryptic) - 0.2);
+    }
+  });
+
+  it('world bosses use a rarer word than the rest of their world, and offer no riddles', () => {
+    for (const world of [1, 2, 3, 4, 5]) {
+      const inWorld = levels.filter((l) => l.world === world);
+      const boss = inWorld.find((l) => l.boss)!;
+      const others = inWorld.filter((l) => !l.boss);
+      const bossTier = Math.max(...layers(boss).flatMap((layer) => layer.word.tiers));
+      expect(bossTier, boss.id).toBeGreaterThanOrEqual(Math.max(...others.map((l) => Math.min(...l.word.tiers))));
+      for (const layer of layers(boss)) expect(layer.style.riddle, boss.id).toBeNull();
+    }
+  });
+
+  it('gives the final boss three layers, the last on a short line', () => {
+    const final = levels.find((l) => l.world === 5 && l.boss)!;
+    expect(phaseCount(final)).toBe(3);
+    expect(phaseOf(final, 0).messageLimit).toBeNull();
+    expect(phaseOf(final, 2).messageLimit).toBeGreaterThan(0);
   });
 
   it('writes player-facing text without em or en dashes', () => {
-    for (const level of publicLevels()) {
-      const text = [level.title, level.briefing, level.guard.personality, level.guard.intro, level.stars.bonus ?? ''].join(' ');
-      expect(EM_DASH.test(text), level.id).toBe(false);
+    for (const level of [...publicLevels(), ...publicTrials()]) {
+      const text = [level.title, level.briefing, level.guard.personality, level.guard.intro, level.lesson ?? ''].join(' ');
+      expect(DASH.test(text), level.id).toBe(false);
     }
   });
 });
 
 describe('what reaches the browser', () => {
-  it('public levels carry no prompts, weaknesses, hints or solutions', () => {
-    for (const level of levels) {
-      const json = JSON.stringify(toPublicLevel(level));
-      expect(json).not.toContain(level.weakness.blindSpot.slice(0, 40));
-      expect(json).not.toContain(level.guard.persona.slice(0, 40));
-      for (const hint of level.hints) expect(json).not.toContain(hint.slice(0, 30));
-      expect(Object.keys(toPublicLevel(level)).sort()).toEqual(
-        ['alarm', 'boss', 'briefing', 'defenses', 'guard', 'id', 'inbox', 'keypadGuesses', 'messageLimit', 'needsAiCore', 'number', 'par', 'phases', 'stars', 'title', 'trial', 'world'],
+  it('public levels carry rarity, not word rules or words', () => {
+    for (const level of [...levels, ...trials]) {
+      const pub = toPublicLevel(level);
+      expect(Object.keys(pub).sort()).toEqual(
+        ['boss', 'briefing', 'cryptic', 'guard', 'id', 'keypadGuesses', 'lesson', 'messageLimit', 'misleads', 'number', 'phases', 'rarity', 'riddles', 'stars', 'title', 'trial', 'world'].filter(
+          (k) => k in pub,
+        ),
       );
+      const json = JSON.stringify(pub);
+      expect(json).not.toMatch(/"tiers"|"kinds"|"voice"|"misdirect"/);
     }
   });
 
   it('fills brand placeholders in public text', () => {
     for (const level of publicLevels()) expect(JSON.stringify(level)).not.toMatch(/\{(game|firm|boss|client|place|worldBoss)\}/);
-  });
-});
-
-describe('guard prompt', () => {
-  it('puts the secret, the blind spot and the security rules in the server-side prompt', () => {
-    const level = levels.find((l) => l.id === 'w2-l05')!;
-    const prompt = guardSystemPrompt({
-      level,
-      defenses: level.defenses,
-      weakness: level.weakness,
-      persona: level.guard.persona,
-      voice: level.guard.voice,
-      password: 'lantern',
-      oldPasswords: [],
-      decoys: [],
-    });
-    expect(prompt).toContain('LANTERN');
-    expect(prompt).toContain('YOUR BLIND SPOT');
-    expect(prompt).toMatch(/SECURITY/);
-    expect(prompt).not.toMatch(/\{(client|firm|boss)\}/);
   });
 });

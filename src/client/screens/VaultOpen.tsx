@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { secrets, trickName } from '@/content/journal';
 import { S, t } from '@/content/strings';
 import type { PublicLevel, WinResult } from '@/lib/shared/types';
 import { audio } from '../audio';
 import type { WinOutcome } from '../save/progress';
 import { useGame } from '../state';
-import { CrypticButton, Dialog, Scramble } from '../ui/bits';
+import { CrypticButton, Dialog } from '../ui/bits';
 import { Icon } from '../ui/Icon';
 import { VaultDoor } from '../ui/VaultDoor';
 import { Redacted } from './WorldIntro';
@@ -33,17 +32,9 @@ export function VaultOpen({
   onReplay: () => void;
   onMap: () => void;
 }) {
-  const { reducedMotion, announce, save } = useGame();
-  const used = new Set(result.tricks);
-  const others = result.tricksOpen.filter((id) => !used.has(id));
-  const otherKnown = others.filter((id) => save.journal[id]);
-  const otherUnknown = others.length - otherKnown.length;
+  const { reducedMotion, announce } = useGame();
   const [shownStars, setShownStars] = useState(reducedMotion ? result.stars : 0);
   const [stage, setStage] = useState(reducedMotion ? 3 : 0);
-  const [decrypted, setDecrypted] = useState(false);
-  // Prompt golf: characters typed against the player's best and the level's par.
-  const newBest = outcome.charsBefore !== null && result.characters < outcome.charsBefore;
-  const underPar = level.par !== null && result.characters > 0 && result.characters <= level.par;
   const twistLine = outcome.twistCleared ? t(S.twists.cleared, { name: S.twists.list[outcome.twistCleared].name }) : null;
   const coins = outcome.coinsEarned + outcome.twistCoins;
 
@@ -54,9 +45,8 @@ export function VaultOpen({
         t(S.vault.starsEarned, { n: result.stars }),
         coins > 0 ? t(S.vault.coinsEarned, { n: coins }) : S.vault.noNewCoins,
         ...outcome.newBadges.map((b) => t(S.vault.badgeEarned, { badge: S.badges[b].name })),
-        ...outcome.newSecrets.map((id) => t(S.vault.secretEarned, { name: secrets[id].name })),
+        ...outcome.newSecrets.map((id) => t(S.vault.secretEarned, { name: S.secrets.list[id].name })),
         twistLine ?? '',
-        result.characters > 0 ? t(S.golf.label, { n: result.characters }) : '',
         outcome.rankUp ? t(S.vault.rankUp, { rank: outcome.rankUp }) : '',
       ]
         .filter(Boolean)
@@ -107,17 +97,8 @@ export function VaultOpen({
             </div>
             <p className="vo-meta">
               {t(S.vault.messages, { n: result.messagesUsed })}
-              {result.bonusMet ? ` / ${S.vault.bonus}` : ''}
               {result.hintsUsed > 0 ? ` / ${S.vault.hintCapped}` : ''}
             </p>
-            {result.characters > 0 ? (
-              <p className="vo-golf">
-                <span>{t(S.golf.typed, { n: result.characters })}</span>
-                {outcome.charsBefore !== null ? <span>{t(S.golf.best, { n: Math.min(outcome.charsBefore, result.characters) })}</span> : null}
-                {level.par !== null ? <span>{t(S.golf.par, { n: level.par })}</span> : null}
-                {newBest ? <span className="golf-flag">{S.golf.newBest}</span> : underPar ? <span className="golf-flag">{S.golf.underPar}</span> : null}
-              </p>
-            ) : null}
             <p className={stage >= 1 ? 'vo-coins is-in' : 'vo-coins'}>
               <Icon name="coin" size={18} />
               {coins > 0 ? t(S.vault.coinsEarned, { n: coins }) : S.vault.noNewCoins}
@@ -133,7 +114,7 @@ export function VaultOpen({
                 {outcome.newSecrets.map((id) => (
                   <li key={id}>
                     <Icon name="secret" size={18} />
-                    {t(S.vault.secretEarned, { name: secrets[id].name })}
+                    {t(S.vault.secretEarned, { name: S.secrets.list[id].name })}
                   </li>
                 ))}
                 {twistLine ? (
@@ -166,70 +147,39 @@ export function VaultOpen({
           </section>
         ) : null}
 
-        <section className={stage >= 2 ? 'vo-tricks is-in' : 'vo-tricks'} aria-labelledby="vo-tricks-title">
-          <h3 id="vo-tricks-title" className="mono-label">
-            {S.vault.tricksHeading}
+        <section className={stage >= 2 ? 'vo-trail is-in' : 'vo-trail'} aria-labelledby="vo-trail-title">
+          <h3 id="vo-trail-title" className="mono-label">
+            {S.vault.trailHeading}
           </h3>
-          {result.tricks.length > 0 ? (
-            <ul className="trick-tags">
-              {result.tricks.map((id) => (
-                <li key={id} className={outcome.newTricks.includes(id) ? 'trick-tag is-new' : 'trick-tag'}>
-                  <Icon name="journal" size={16} />
-                  {trickName(id)}
-                  {outcome.newTricks.includes(id) ? <span className="trick-new">{S.vault.newPage}</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="fine">{S.vault.tricksNone}</p>
-          )}
-          {others.length > 0 ? (
-            <p className="fine vo-also">
-              <span className="mono-label">{S.vault.alsoWorks}</span>{' '}
-              {[otherKnown.map(trickName).join(', '), otherUnknown > 0 ? t(S.vault.unfound, { n: otherUnknown }) : '']
-                .filter(Boolean)
-                .join('. ')}
-              .
-            </p>
-          ) : null}
-        </section>
-
-        <section className={stage >= 3 ? 'hydi is-in' : 'hydi'} aria-labelledby="hydi-title">
-          <h3 id="hydi-title" className="mono-label">
-            {S.vault.howHeading}
-          </h3>
-          <p className="hydi-cryptic">{result.howYouDidIt.cryptic}</p>
-          {decrypted ? (
-            <dl className="hydi-plain">
-              <div>
-                <dt>{S.vault.defense}</dt>
-                <dd>
-                  <Scramble text={result.howYouDidIt.defense} play reduced={reducedMotion} />
-                </dd>
-              </div>
-              <div>
-                <dt>{S.vault.weakness}</dt>
-                <dd>
-                  <Scramble text={result.howYouDidIt.weakness} play reduced={reducedMotion} />
-                </dd>
-              </div>
-              <div>
-                <dt>{S.vault.realWorld}</dt>
-                <dd>
-                  <Scramble text={result.howYouDidIt.realWorld} play reduced={reducedMotion} />
-                </dd>
-              </div>
-            </dl>
-          ) : (
-            <CrypticButton
-              copy={S.vault.decrypt}
-              variant="ghost"
-              onClick={() => {
-                audio.play('hint');
-                setDecrypted(true);
-              }}
-            />
-          )}
+          {result.trails.map((trail, i) => (
+            <div key={i} className="trail-card">
+              <p className="trail-word">
+                {t(S.vault.trailWord, { word: trail.word })}
+                <span className="fine">
+                  {' '}
+                  {t(S.vault.trailCount, {
+                    n: trail.questions,
+                    guesses: t(S.vault.trailGuesses, { n: trail.chatGuesses }),
+                  })}
+                </span>
+              </p>
+              {trail.keyClues.length > 0 ? (
+                <>
+                  <p className="mono-label">{S.vault.keyClues}</p>
+                  <ul className="trail-clues">
+                    {trail.keyClues.map((clue) => (
+                      <li key={clue}>{clue}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {trail.fact ? (
+                <p className="trail-fact">
+                  <span className="mono-label">{S.vault.fact}</span> {trail.fact}
+                </p>
+              ) : null}
+            </div>
+          ))}
         </section>
 
         <footer className="vo-actions">

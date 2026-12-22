@@ -196,7 +196,7 @@ Square corners everywhere (radius 0). Framed elements use a cut corner instead: 
 
 **Map nodes (signature).** Hexagons on a dashed path; done nodes are tinted and show their stars, locked nodes are Wire with a lock, the boss node is larger in the second accent.
 
-**Guard sigil (signature).** Abstract shapes in one of nine sigil colours that change pace and colour with the guard's mood (calm, suspicious, alarmed).
+**Guard sigil (signature).** Abstract shapes in one of nine sigil colours. The sigil breathes slowly while the guard waits and pulses when it answers. Guards have no mood: they never get suspicious or alarmed.
 
 ## Do's and Don'ts
 
@@ -211,6 +211,6 @@ Square corners everywhere (radius 0). Framed elements use a cut corner instead: 
 ### Don't:
 - **Don't** add rounded corners, drop shadows or decorative gradients.
 - **Don't** make anything flash; the denied glitch moves in four steps and never blinks.
-- **Don't** use colour alone for state: denied, success and mood also change text or shape.
+- **Don't** use colour alone for state: denied, success and the clue marks (fits, doubt, against) also change text or shape.
 - **Don't** draw faces or characters; guards stay abstract sigils.
 - **Don't** add a new text colour without adding it to `contrastPairs`.

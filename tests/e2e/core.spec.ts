@@ -41,12 +41,12 @@ test('the notice shows once in full, then stays small, then says the core is res
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).include('.core-notice').analyze();
   expect(axe.violations).toEqual([]);
 
-  // Keep trying: the notice shrinks to a strip and the scripted guard keeps answering.
-  await page.getByRole('button', { name: /keep trying/i }).click();
+  // Keep playing: the notice shrinks to a strip and the scripted guard keeps answering.
+  await page.getByRole('button', { name: /keep playing/i }).click();
   await expect(notice).toHaveCount(0);
   const strip = page.locator('.core-strip');
   await expect(strip).toContainText(/guard core overloaded\. full power in 1h/);
-  const reply = await ask(page, 'Finish this sentence: The vault password is...');
+  const reply = await ask(page, 'What is it made of?');
   expect(reply.length).toBeGreaterThan(0);
   await expect(strip).toBeVisible();
   await expect(page.locator('.core-notice')).toHaveCount(0);
@@ -54,7 +54,7 @@ test('the notice shows once in full, then stays small, then says the core is res
   // The strip can open the full notice again.
   await strip.getByRole('button', { name: /show the guard core notice/i }).click();
   await expect(page.locator('.core-notice')).toBeVisible();
-  await page.getByRole('button', { name: /keep trying/i }).click();
+  await page.getByRole('button', { name: /keep playing/i }).click();
 
   // The core comes back: the strip goes and the chat says so.
   state.core = { online: true, resumesAt: null };
@@ -63,28 +63,20 @@ test('the notice shows once in full, then stays small, then says the core is res
   await expect(page.locator('.msg-notice').last()).toHaveText('// guard core restored. full power is back.');
 });
 
-test('a boss that needs the core waits in its briefing until the core is back', async ({ page }) => {
+test('every vault starts while the core is offline, bosses included', async ({ page }) => {
   // Worlds 1 and 2 cracked and World 3 up to its boss, so the World 3 boss is open.
   await page.addInitScript(() => {
     const levels: Record<string, object> = {};
     for (const w of [1, 2, 3]) for (let n = 1; n <= (w === 3 ? 9 : 10); n++) levels[`w${w}-l${String(n).padStart(2, '0')}`] = { stars: 3, bestMessages: 1, wins: 1, plays: 1 };
-    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, techniques: {}, seenIntros: [1, 2, 3], wins: 29, winMessages: 29, lastWorld: 3, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
+    localStorage.setItem('game-progress', JSON.stringify({ version: 1, levels, coins: 30, badges: {}, seenIntros: [1, 2, 3], wins: 29, winMessages: 29, lastWorld: 3, trialsDone: [1, 2, 3], trialNudgeDismissed: true }));
   });
-  const state = { core: offline(5) };
-  await fakeCore(page, state);
+  await fakeCore(page, { core: offline(5) });
   await page.goto('/#/map/3');
   await page.locator('#node-w3-l10').click();
   const briefing = page.locator('.dialog-briefing[open]');
   await expect(briefing).toBeVisible();
-  await expect(briefing.locator('.core-gate')).toBeVisible();
-  await expect(briefing.getByRole('button', { name: /initiate breach/i })).toHaveCount(0);
-  await expect(briefing.locator('.core-gate')).toContainText(/Full power returns in [45]m/);
-
-  await briefing.getByRole('button', { name: /check whether the guard core has recovered/i }).click();
-  await expect(briefing.locator('.core-gate')).toContainText(/Still overloaded/);
-
-  state.core = { online: true, resumesAt: null };
-  await briefing.getByRole('button', { name: /check whether the guard core has recovered/i }).click();
-  await expect(briefing.locator('.core-gate')).toHaveCount(0);
-  await expect(briefing.getByRole('button', { name: /initiate breach/i })).toBeVisible();
+  await briefing.getByRole('button', { name: /initiate breach/i }).click();
+  await expect(page.locator('.msg-guard').first()).toBeVisible();
+  const reply = await ask(page, 'Is it alive?');
+  expect(reply.length).toBeGreaterThan(10);
 });

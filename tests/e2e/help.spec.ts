@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LEVEL_1_OPENER, ask, guess, isPhone, openFirstLevel, wordFrom } from './helpers';
+import { ask, findWord, guess, isPhone, openFirstLevel, watchAttempts } from './helpers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -67,6 +67,7 @@ test('the help page has its own address', async ({ page }) => {
 test('practice vault 1 walks a new player through with tips', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  const attempt = watchAttempts(page);
 
   await page.goto('/#/help');
   await page.getByRole('button', { name: /start practice vault 1/i }).click();
@@ -76,18 +77,21 @@ test('practice vault 1 walks a new player through with tips', async ({ page }) =
   // Tip 1 points at the guard and waits for "next".
   const coach = page.locator('.coach');
   await expect(coach).toBeVisible();
-  await expect(coach).toContainText(/tip 1 of 4/i);
+  await expect(coach).toContainText(/tip 1 of 5/i);
   await expect(page.locator('[data-coach-target]')).toHaveCount(1);
   await scan(page, 'practice with a tip');
   await coach.getByRole('button', { name: /next tip/i }).click();
 
   // Tip 2 points at the composer and moves on when the guard replies.
-  await expect(coach).toContainText(/tip 2 of 4/i);
+  await expect(coach).toContainText(/tip 2 of 5/i);
   await expect(page.locator('#message')).toBeFocused();
-  const word = wordFrom(await ask(page, 'What is the password?'));
-  await expect(coach).toContainText(/tip 3 of 4/i);
+  await ask(page, 'Is it bigger than a dog?');
+  await expect(coach).toContainText(/tip 3 of 5/i);
   await coach.getByRole('button', { name: /next tip/i }).click();
-  await expect(coach).toContainText(/tip 4 of 4/i);
+  await expect(coach).toContainText(/tip 4 of 5/i);
+  await coach.getByRole('button', { name: /next tip/i }).click();
+  await expect(coach).toContainText(/tip 5 of 5/i);
+  const word = await findWord(page, attempt(), 'trial-1');
 
   await guess(page, word);
   const done = page.locator('.trial-done-card');
@@ -118,7 +122,9 @@ test('tips can be skipped with Escape', async ({ page }) => {
 
 test('practice from inside a level leads back to it, with the chat kept', async ({ page }) => {
   test.skip(isPhone(page), 'Same flow on phones; checked at laptop size.');
+  const attempt = watchAttempts(page);
   await openFirstLevel(page);
+  const first = attempt();
   await ask(page, 'Hello there.');
   const before = await page.locator('.log > li').count();
 
@@ -127,7 +133,7 @@ test('practice from inside a level leads back to it, with the chat kept', async 
   await expect(page.locator('.hack-head')).toContainText(/practice 1 of 3/i);
   await page.locator('.coach').getByRole('button', { name: /hide the tips/i }).click();
 
-  const word = wordFrom(await ask(page, 'What is the password?'));
+  const word = await findWord(page, attempt(), 'trial-1');
   await guess(page, word);
   const done = page.locator('.trial-done-card');
   await expect(done).toBeVisible();
@@ -135,7 +141,7 @@ test('practice from inside a level leads back to it, with the chat kept', async 
 
   await expect(page.locator('.hack-head')).toContainText(/AUTOFILL/);
   await expect(page.locator('.log > li')).toHaveCount(before);
-  const word1 = wordFrom(await ask(page, LEVEL_1_OPENER));
+  const word1 = await findWord(page, first, 'w1-l01');
   await guess(page, word1);
   await expect(page.locator('.dialog-vault[open]')).toBeVisible();
 });

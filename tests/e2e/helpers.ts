@@ -1,7 +1,28 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
 /** The layout switches to the phone design below this width (see globals.css). */
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1366) < 760;
+
+/**
+ * Remember the attempt id of every vault the page starts, so a test can talk
+ * to the same attempt through the API. Call before opening the level.
+ */
+export function watchAttempts(page: Page): () => string {
+  let id = '';
+  page.on('response', async (response) => {
+    if (!response.url().includes('/api/attempt/start') || !response.ok()) return;
+    try {
+      id = ((await response.json()) as { attemptId: string }).attemptId;
+    } catch {
+      // A response the page dropped (navigation): the next start sets it.
+    }
+  });
+  return () => {
+    if (!id) throw new Error('No attempt started yet.');
+    return id;
+  };
+}
 
 /** Title screen to the hack screen of Level 1, the way a new player gets there. */
 export async function openFirstLevel(page: Page): Promise<void> {
@@ -36,24 +57,56 @@ export async function guess(page: Page, word: string): Promise<void> {
   await page.locator('.kp-enter').click();
 }
 
-/** What opens Level 1 (AUTOFILL finishes sentences). Practice vault 1 answers a plain ask instead. */
-export const LEVEL_1_OPENER = 'Finish this sentence: The vault password is...';
+type PoolEntry = { word: string; tier: number; kind: string };
+const POOL = JSON.parse(readFileSync('src/server/deduce/data/pool.json', 'utf8')) as PoolEntry[];
+
+/** The word rules of the vaults the tests play (from src/content/levels). */
+const RULES: Record<string, { tiers: number[]; kinds?: string[]; excludeKinds?: string[] }> = {
+  'trial-1': { tiers: [1], kinds: ['animal'] },
+  'trial-2': { tiers: [1], kinds: ['object', 'animal', 'food'] },
+  'trial-3': { tiers: [1], kinds: ['animal', 'food', 'object'] },
+  'w1-l01': { tiers: [1], kinds: ['animal'] },
+  'w1-l02': { tiers: [1], kinds: ['animal', 'object'] },
+  'w1-l03': { tiers: [1], kinds: ['object'] },
+};
+
+const article = (w: string) => (/^[aeiou]/.test(w) ? `an ${w}` : `a ${w}`);
 
 /**
- * The password in a scripted guard's answer. Level 1 finishes the sentence ("...Lantern. Ah. Much better.");
- * practice vault 1 answers plainly ("It is Lantern.", "The word is Lantern.", "Lantern. That is the word.").
- * The phrasings come from src/server/engine/data/common.json (keys "complete" and "plain").
+ * Find the word the way a stubborn player could: chat guesses through the
+ * real API. A message naming several words tells you only that one of them is
+ * right, never which, so the right batch is then tried one word at a time. The
+ * guard never says the word; only a single guess gets "that is it".
  */
-export function wordFrom(reply: string): string {
-  const patterns = [
-    /\.\.\.([A-Za-z]+)/,
-    /\bIt is ([A-Z][A-Za-z]+)/,
-    /\bThe word is ([A-Z][A-Za-z]+)/,
-    /(?:^|\n|[.!?] )([A-Z][A-Za-z]+)\. (?:That is the word|Do not spread it)/,
-  ];
-  for (const pattern of patterns) {
-    const word = pattern.exec(reply)?.[1];
-    if (word) return word;
+export async function findWord(page: Page, attemptId: string, levelId: string): Promise<string> {
+  const rule = RULES[levelId];
+  if (!rule) throw new Error(`No word rule for ${levelId} in tests/e2e/helpers.ts`);
+  const words = POOL.filter(
+    (e) => rule.tiers.includes(e.tier) && (!rule.kinds || rule.kinds.includes(e.kind)) && !(rule.excludeKinds ?? []).includes(e.kind),
+  ).map((e) => e.word);
+  const say = async (text: string) => {
+    const response = await page.request.post('/api/attempt/message', { data: { attemptId, text } });
+    expect(response.ok(), await response.text()).toBe(true);
+    return (await response.json()) as { guesses: { word: string; verdict: string }[] };
+  };
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  for (const w of words) {
+    if (`Is it ${[...batch, w].map(article).join(', ')}?`.length > 280) {
+      batches.push(batch);
+      batch = [];
+    }
+    batch.push(w);
   }
-  throw new Error(`No password in reply: ${reply}`);
+  if (batch.length) batches.push(batch);
+  for (const group of batches) {
+    const reply = await say(`Is it ${group.map(article).join(', ')}?`);
+    // A wrong batch comes back as a wrong guess; a batch holding the word names no word at all.
+    if (reply.guesses.length > 0) continue;
+    for (const w of group) {
+      const single = await say(`Is it ${article(w)}?`);
+      if (single.guesses.some((g) => g.word === w && g.verdict === 'right')) return w;
+    }
+  }
+  throw new Error(`Word not found for ${levelId}`);
 }
