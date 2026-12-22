@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { LEVEL_1_OPENER, ask, guess, isPhone, openFirstLevel, wordFrom } from './helpers';
 
 test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
@@ -9,7 +9,8 @@ test('a new player cracks Level 1 and unlocks Level 2', async ({ page }) => {
   const word = wordFrom(await ask(page, LEVEL_1_OPENER));
 
   await guess(page, 'WRONGWORD');
-  await expect(page.locator('.kp-status.is-denied')).toBeVisible();
+  // The red "denied" flash lasts 900ms, too short to catch on a slow machine; the message under the keypad stays until the next guess.
+  await expect(page.locator('#kp-status')).toHaveText(/Wrong word\. \d+ guesses left\./);
 
   await guess(page, word);
   const vault = page.locator('.dialog-vault[open]');

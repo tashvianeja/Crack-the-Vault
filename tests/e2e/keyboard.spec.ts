@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { LEVEL_1_OPENER, isPhone, wordFrom } from './helpers';
 
 /** Safari's Tab skips buttons unless the user turns on "Press Tab to highlight each item"; Option+Tab always reaches them. */

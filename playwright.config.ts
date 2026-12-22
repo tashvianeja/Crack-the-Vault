@@ -11,6 +11,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Reliability: the suite shares one production server, and WebKit is the
  * slowest engine under load. Three workers in total, WebKit one test at a time,
  * and timeouts with room for a loaded machine keep it passing on the first try.
+ * Every page also runs with animations and transitions off (tests/e2e/fixtures.ts),
+ * so clicks never wait for motion to settle. Specs import `test` from there.
  * Set E2E_WORKERS to change the total (for a fast machine or CI).
  */
 const PORT = 3210;

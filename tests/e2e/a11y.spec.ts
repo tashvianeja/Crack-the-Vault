@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { LEVEL_1_OPENER, ask, guess, openFirstLevel, wordFrom } from './helpers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -52,6 +53,18 @@ test('guard replies are announced through a live region', async ({ page }) => {
 test('reduce motion is honoured before first paint', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-rm', '1');
+});
+
+test('the tests run with every animation and transition off (tests/e2e/fixtures.ts)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.title-screen')).toBeVisible();
+  await expect(page.locator('style[data-test-no-motion]')).toHaveCount(1);
+  const moving = await page.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .map((el) => getComputedStyle(el))
+      .filter((style) => style.animationName !== 'none' || style.transitionProperty !== 'none').length,
+  );
+  expect(moving).toBe(0);
 });
 
 test('the mail composer on inbox levels passes axe-core checks', async ({ page }) => {

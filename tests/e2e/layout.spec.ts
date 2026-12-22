@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { isPhone, openFirstLevel } from './helpers';
 
 async function noSideScroll(page: Page, label: string) {
